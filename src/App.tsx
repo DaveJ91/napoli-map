@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { CATS, OPENING_NOTES, PRESETS, SPOTS, mapsUrl, type Cat, type Preset, type Spot } from "./spots";
 import { db, TRIP_SPOTS_PATH } from "./firebase";
+import PhotoGallery from "./PhotoGallery";
 import { collection, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { napoliStyle } from "./mapStyle";
 import "./App.css";
@@ -565,6 +566,7 @@ export default function App() {
           <button type="button" className="card-close" aria-label="Close card" onClick={() => setSelected(null)}>
             <X size={17} strokeWidth={2} />
           </button>
+          <PhotoGallery key={selectedSpot.id} spotId={selectedSpot.id} spotName={selectedSpot.name} />
           <div className="card-kicker">
             <span className="tag">
               {catIcon(selectedSpot.cat, 12)}

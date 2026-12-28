@@ -1,0 +1,325 @@
+{
+  "mexico": [
+    {
+      "src": "photos/mexico/1.jpg",
+      "tag": "Food",
+      "caption": "Classic espresso shot on the steel counter at Caffè Mexico"
+    },
+    {
+      "src": "photos/mexico/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "The arched Mexico and Passalacqua shopfront on Piazza Dante"
+    },
+    {
+      "src": "photos/mexico/3.jpg",
+      "tag": "Vibe",
+      "caption": "Street tables outside Caffè Mexico beside Piazza Dante"
+    }
+  ],
+  "sansone": [
+    {
+      "src": "photos/sansone/1.jpg",
+      "tag": "Food",
+      "caption": "Two latte art coffees on the blue table at Sansone"
+    },
+    {
+      "src": "photos/sansone/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Barista pouring latte art at Caffè Sansone"
+    },
+    {
+      "src": "photos/sansone/3.jpg",
+      "tag": "Vibe",
+      "caption": "Caffè Sansone storefront with a scooter parked outside"
+    }
+  ],
+  "diaz": [
+    {
+      "src": "photos/diaz/1.jpg",
+      "tag": "Food",
+      "caption": "Espresso and water on the table at Diaz Microtorrefazione"
+    },
+    {
+      "src": "photos/diaz/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "The coffee roaster inside Diaz on Via dei Tribunali"
+    },
+    {
+      "src": "photos/diaz/3.jpg",
+      "tag": "Vibe",
+      "caption": "Caffè Diaz Napoli shopfront with customers at the counter"
+    }
+  ],
+  "venti": [
+    {
+      "src": "photos/venti/1.jpg",
+      "tag": "Food",
+      "caption": "Latte art, espresso and cake at Ventimetriquadri"
+    },
+    {
+      "src": "photos/venti/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Warm brick interior of the Ventimetriquadri coffee shop"
+    },
+    {
+      "src": "photos/venti/3.jpg",
+      "tag": "Vibe",
+      "caption": "Ventimetriquadri doorway at number 64a in Vomero"
+    }
+  ],
+  "professore": [
+    {
+      "src": "photos/professore/1.jpg",
+      "tag": "Food",
+      "caption": "Espresso and pistachio pastry at Bar del Professore"
+    },
+    {
+      "src": "photos/professore/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Barista at the espresso machine under the Nocciolato sign"
+    },
+    {
+      "src": "photos/professore/3.jpg",
+      "tag": "Vibe",
+      "caption": "Festive entrance of Il Vero Bar del Professore"
+    }
+  ],
+  "mattonella": [
+    {
+      "src": "photos/mattonella/1.jpg",
+      "tag": "Food",
+      "caption": "Pasta alla Genovese on the Osteria della Mattonella plate"
+    },
+    {
+      "src": "photos/mattonella/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Busy dining room with wine shelves and red checked cloths"
+    },
+    {
+      "src": "photos/mattonella/3.jpg",
+      "tag": "Atmosphere",
+      "caption": "Tiled dining room with red cloths at Osteria della Mattonella"
+    }
+  ],
+  "tandem": [
+    {
+      "src": "photos/tandem/1.jpg",
+      "tag": "Food",
+      "caption": "Slow cooked ragù with pasta and basil at Tandem"
+    },
+    {
+      "src": "photos/tandem/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Diners sharing plates at a table outside Tandem"
+    },
+    {
+      "src": "photos/tandem/3.jpg",
+      "tag": "Vibe",
+      "caption": "Tandem entrance with a yellow bicycle mounted above the door"
+    }
+  ],
+  "attanasio": [
+    {
+      "src": "photos/attanasio/1.jpg",
+      "tag": "Food",
+      "caption": "Crisp sfogliatella riccia beside a cut sfogliatella frolla"
+    },
+    {
+      "src": "photos/attanasio/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Glass pastry cases filled with sfogliatelle and sweets"
+    },
+    {
+      "src": "photos/attanasio/3.jpg",
+      "tag": "Vibe",
+      "caption": "Flli Attanasio sign above the sfogliatelle shop window"
+    }
+  ],
+  "poppella": [
+    {
+      "src": "photos/poppella/1.jpg",
+      "tag": "Food",
+      "caption": "Ciro Poppella holding the famous Fiocco di Neve brioche"
+    },
+    {
+      "src": "photos/poppella/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Pastry display case packed with Poppella sweets"
+    },
+    {
+      "src": "photos/poppella/3.jpg",
+      "tag": "Vibe",
+      "caption": "Poppella Pasticceria entrance with customers inside"
+    }
+  ],
+  "esterina": [
+    {
+      "src": "photos/esterina/1.jpg",
+      "tag": "Food",
+      "caption": "Classic pizza fritta cut open to show the filling"
+    },
+    {
+      "src": "photos/esterina/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Dining room and open kitchen at Zia Esterina Sorbillo"
+    },
+    {
+      "src": "photos/esterina/3.jpg",
+      "tag": "Vibe",
+      "caption": "Antica Pizza Fritta da Zia Esterina Sorbillo shopfront"
+    }
+  ],
+  "michele": [
+    {
+      "src": "photos/michele/1.jpg",
+      "tag": "Food",
+      "caption": "Margherita pizza with tomato, mozzarella and basil from Da Michele"
+    },
+    {
+      "src": "photos/michele/2.jpg",
+      "tag": "Vibe",
+      "caption": "Night queue outside L'Antica Pizzeria da Michele"
+    },
+    {
+      "src": "photos/michele/3.jpg",
+      "tag": "Atmosphere",
+      "caption": "Busy dining room inside L'Antica Pizzeria da Michele"
+    }
+  ],
+  "sorbillo": [
+    {
+      "src": "photos/sorbillo/1.jpg",
+      "tag": "Food",
+      "caption": "Margherita pizza with a blistered crust at Sorbillo"
+    },
+    {
+      "src": "photos/sorbillo/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Busy dining room under the arches inside Sorbillo"
+    },
+    {
+      "src": "photos/sorbillo/3.jpg",
+      "tag": "Vibe",
+      "caption": "Queue outside Gino Sorbillo on Via dei Tribunali"
+    }
+  ],
+  "kalo": [
+    {
+      "src": "photos/kalo/1.jpg",
+      "tag": "Food",
+      "caption": "Margherita pizza with basil from 50 Kalò"
+    },
+    {
+      "src": "photos/kalo/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Modern dining room with red chairs inside 50 Kalò"
+    },
+    {
+      "src": "photos/kalo/3.jpg",
+      "tag": "Vibe",
+      "caption": "Night terrace outside Pizzeria 50 Kalò di Ciro Salvo"
+    }
+  ],
+  "starita": [
+    {
+      "src": "photos/starita/1.jpg",
+      "tag": "Food",
+      "caption": "Pizza topped with cherry tomatoes and mozzarella at Starita"
+    },
+    {
+      "src": "photos/starita/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "The Starita family beside the red tiled pizza oven"
+    },
+    {
+      "src": "photos/starita/3.jpg",
+      "tag": "Atmosphere",
+      "caption": "Arched dining room with red cloths inside Pizzeria Starita"
+    }
+  ],
+  "ovo": [
+    {
+      "src": "photos/ovo/1.jpg",
+      "tag": "Landmark",
+      "caption": "Castel dell'Ovo on its rocky islet and causeway"
+    },
+    {
+      "src": "photos/ovo/2.jpg",
+      "tag": "View",
+      "caption": "Golden sunset light on Castel dell'Ovo and the marina"
+    },
+    {
+      "src": "photos/ovo/3.jpg",
+      "tag": "Vibe",
+      "caption": "Fishing boats in the harbour beside Castel dell'Ovo"
+    }
+  ],
+  "elmo": [
+    {
+      "src": "photos/elmo/1.jpg",
+      "tag": "Landmark",
+      "caption": "Castel Sant'Elmo rising above the Naples rooftops"
+    },
+    {
+      "src": "photos/elmo/2.jpg",
+      "tag": "View",
+      "caption": "Sunset light on Castel Sant Elmo above the bay"
+    },
+    {
+      "src": "photos/elmo/3.jpg",
+      "tag": "View",
+      "caption": "Rooftops and the bay seen from Castel Sant'Elmo"
+    }
+  ],
+  "sansevero": [
+    {
+      "src": "photos/sansevero/1.jpg",
+      "tag": "Landmark",
+      "caption": "The marble Veiled Christ inside Cappella Sansevero"
+    },
+    {
+      "src": "photos/sansevero/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "The Veiled Christ in the ornate chapel interior"
+    },
+    {
+      "src": "photos/sansevero/3.jpg",
+      "tag": "Atmosphere",
+      "caption": "Marble sculptures and visitors inside Cappella Sansevero"
+    }
+  ],
+  "sotterranea": [
+    {
+      "src": "photos/sotterranea/1.jpg",
+      "tag": "Vibe",
+      "caption": "Tour group at the Napoli Sotterranea entrance"
+    },
+    {
+      "src": "photos/sotterranea/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Lit underground passage in the Greek and Roman tunnels"
+    },
+    {
+      "src": "photos/sotterranea/3.jpg",
+      "tag": "Atmosphere",
+      "caption": "Stone stairs leading down into Napoli Sotterranea"
+    }
+  ],
+  "plebiscito": [
+    {
+      "src": "photos/plebiscito/1.jpg",
+      "tag": "Landmark",
+      "caption": "Piazza del Plebiscito facing San Francesco di Paola"
+    },
+    {
+      "src": "photos/plebiscito/2.jpg",
+      "tag": "Landmark",
+      "caption": "The curved colonnade and dome across the great square"
+    },
+    {
+      "src": "photos/plebiscito/3.jpg",
+      "tag": "View",
+      "caption": "Piazza del Plebiscito lit up at night"
+    }
+  ]
+}
