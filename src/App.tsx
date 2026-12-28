@@ -573,28 +573,65 @@ export default function App() {
     });
   }, [selected, hovered, rainy, mood, dayFilter, stopsForDay, ready]);
 
-  // Rainy mood: cooler, overcast light, damp driftwood ground and a sea-glass bay.
+  // Lighting mood (Morning Espresso / Golden Hour / Evening Lanterns) + Rainy weather shift.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     const setPaint = (layer: string, prop: string, value: unknown) => {
       if (map.getLayer(layer)) map.setPaintProperty(layer, prop as never, value as never);
     };
-    if (rainy) {
-      map.setLight({ anchor: "map", color: "#D6DEE3", intensity: 0.3, position: [1.3, 200, 62] });
-      setPaint("background", "background-color", "#DCD8CC");
-      setPaint("water", "fill-color", "#3F6F76");
-      setPaint("building-3d", "fill-extrusion-color", RAIN_BUILDING);
-      setPaint("building-3d-overview", "fill-extrusion-color", RAIN_BUILDING);
+    const restoreOriginal = (layerId: string, prop: string) => {
+      const st = napoliStyle.layers.find((l) => l.id === layerId);
+      if (st && "paint" in st && st.paint && prop in st.paint) {
+        setPaint(layerId, prop, (st.paint as Record<string, unknown>)[prop]);
+      }
+    };
+    if (mood === "evening") {
+      map.setLight({ anchor: "map", color: "#8BA3C7", intensity: 0.28, position: [1.25, 210, 48] });
+      setPaint("background", "background-color", rainy ? "#222731" : "#272B36");
+      setPaint("landuse-built", "fill-color", "#2E3340");
+      setPaint("piazza", "fill-color", "#353B49");
+      setPaint("park", "fill-color", "#253738");
+      setPaint("landcover-green", "fill-color", "#233436");
+      setPaint("road-major", "line-color", "#3C4252");
+      setPaint("road-minor", "line-color", "#363C4B");
+      setPaint("lane-footway", "line-color", "#323846");
+      setPaint("water", "fill-color", "#142B38");
+      setPaint("shore-shallow", "line-color", "#1E3F50");
+      setPaint("shore-shallow-wide", "line-color", "#193544");
+      setPaint("building-3d", "fill-extrusion-color", EVENING_BUILDING);
+      setPaint("building-3d-overview", "fill-extrusion-color", EVENING_BUILDING);
     } else {
-      map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
-      setPaint("background", "background-color", "#EADFCC");
-      setPaint("water", "fill-color", "#2C6A70");
-      const st = napoliStyle.layers.find((l) => l.id === "building-3d");
-      if (st && "paint" in st) setPaint("building-3d", "fill-extrusion-color", st.paint?.["fill-extrusion-color" as never]);
-      setPaint("building-3d-overview", "fill-extrusion-color", overviewLayerColor);
+      restoreOriginal("landuse-built", "fill-color");
+      restoreOriginal("piazza", "fill-color");
+      restoreOriginal("park", "fill-color");
+      restoreOriginal("landcover-green", "fill-color");
+      restoreOriginal("road-major", "line-color");
+      restoreOriginal("road-minor", "line-color");
+      restoreOriginal("lane-footway", "line-color");
+      restoreOriginal("shore-shallow", "line-color");
+      restoreOriginal("shore-shallow-wide", "line-color");
+      if (rainy) {
+        map.setLight({ anchor: "map", color: "#D6DEE3", intensity: 0.3, position: [1.3, 200, 62] });
+        setPaint("background", "background-color", "#DCD8CC");
+        setPaint("water", "fill-color", "#3F6F76");
+        setPaint("building-3d", "fill-extrusion-color", RAIN_BUILDING);
+        setPaint("building-3d-overview", "fill-extrusion-color", RAIN_BUILDING);
+      } else if (mood === "morning") {
+        map.setLight({ anchor: "map", color: "#FFF7E8", intensity: 0.48, position: [1.1, 125, 42] });
+        setPaint("background", "background-color", "#F1E9DB");
+        setPaint("water", "fill-color", "#357B82");
+        setPaint("building-3d", "fill-extrusion-color", MORNING_BUILDING);
+        setPaint("building-3d-overview", "fill-extrusion-color", MORNING_BUILDING);
+      } else {
+        map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
+        setPaint("background", "background-color", "#EADFCC");
+        setPaint("water", "fill-color", "#2C6A70");
+        restoreOriginal("building-3d", "fill-extrusion-color");
+        setPaint("building-3d-overview", "fill-extrusion-color", overviewLayerColor);
+      }
     }
-  }, [rainy, ready]);
+  }, [rainy, mood, ready]);
 
   const goPreset = (p: Preset) => {
     const map = mapRef.current;
