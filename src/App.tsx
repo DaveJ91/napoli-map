@@ -298,7 +298,7 @@ export default function App() {
   const [dayFilter, setDayFilter] = useState<DayFilter>("all");
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
   const [is3D, setIs3D] = useState(true);
-  const [bearing, setBearing] = useState(0);
+  const compassRef = useRef<HTMLSpanElement | null>(null);
   const [drawer, setDrawer] = useState<DrawerTab | null>(null);
   const [visitFilter, setVisitFilter] = useState<VisitFilter>("all");
   const [dirCat, setDirCat] = useState<"All" | Cat>("All");
@@ -317,7 +317,7 @@ export default function App() {
   const [loggedPlaces, setLoggedPlaces] = useState<Record<string, LoggedPlace>>(() => loadLoggedPlaces());
   const [logFocusSignal, setLogFocusSignal] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [mapZoom, setMapZoom] = useState(14);
+
   const [atmoOpen, setAtmoOpen] = useState(false);
   const [wrappedOpen, setWrappedOpen] = useState(false);
   const customMarkersRef = useRef<Map<string, Marker>>(new Map());
@@ -513,7 +513,7 @@ export default function App() {
         center: [s.lng, s.lat],
         zoom: Math.max(map.getZoom(), 15.6),
         pitch: map.getPitch() > 5 ? Math.max(map.getPitch(), 56) : 58,
-        duration: 660,
+        duration: 700,
         easing: (t) => 1 - Math.pow(1 - t, 3),
         padding,
         essential: true,
@@ -524,8 +524,8 @@ export default function App() {
         zoom: targetZoom,
         pitch: 60,
         bearing: -12,
-        duration: 980,
-        curve: 1.2,
+        duration: 850,
+        curve: 1.18,
         easing: (t) => 1 - Math.pow(1 - t, 3),
         padding,
         essential: true,
@@ -557,6 +557,8 @@ export default function App() {
       map = new MLMap({
         container: mapNode.current,
         style: napoliStyle as StyleSpecification,
+        maxTileCacheSize: 250,
+        maxTileCacheZoomLevels: 6,
         center: [all.lng, all.lat],
         zoom: 11.5,
         pitch: all.pitch,
@@ -605,10 +607,34 @@ export default function App() {
         console.warn("Hero storefronts layer unavailable:", err);
       }
 
-      // Dismiss warm-parchment curtain once the first full frame is idle.
+      // Dismiss warm-parchment curtain once the first full frame is idle, then gently warm central Naples z=14 vector tiles.
       map.once("idle", () => {
         window.clearTimeout(curtainFallback);
         setCurtainHidden(true);
+        const warmCentralTiles = () => {
+          try {
+            const src = map.getSource("openmaptiles") as unknown as { tiles?: string[] } | undefined;
+            const tpl = src?.tiles?.[0];
+            if (!tpl || !tpl.includes("{z}")) return;
+            // Central Naples z=14 grid covering Centro Storico, Chiaia, Vomero, and Lungomare (3x3 = 9 tiles)
+            const z = 14;
+            const n = 1 << z;
+            const cx = Math.floor(((14.245 + 180) / 360) * n);
+            const latRad = (40.842 * Math.PI) / 180;
+            const cy = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+            for (let dx = -1; dx <= 1; dx++) {
+              for (let dy = -1; dy <= 1; dy++) {
+                const url = tpl.replace("{z}", String(z)).replace("{x}", String(cx + dx)).replace("{y}", String(cy + dy));
+                fetch(url, { mode: "cors", credentials: "omit" }).catch(() => undefined);
+              }
+            }
+          } catch {
+            // ignore silent warm-up failure
+          }
+        };
+        const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;
+        if (ric) ric(warmCentralTiles, { timeout: 2000 });
+        else window.setTimeout(warmCentralTiles, 900);
       });
 
       // Defer loading overview 3D buildings until after first paint, then fade smoothly in.
@@ -665,8 +691,22 @@ export default function App() {
         drawRouteRef.current();
       }
     });
-    map.on("rotate", () => setBearing(map.getBearing()));
-    map.on("zoom", () => setMapZoom(map.getZoom()));
+    const syncZoomClasses = () => {
+      const el = appRef.current;
+      if (!el) return;
+      const z = map.getZoom();
+      el.classList.toggle("is-wide-zoom", z < 14.5);
+      el.classList.toggle("is-area-hidden", z < 12.5);
+    };
+    const syncCompass = () => {
+      if (compassRef.current) {
+        compassRef.current.style.transform = `rotate(${-map.getBearing()}deg)`;
+      }
+    };
+    map.on("rotate", syncCompass);
+    map.on("zoom", syncZoomClasses);
+    syncZoomClasses();
+    syncCompass();
     // Close zoom: hide spot labels that would overlap one already placed (selected first).
     const declutter = () => {
       const pins = [...markersRef.current.values()].map((m) => m.el);
@@ -696,7 +736,7 @@ export default function App() {
     });
     map.on("zoomend", declutter);
     window.setTimeout(declutter, 1500);
-    setMapZoom(map.getZoom());
+
     map.on("pitchend", () => setIs3D(map.getPitch() > 5));
     map.on("error", (e) => {
       console.warn("Map error:", e.error?.message ?? e);
@@ -933,11 +973,11 @@ export default function App() {
     try {
       map.setTerrain(next ? { source: "naples-dem", exaggeration: 1.35 } : null);
     } catch { /* ignore */ }
-    map.easeTo({ pitch: next ? TILT_3D : 0, duration: 700 });
+    map.easeTo({ pitch: next ? TILT_3D : 0, duration: 680, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
   };
 
   const resetNorth = () => {
-    mapRef.current?.easeTo({ bearing: 0, duration: 500 });
+    mapRef.current?.easeTo({ bearing: 0, duration: 520, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
   };
 
   const toggleGps = () => {
@@ -973,7 +1013,7 @@ export default function App() {
         setGpsPos({ lat: ll[1], lng: ll[0] });
         if (first) {
           first = false;
-          map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 16), duration: 1400, essential: true });
+          map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 16), duration: 850, curve: 1.18, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
         }
       },
       (err) => {
@@ -1471,7 +1511,7 @@ export default function App() {
         setSelected(null);
         setSelectedCustom(null);
         setSelectedStory(st);
-        map.flyTo({ center: [st.lng, st.lat], zoom: Math.max(map.getZoom(), 15.8), pitch: map.getPitch() > 5 ? 48 : 0, duration: 900, essential: true });
+        map.flyTo({ center: [st.lng, st.lat], zoom: Math.max(map.getZoom(), 15.8), pitch: map.getPitch() > 5 ? 48 : 0, duration: 780, curve: 1.18, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
       });
       const marker = new Marker({ element: btn, anchor: "bottom" }).setLngLat([st.lng, st.lat]).addTo(map);
       storyMarkersRef.current.push(marker);
@@ -1609,7 +1649,7 @@ export default function App() {
     }
     const map = mapRef.current;
     if (map) {
-      map.flyTo({ center: [lng, lat], zoom: 16.2, pitch: is3D ? 48 : 0, duration: 1200, essential: true });
+      map.flyTo({ center: [lng, lat], zoom: 16.2, pitch: is3D ? 48 : 0, duration: 820, curve: 1.18, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
     }
   };
 
@@ -1998,8 +2038,7 @@ export default function App() {
         "app" +
         (selectedSpot ? " has-card" : "") +
         (drawer ? " has-drawer" : "") +
-        (mapZoom < 14.5 ? " is-wide-zoom" : "") +
-        (mapZoom < 12.5 ? " is-area-hidden" : "") +
+        " is-wide-zoom" +
         (rainy ? " is-rainy" : "") +
         " is-mood-" +
         mood
@@ -2418,7 +2457,7 @@ export default function App() {
           </button>
         </div>
         <button type="button" className="ctl" aria-label="Reset north" onClick={resetNorth}>
-          <Compass size={19} strokeWidth={1.8} style={{ transform: `rotate(${-bearing}deg)`, transition: "transform 120ms linear" }} />
+          <span ref={compassRef} style={{ display: "inline-flex", willChange: "transform" }}><Compass size={19} strokeWidth={1.8} /></span>
         </button>
         <button
           type="button"

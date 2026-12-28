@@ -818,7 +818,7 @@ button {
 .bar-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--copper-light), var(--copper-deep));
-  transition: width 250ms ease;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .drawer-filters {
@@ -3157,7 +3157,7 @@ button {
 
 .brand {
   box-shadow: var(--shadow);
-  transition: box-shadow 260ms var(--ease-silk), border-color 260ms var(--ease-silk);
+  transition: border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .card {
@@ -4651,7 +4651,7 @@ button {
   border-radius: 999px;
   background: #f2eae0;
   box-shadow: var(--neu-raised-sm);
-  transition: box-shadow 180ms ease, transform 180ms var(--spring);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .explore-btn:active {
@@ -4740,7 +4740,7 @@ button {
   border-radius: 999px;
   background: #f2eae0;
   box-shadow: var(--neu-raised-sm);
-  transition: box-shadow 160ms ease, transform 200ms var(--spring);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dock-btn:active {
@@ -4962,7 +4962,7 @@ button {
   border-radius: 999px;
   background: #f2eae0;
   box-shadow: var(--neu-raised-sm);
-  transition: box-shadow 150ms ease, transform 150ms ease;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .log-pill:active {
@@ -5339,7 +5339,7 @@ button {
   padding: 5px 12px;
   border-radius: 999px;
   background: transparent;
-  transition: box-shadow 200ms ease, color 200ms ease;
+  transition: color 180ms ease, opacity 180ms ease;
 }
 
 .hero-switch-opt.is-active {
@@ -5351,7 +5351,7 @@ button {
 .card-actions .btn,
 .score-btn {
   box-shadow: var(--neu-raised-sm);
-  transition: box-shadow 160ms ease, transform 180ms var(--spring);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .card-actions .btn:active,
@@ -6722,7 +6722,7 @@ iframe[name="nl-badge-frame"] {
   padding: 0;
   background: rgba(122, 75, 34, 0.25);
   cursor: pointer;
-  transition: transform 160ms ease, background-color 160ms ease, width 160ms ease;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
 }
 .gallery-dot.is-active {
   width: 18px;
