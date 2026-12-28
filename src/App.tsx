@@ -1911,7 +1911,7 @@ export default function App() {
                 if (drawer) setDrawer(null);
                 else {
                   setDrawer("directory");
-                  setFiltersOpen(true);
+                  setFiltersOpen(false);
                 }
               }}
             >
@@ -2574,6 +2574,7 @@ export default function App() {
                 </button>
               </div>
 
+            {drawer === "directory" && (
             <div className={"filters-panel" + (filtersOpen ? " is-open" : "")} data-filters-panel>
               <button type="button" className="filters-toggle" data-filters-toggle aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
                 <SlidersHorizontal size={14} strokeWidth={2} />
@@ -2642,6 +2643,8 @@ export default function App() {
                 </div>
               )}
             </div>
+            )}
+
 
             {drawer === "directory" ? (
               <>
