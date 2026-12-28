@@ -1,11 +1,21 @@
 import type { Player, Quests, SpotRecord } from "./coupleFeatures";
-import { SPOTS, type TripDay } from "./spots";
+import { SPOTS, isTripDay, type TripDay } from "./spots";
 
 export const TRIP_VITALS_PATH = ["trips", "napoli-2027", "vitals"] as const;
 export const ACTIVE_KCAL_GOAL = 1000;
 export const DAILY_PROTEIN_GOAL = 140;
 const GROK_KEY_STORAGE = "napoli_grok_api_key";
 export const XAI_VISION_MODEL = "grok-4.20-0309-non-reasoning";
+
+/** One logged protein item (Signature Menu "+ Log" or a Vitality quick-add). */
+export type ProteinLogItem = {
+  id: string;
+  name: string;
+  grams: number;
+  source: "menu" | "quick";
+};
+
+export const PROTEIN_LOG_MAX = 40;
 
 export type VitalEntry = {
   day: TripDay;
@@ -15,8 +25,39 @@ export type VitalEntry = {
   stressLevel: number;
   steps?: number;
   proteinGrams?: number;
+  proteinLog?: ProteinLogItem[];
   updatedAt?: number;
 };
+
+/** Reads a proteinLog array from Firestore, dropping malformed items. */
+export function parseProteinLog(raw: unknown): ProteinLogItem[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: ProteinLogItem[] = [];
+  for (const it of raw) {
+    if (!it || typeof it !== "object") continue;
+    const o = it as Record<string, unknown>;
+    if (typeof o.id !== "string" || typeof o.name !== "string" || typeof o.grams !== "number") continue;
+    if (!Number.isFinite(o.grams) || o.grams < 0) continue;
+    out.push({
+      id: o.id.slice(0, 64),
+      name: o.name.slice(0, 120),
+      grams: Math.round(o.grams),
+      source: o.source === "quick" ? "quick" : "menu",
+    });
+  }
+  return out.slice(-PROTEIN_LOG_MAX);
+}
+
+export function newProteinLogId(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+/** Grams in today's total that are not itemised in the log (e.g. logged before Pass 19 or typed in). */
+export function unlistedProtein(entry: VitalEntry | undefined): number {
+  if (!entry) return 0;
+  const listed = (entry.proteinLog ?? []).reduce((sum, it) => sum + it.grams, 0);
+  return Math.max(0, (entry.proteinGrams ?? 0) - listed);
+}
 
 export type VitalsMap = Record<string, VitalEntry>;
 
@@ -367,4 +408,96 @@ export async function extractGarminScreenshot(file: File, apiKey: string): Promi
     stressLevel: num(parsed.stressLevel),
     steps: num(parsed.steps),
   };
+}
+
+/**
+ * Local protein mirror. Live Firestore rules may not allow proteinLog yet, in which case
+ * writes carrying it are rejected and the snapshot rolls back. The mirror keeps each
+ * day/player protein total and itemised log on this phone so logging and undo keep working
+ * offline or before the rules are deployed. Never used in Guest Mode.
+ */
+export const VITALS_PROTEIN_STORE_KEY = "napoli-map:vitals-protein:v1";
+
+export type LocalProtein = { proteinGrams?: number; proteinLog?: ProteinLogItem[]; at: number };
+export type LocalProteinMap = Record<string, LocalProtein>;
+
+export function loadLocalProtein(): LocalProteinMap {
+  try {
+    const raw = localStorage.getItem(VITALS_PROTEIN_STORE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    const out: LocalProteinMap = {};
+    for (const [id, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!v || typeof v !== "object") continue;
+      const o = v as Record<string, unknown>;
+      out[id] = {
+        proteinGrams: typeof o.proteinGrams === "number" ? o.proteinGrams : undefined,
+        proteinLog: parseProteinLog(o.proteinLog),
+        at: typeof o.at === "number" ? o.at : 0,
+      };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function saveLocalProtein(map: LocalProteinMap): void {
+  try {
+    localStorage.setItem(VITALS_PROTEIN_STORE_KEY, JSON.stringify(map));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/**
+ * Merges a Firestore vitals snapshot with the local protein mirror.
+ * If the server doc already carries proteinLog, the server wins (it is synced across phones).
+ * Otherwise the local mirror wins when it is newer than the server doc, or when the server
+ * has no protein total at all.
+ */
+export function mergeProteinFromLocal(
+  remote: VitalsMap,
+  local: LocalProteinMap,
+  remoteUpdatedAt: Record<string, number>,
+): VitalsMap {
+  const out: VitalsMap = { ...remote };
+  for (const [id, lp] of Object.entries(local)) {
+    const r = out[id];
+    if (r?.proteinLog) continue;
+    const remoteAt = remoteUpdatedAt[id] ?? 0;
+    const localNewer = lp.at >= remoteAt;
+    if (r) {
+      if (localNewer || r.proteinGrams == null) {
+        out[id] = {
+          ...r,
+          proteinGrams: lp.proteinGrams ?? r.proteinGrams,
+          ...(lp.proteinLog ? { proteinLog: lp.proteinLog } : {}),
+        };
+      } else if (lp.proteinLog) {
+        out[id] = { ...r, proteinLog: lp.proteinLog };
+      }
+    } else {
+      const [day, player] = id.split("_");
+      if (!isTripDay(day) || (player !== "david" && player !== "ale")) continue;
+      out[id] = {
+        day,
+        player,
+        activeCalories: 0,
+        sleepScore: 75,
+        stressLevel: 30,
+        proteinGrams: lp.proteinGrams,
+        ...(lp.proteinLog ? { proteinLog: lp.proteinLog } : {}),
+      };
+    }
+  }
+  return out;
+}
+
+/** Drops proteinLog from a vitals payload, for retrying a write the live rules reject. */
+export function withoutProteinLog(payload: Record<string, unknown>): Record<string, unknown> {
+  const copy: Record<string, unknown> = { ...payload };
+  delete copy.proteinLog;
+  return copy;
 }

@@ -29,11 +29,14 @@ export default function SignatureMenu({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [loggedKey, setLoggedKey] = useState<string | null>(null);
+  const [highOnly, setHighOnly] = useState(false);
   const menu = MENUS[spotId];
   if (!menu || !Array.isArray(menu.items) || menu.items.length === 0) return null;
 
-  const visible = expanded ? menu.items : menu.items.slice(0, 3);
-  const hasMore = menu.items.length > 3;
+  const highCount = menu.items.filter((it) => (it.proteinGrams ?? 0) >= 25).length;
+  const pool = highOnly ? menu.items.filter((it) => (it.proteinGrams ?? 0) >= 25) : menu.items;
+  const visible = expanded || highOnly ? pool : pool.slice(0, 3);
+  const hasMore = !highOnly && pool.length > 3;
 
   const handleLog = (item: MenuItem) => {
     if (!onLogProtein || !item.proteinGrams || item.proteinGrams <= 0) return;
@@ -49,6 +52,17 @@ export default function SignatureMenu({
           <Utensils size={13} strokeWidth={2} />
           What to order
         </span>
+        {highCount > 0 && (
+          <button
+            type="button"
+            className={"sig-menu-toggle sig-menu-high" + (highOnly ? " is-active" : "")}
+            aria-pressed={highOnly}
+            data-menu-high-protein
+            onClick={() => setHighOnly((v) => !v)}
+          >
+            High protein (25g+)
+          </button>
+        )}
         {hasMore && (
           <button
             type="button"
@@ -64,7 +78,7 @@ export default function SignatureMenu({
         {visible.map((item) => {
           const isLogged = loggedKey === item.name;
           return (
-            <li key={item.name} className="sig-menu-item">
+            <li key={item.name} className={"sig-menu-item" + (highOnly && (item.proteinGrams ?? 0) >= 25 ? " is-high-protein" : "")}>
               <div className="sig-menu-row">
                 <span className="sig-menu-name">{item.name}</span>
                 {item.price && <span className="sig-menu-price">{item.price}</span>}

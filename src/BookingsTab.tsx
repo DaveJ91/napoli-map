@@ -1,5 +1,5 @@
 import { memo,  useEffect, useRef, useState  } from "react";
-import { Check, MapPin, Ticket } from "lucide-react";
+import { Check, ExternalLink, MapPin, Ticket } from "lucide-react";
 import { SPOTS } from "./spots";
 
 export type BookingItem = {
@@ -27,6 +27,13 @@ export const BOOKINGS: BookingItem[] = [
     detail: "Mon 18 Jan · 16:15 · Advance booking required, no photos",
     defaultBooked: false,
   },
+];
+
+/** Optional extras with verified online booking pages. */
+export const EXTRA_BOOKINGS: { spotId: string; name: string; detail: string }[] = [
+  { spotId: "galleria_borbonica", name: "Galleria Borbonica (Bourbon Tunnel)", detail: "Fri to Sun · 10:00, 12:00, 15:00, 17:00 · €15, booking obligatory" },
+  { spotId: "stufe_nerone", name: "Terme Stufe di Nerone", detail: "Bacoli · Reservation always required · €40 day entry" },
+  { spotId: "escape_napoli", name: "Escape Napoli (English)", detail: "Daily by advance reservation · ask for English when booking" },
 ];
 
 export type BookingRecord = { booked?: boolean; ref?: string; note?: string };
@@ -132,6 +139,16 @@ function RefEditor({
   );
 }
 
+function BookingLink({ spotId, url }: { spotId: string; url: string }) {
+  return (
+    <a className="booking-link" href={url} target="_blank" rel="noopener noreferrer" data-booking-link={spotId}>
+      <Ticket size={13} strokeWidth={2} />
+      Book online
+      <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+    </a>
+  );
+}
+
 function BookingsTab({ bookings, onToggle, onSaveRef, onShowOnMap, offlineLabel }: Props) {
   const done = bookedCount(bookings);
   return (
@@ -180,6 +197,7 @@ function BookingsTab({ bookings, onToggle, onSaveRef, onShowOnMap, offlineLabel 
               <RefEditor item={item} record={rec} onSave={onSaveRef} />
               <div className="booking-foot">
                 {spot && <span className="booking-area">{spot.area}</span>}
+                {spot?.bookingUrl && <BookingLink spotId={item.spotId} url={spot.bookingUrl} />}
                 <button type="button" className="booking-map" data-booking-map={item.spotId} onClick={() => onShowOnMap(item.spotId)}>
                   <MapPin size={13} strokeWidth={2} />
                   Show on map
@@ -189,6 +207,36 @@ function BookingsTab({ bookings, onToggle, onSaveRef, onShowOnMap, offlineLabel 
           );
         })}
       </ul>
+      <section className="booking-extra" data-booking-extra aria-label="More places to book">
+        <h3>More places to book</h3>
+        <ul className="booking-list">
+          {EXTRA_BOOKINGS.map((item) => {
+            const spot = SPOTS.find((s) => s.id === item.spotId);
+            return (
+              <li key={item.spotId} className="booking-card" data-booking={item.spotId}>
+                <div className="booking-top">
+                  <button
+                    type="button"
+                    className="booking-title"
+                    onClick={() => onShowOnMap(item.spotId)}
+                    aria-label={item.name + ", show on map"}
+                  >
+                    <span className="booking-name">{item.name}</span>
+                    <span className="booking-detail">{item.detail}</span>
+                  </button>
+                </div>
+                <div className="booking-foot">
+                  {spot?.bookingUrl && <BookingLink spotId={item.spotId} url={spot.bookingUrl} />}
+                  <button type="button" className="booking-map" data-booking-map={item.spotId} onClick={() => onShowOnMap(item.spotId)}>
+                    <MapPin size={13} strokeWidth={2} />
+                    Show on map
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       {offlineLabel && (
         <p className="drawer-offline" data-offline-status>
           {offlineLabel}

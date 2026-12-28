@@ -7222,3 +7222,161 @@ iframe[name="nl-badge-frame"] {
     min-width: 44px;
   }
 }
+
+/* ---------- Pass 19: protein log, high-protein filter ---------- */
+.vital-protein-log {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(158, 119, 79, 0.2);
+}
+.vital-protein-log-title {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+.vital-protein-log ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vital-protein-log li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 10px;
+  background: var(--parchment-light);
+  border: 1px solid rgba(158, 119, 79, 0.18);
+}
+.vital-protein-log-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.vital-protein-log-grams {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal-deep);
+  white-space: nowrap;
+}
+.vital-protein-remove {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--copper-deep);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vital-protein-remove:hover {
+  background: rgba(199, 110, 59, 0.12);
+}
+.vital-protein-empty {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.drawer-protein-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 2px;
+}
+.drawer-protein-filter .pill {
+  min-height: 44px;
+}
+.drawer-protein-count {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.badge-protein {
+  color: var(--teal-deep);
+  border-color: rgba(47, 109, 114, 0.4);
+  background: rgba(47, 109, 114, 0.1);
+}
+.sig-menu-head {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.sig-menu-high {
+  margin-left: auto;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 109, 114, 0.35);
+  padding: 4px 10px;
+}
+.sig-menu-high.is-active {
+  background: var(--teal);
+  color: #f3faf8;
+  border-color: var(--teal-deep);
+}
+.sig-menu-item.is-high-protein {
+  border-left: 3px solid var(--teal);
+  padding-left: 8px;
+}
+.sig-menu-item.is-high-protein .sig-menu-protein {
+  font-weight: 700;
+  color: var(--teal-deep);
+}
+
+/* ---------- Pass 20: booking links, Procida note ---------- */
+.btn-book {
+  color: var(--copper-deep);
+  background: var(--parchment-light);
+  border-color: rgba(168, 83, 38, 0.45);
+}
+.btn-book:hover {
+  background: rgba(199, 110, 59, 0.12);
+}
+.booking-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: var(--teal-deep);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid rgba(47, 109, 114, 0.35);
+}
+.booking-link:hover {
+  background: rgba(47, 109, 114, 0.1);
+}
+.booking-extra {
+  margin-top: 14px;
+}
+.booking-extra h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--ink);
+}
+.procida-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 720px) {
+  .sig-menu-toggle,
+  .sig-menu-high {
+    min-height: 44px;
+  }
+}

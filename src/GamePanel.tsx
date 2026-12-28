@@ -12,6 +12,7 @@ import {
   getVibeModifier,
   loadGrokApiKey,
   saveGrokApiKey,
+  unlistedProtein,
   vitalDocId,
   type VitalEntry,
   type VitalsMap,
@@ -26,12 +27,47 @@ type Props = {
   onToggleQuest: (id: QuestId) => void;
   vitals: VitalsMap;
   onSaveVital: (entry: VitalEntry) => void;
+  onQuickAddProtein: (base: VitalEntry, grams: number) => void;
+  onRemoveProtein: (day: TripDay, who: Player, itemId: string) => void;
   cipher: CipherState;
   onSolveClue: (key: CipherKey) => void;
   onSaveSecretNote: (note: string) => void;
   onOpenSpot: (id: string) => void;
   onToast: (msg: string) => void;
 };
+
+function ProteinLogList({ entry, onRemove }: { entry: VitalEntry | undefined; onRemove: (itemId: string) => void }) {
+  const log = entry?.proteinLog ?? [];
+  const earlier = unlistedProtein(entry);
+  if (log.length === 0 && earlier === 0) {
+    return <p className="vital-protein-empty" data-protein-log-empty>Nothing logged yet today. Use + Log on a Signature Menu or a quick add above.</p>;
+  }
+  return (
+    <div className="vital-protein-log" data-protein-log>
+      <span className="vital-protein-log-title">Logged today</span>
+      <ul>
+        {earlier > 0 && (
+          <li data-protein-log-item="earlier">
+            <span className="vital-protein-log-name">Earlier logs</span>
+            <span className="vital-protein-log-grams">{earlier}g</span>
+            <button type="button" className="vital-protein-remove" data-protein-remove="earlier" aria-label={"Remove earlier logs, " + earlier + "g"} onClick={() => onRemove("__earlier__")}>
+              Remove
+            </button>
+          </li>
+        )}
+        {log.map((it) => (
+          <li key={it.id} data-protein-log-item={it.source}>
+            <span className="vital-protein-log-name">{it.name}</span>
+            <span className="vital-protein-log-grams">{it.grams}g</span>
+            <button type="button" className="vital-protein-remove" data-protein-remove={it.id} aria-label={"Remove " + it.name + ", " + it.grams + "g"} onClick={() => onRemove(it.id)}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function GamePanel({
   player,
@@ -42,6 +78,8 @@ function GamePanel({
   onToggleQuest,
   vitals,
   onSaveVital,
+  onQuickAddProtein,
+  onRemoveProtein,
   cipher,
   onSolveClue,
   onSaveSecretNote,
@@ -378,11 +416,12 @@ function GamePanel({
                   key={g}
                   type="button"
                   className="pill pill-sm"
+                  data-protein-quick={g}
                   onClick={() => {
                     const next = Math.min(500, proteinGrams + g);
                     setProteinGrams(next);
                     const sNum = Number(steps);
-                    onSaveVital({
+                    onQuickAddProtein({
                       day,
                       player,
                       activeCalories: Math.max(0, Math.round(kcal)),
@@ -390,7 +429,7 @@ function GamePanel({
                       stressLevel: Math.max(0, Math.min(100, Math.round(stress))),
                       steps: Number.isFinite(sNum) && sNum > 0 ? Math.round(sNum) : undefined,
                       proteinGrams: next,
-                    });
+                    }, g);
                   }}
                 >
                   +{g}g
@@ -407,6 +446,16 @@ function GamePanel({
                 onChange={(e) => setProteinGrams(Math.max(0, Math.min(500, Number(e.target.value) || 0)))}
               />
             </div>
+            <ProteinLogList
+              entry={current}
+              onRemove={(itemId) => {
+                const log = current?.proteinLog ?? [];
+                const listed = log.reduce((sum, it) => sum + it.grams, 0);
+                const grams = itemId === "__earlier__" ? Math.max(0, (current?.proteinGrams ?? 0) - listed) : (log.find((it) => it.id === itemId)?.grams ?? 0);
+                setProteinGrams((p) => Math.max(0, p - grams));
+                onRemoveProtein(day, player, itemId);
+              }}
+            />
           </div>
 
           <div className="vital-bottom-row">

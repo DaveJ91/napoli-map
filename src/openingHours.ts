@@ -44,33 +44,35 @@ const SPOT_SCHEDULES: Record<string, SpotSchedule> = {
   // Pizza & Eats
   michele: { windows: byDays(ALL_DAYS, [[m(11), m(23)]]) },
   kalo: { windows: byDays(ALL_DAYS, [[m(12), m(16)], [m(19), m(23, 30)]]) },
-  concettina: { windows: byDays(ALL_DAYS, [[m(10, 30), m(23, 30)]]) },
-  starita: {
+  concettina: {
     windows: {
-      ...byDays([2, 3, 4, 5, 6], [[m(12), m(15, 30)], [m(19), m(23, 30)]]),
-      0: [[m(19), m(23, 30)]],
+      ...byDays([0, 1, 2, 3, 4], [[m(10, 30), m(23, 30)]]),
+      5: [[m(11), m(23, 30)]],
+      6: [[m(11), m(23, 30)]],
     },
-    closureWarning: "Closed Mondays · Sunday dinner only (from 19:00)",
+  },
+  starita: {
+    windows: byDays([0, 2, 3, 4, 5, 6], [[m(12), m(15, 30)], [m(19), m(23, 30)]]),
+    closureWarning: "Closed Mondays",
   },
   mattonella: {
     windows: {
-      ...byDays([2, 3, 4, 5, 6], [[m(12, 30), m(15, 30)], [m(19, 30), m(23)]]),
-      0: [[m(13), m(15, 30)]],
+      ...byDays([1, 2, 4, 5, 6], [[m(12, 30), m(15, 30)], [m(19, 30), m(23)]]),
+      0: [[m(12, 30), m(15, 30)]],
     },
-    closureWarning: "Closed Mondays · Sunday lunch only (no Sunday dinner)",
+    closureWarning: "Closed Wednesdays · Sunday lunch only (no Sunday dinner)",
   },
   damaria: {
-    windows: byDays(TUE_SUN, [[m(12), m(15, 30)], [m(19), m(23)]]),
-    closureWarning: "Closed Mondays",
+    windows: byDays([0, 1, 2, 4, 5, 6], [[m(12), m(15, 30)], [m(19), m(23)]]),
+    closureWarning: "Closed Wednesdays",
   },
   carmela: {
-    windows: byDays(TUE_SUN, [[m(12, 30), m(15, 30)], [m(19, 30), m(23, 30)]]),
-    closureWarning: "Closed Mondays",
+    windows: byDays([0, 1, 3, 4, 5, 6], [[m(12, 30), m(15, 30)], [m(19, 30), m(23, 30)]]),
+    closureWarning: "Closed Tuesdays",
   },
   poppella: { windows: byDays(ALL_DAYS, [[m(6), m(24)]]) },
   esterina: {
-    windows: byDays(MON_SAT, [[m(10), m(22)]]),
-    closureWarning: "Closed Sundays",
+    windows: byDays(ALL_DAYS, [[m(12), m(23, 30)]]),
   },
   friggitoria_vomero: {
     windows: byDays(MON_SAT, [[m(9, 30), m(14, 30)], [m(17), m(22)]]),
@@ -138,9 +140,9 @@ const SPOT_SCHEDULES: Record<string, SpotSchedule> = {
   },
   libreria_berisio: {
     windows: {
-      ...byDays([0, 1, 2, 3, 4], [[m(18), m(24)]]),
-      5: [[m(18), m(26)]],
-      6: [[m(18), m(26)]],
+      ...byDays([0, 1, 2, 3, 4], [[m(10), m(13, 30)], [m(18), m(25)]]),
+      5: [[m(10), m(13, 30)], [m(18), m(26)]],
+      6: [[m(10), m(13, 30)], [m(18), m(26)]],
     },
   },
   perditempo: {
@@ -161,9 +163,9 @@ const SPOT_SCHEDULES: Record<string, SpotSchedule> = {
   },
   stufe_nerone: {
     windows: {
-      ...byDays([1, 2, 4, 5], [[m(9), m(23)]]),
-      0: [[m(9), m(20)]],
-      6: [[m(9), m(20)]],
+      ...byDays([1, 2, 4, 5], [[m(8), m(23)]]),
+      0: [[m(8), m(20)]],
+      6: [[m(8), m(20)]],
     },
     closureWarning: "Closed Wednesdays",
   },
@@ -214,6 +216,14 @@ const SPOT_SCHEDULES: Record<string, SpotSchedule> = {
   },
   elmo: { windows: byDays(ALL_DAYS, [[m(8, 30), m(19, 30)]]) },
   pompeii: { windows: byDays(ALL_DAYS, [[m(9), m(17)]]) },
+  // January crater access window
+  vesuvius: { windows: byDays(ALL_DAYS, [[m(9), m(15)]]) },
+  purgatorio_ad_arco: {
+    windows: {
+      ...byDays(MON_SAT, [[m(10), m(17)]]),
+      0: [[m(10), m(14)]],
+    },
+  },
   villa_comunale_lungomare: { windows: byDays(ALL_DAYS, [[m(7), m(21)]]) },
   capodimonte: { windows: byDays(ALL_DAYS, [[m(7), m(17)]]) },
   virgiliano: { windows: byDays(ALL_DAYS, [[m(7), m(21)]]) },

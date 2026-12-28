@@ -43,6 +43,7 @@ import {
   X,
   Clock,
   WifiOff,
+  ExternalLink,
 } from "lucide-react";
 import {
   CATS,
@@ -68,7 +69,31 @@ const RainCanvas = lazy(() => import("./RainCanvas"));
 import { RUN_ROUTES } from "./runsAndTours";
 import SignatureMenu from "./SignatureMenu";
 import storiesData from "./stories.json";
-import { DAILY_PROTEIN_GOAL, TRIP_VITALS_PATH, vitalDocId, type VitalEntry, type VitalsMap } from "./vitals";
+import {
+  DAILY_PROTEIN_GOAL,
+  PROTEIN_LOG_MAX,
+  TRIP_VITALS_PATH,
+  newProteinLogId,
+  loadLocalProtein,
+  mergeProteinFromLocal,
+  parseProteinLog,
+  saveLocalProtein,
+  vitalDocId,
+  withoutProteinLog,
+  type LocalProteinMap,
+  type ProteinLogItem,
+  type VitalEntry,
+  type VitalsMap,
+} from "./vitals";
+import menusData from "./menus.json";
+
+/** Spots whose Signature Menu has at least one item with 25g+ protein. */
+export const HIGH_PROTEIN_MIN = 25;
+const HIGH_PROTEIN_SPOTS: Set<string> = new Set(
+  Object.entries(menusData as unknown as Record<string, { items?: { proteinGrams?: number }[] }>)
+    .filter(([id, menu]) => id !== "_meta" && Array.isArray(menu?.items) && menu.items.some((it) => (it.proteinGrams ?? 0) >= HIGH_PROTEIN_MIN))
+    .map(([id]) => id),
+);
 import type { CipherKey, CipherState } from "./NapoliCipher";
 import type { CustomPinDraft } from "./CustomPinModal";
 import type { GuideKind } from "./GuideModal";
@@ -196,10 +221,10 @@ function loadDays(): DayOverrides {
 /** Procida "Island Detour", Ale's sunny-Sunday alternate plan. */
 const PROCIDA_IDS = ["molo_beverello", "corricella", "caracale"];
 const PROCIDA_STOPS: { id: string; n: number; time: string; label: string }[] = [
-  { id: "molo_beverello", n: 1, time: "09:00", label: "Hydrofoil from Molo Beverello" },
+  { id: "molo_beverello", n: 1, time: "08:55", label: "Caremar hydrofoil from Molo Beverello" },
   { id: "corricella", n: 2, time: "10:00", label: "Terra Murata & Marina Corricella" },
   { id: "caracale", n: 3, time: "12:30", label: "Caracalé seafood lunch" },
-  { id: "molo_beverello", n: 4, time: "15:00", label: "Boat back to Naples" },
+  { id: "molo_beverello", n: 4, time: "14:55", label: "Caremar boat back to Naples" },
 ];
 
 const DEFAULT_DAY: Record<string, TripDay | undefined> = Object.fromEntries(SPOTS.map((s) => [s.id, s.day]));
@@ -380,7 +405,33 @@ export default function App() {
     return getRightNowPicks(SPOTS, { userLngLat: nearNaples, rainy, now: new Date(nowTick) });
   }, [gpsPos, rainy, nowTick]);
   const [showRoutes, setShowRoutes] = useState<boolean>(true);
-  const [vitals, setVitals] = useState<VitalsMap>({});
+  // Local protein mirror (see vitals.ts): keeps logged items and totals on this phone when
+  // the live rules reject proteinLog or the phone is offline. Never read or written in Guest Mode.
+  const localProteinRef = useRef<LocalProteinMap>(IS_GUEST ? {} : loadLocalProtein());
+  const [vitals, setVitals] = useState<VitalsMap>(() =>
+    IS_GUEST ? {} : mergeProteinFromLocal({}, localProteinRef.current, {}),
+  );
+  const rememberProtein = (docId: string, proteinGrams: number | undefined, proteinLog: ProteinLogItem[] | undefined) => {
+    if (IS_GUEST) return;
+    localProteinRef.current = {
+      ...localProteinRef.current,
+      [docId]: { proteinGrams, ...(proteinLog ? { proteinLog } : {}), at: Date.now() },
+    };
+    saveLocalProtein(localProteinRef.current);
+  };
+  // Writes a vitals doc; if the live rules reject proteinLog, retries without it so the
+  // protein total still syncs. The itemised log stays in the local mirror either way.
+  const writeVitalDoc = (docId: string, payload: Record<string, unknown>) => {
+    const ref = doc(db, ...TRIP_VITALS_PATH, docId);
+    setDoc(ref, payload, { merge: true }).catch((err: unknown) => {
+      const code = err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "";
+      if (code.includes("permission-denied") && "proteinLog" in payload) {
+        setDoc(ref, withoutProteinLog(payload), { merge: true }).catch(() => setSync("offline"));
+        return;
+      }
+      setSync("offline");
+    });
+  };
   const [activeRunIds, setActiveRunIds] = useState<string[]>([]);
   const [showRunParks, setShowRunParks] = useState(false);
   const [showStories, setShowStories] = useState(false);
@@ -392,6 +443,8 @@ export default function App() {
   const [showCuriosities, setShowCuriosities] = useState(false);
   const [showDioramas, setShowDioramas] = useState(false);
   const [showProtein, setShowProtein] = useState(false);
+  // Drawer-only "High protein (25g+)" list filter; never changes the map.
+  const [highProteinOnly, setHighProteinOnly] = useState(false);
   const [guestLinkCopied, setGuestLinkCopied] = useState(false);
 
   useEffect(() => {
@@ -1560,8 +1613,11 @@ export default function App() {
       collection(db, ...TRIP_VITALS_PATH),
       (snap) => {
         const next: VitalsMap = {};
+        const remoteAt: Record<string, number> = {};
         snap.forEach((d) => {
           const v = d.data();
+          const ts = v.updatedAt as { toMillis?: () => number } | undefined;
+          remoteAt[d.id] = ts && typeof ts.toMillis === "function" ? ts.toMillis() : 0;
           if (
             isTripDay(v.day) &&
             (v.player === "david" || v.player === "ale") &&
@@ -1577,10 +1633,11 @@ export default function App() {
               stressLevel: v.stressLevel,
               steps: typeof v.steps === "number" ? v.steps : undefined,
               proteinGrams: typeof v.proteinGrams === "number" ? v.proteinGrams : undefined,
+              proteinLog: parseProteinLog(v.proteinLog),
             };
           }
         });
-        setVitals(next);
+        setVitals(mergeProteinFromLocal(next, localProteinRef.current, remoteAt));
       },
       () => undefined,
     );
@@ -1633,6 +1690,8 @@ export default function App() {
       const day: TripDay = dayFilter !== "all" ? dayFilter : "fri";
       const cur = vitals[vitalDocId(day, player)];
       const nextProtein = Math.min(500, (cur?.proteinGrams ?? 0) + Math.round(grams));
+      const item: ProteinLogItem = { id: newProteinLogId(), name: dishName.slice(0, 120), grams: Math.round(grams), source: "menu" };
+      const nextLog = [...(cur?.proteinLog ?? []), item].slice(-PROTEIN_LOG_MAX);
       const nextEntry: VitalEntry = {
         day,
         player,
@@ -1641,22 +1700,89 @@ export default function App() {
         stressLevel: cur?.stressLevel ?? 30,
         ...(cur?.steps != null ? { steps: cur.steps } : {}),
         proteinGrams: nextProtein,
+        proteinLog: nextLog,
       };
       setVitals((prev) => ({ ...prev, [vitalDocId(day, player)]: nextEntry }));
-      setDoc(
-        doc(db, ...TRIP_VITALS_PATH, vitalDocId(day, player)),
-        { ...nextEntry, updatedAt: serverTimestamp() },
-        { merge: true },
-      ).catch(() => undefined);
+      rememberProtein(vitalDocId(day, player), nextProtein, nextLog);
+      writeVitalDoc(vitalDocId(day, player), { ...nextEntry, updatedAt: serverTimestamp() });
       showToast(`+${Math.round(grams)}g protein (${dishName}) · ${nextProtein}g / ${DAILY_PROTEIN_GOAL}g`);
     },
     [dayFilter, player, vitals, showToast],
   );
 
+  // Vitality quick-add (+15g / +25g / +40g): adds to today's total and records an itemised entry.
+  const quickAddProtein = (base: VitalEntry, grams: number) => {
+    if (IS_GUEST || grams <= 0) return;
+    const docId = vitalDocId(base.day, base.player);
+    const cur = vitals[docId];
+    const item: ProteinLogItem = { id: newProteinLogId(), name: "Quick add", grams: Math.round(grams), source: "quick" };
+    const nextLog = [...(cur?.proteinLog ?? []), item].slice(-PROTEIN_LOG_MAX);
+    const next: VitalEntry = {
+      ...base,
+      proteinGrams: Math.min(500, Math.max(0, Math.round(base.proteinGrams ?? 0))),
+      proteinLog: nextLog,
+    };
+    setVitals((prev) => ({ ...prev, [docId]: next }));
+    rememberProtein(docId, next.proteinGrams, nextLog);
+    const payload: Record<string, unknown> = {
+      day: next.day,
+      player: next.player,
+      activeCalories: next.activeCalories,
+      sleepScore: next.sleepScore,
+      stressLevel: next.stressLevel,
+      proteinGrams: next.proteinGrams,
+      proteinLog: nextLog,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof next.steps === "number") payload.steps = next.steps;
+    writeVitalDoc(docId, payload);
+  };
+
+  // One-tap undo: removes one logged item (or the unlisted earlier grams) and decrements today's total.
+  const removeProteinItem = (day: TripDay, who: Player, itemId: string) => {
+    if (IS_GUEST) return;
+    const docId = vitalDocId(day, who);
+    const cur = vitals[docId];
+    if (!cur) return;
+    const log = cur.proteinLog ?? [];
+    let grams: number;
+    let nextLog = log;
+    if (itemId === "__earlier__") {
+      const listed = log.reduce((sum, it) => sum + it.grams, 0);
+      grams = Math.max(0, (cur.proteinGrams ?? 0) - listed);
+    } else {
+      const item = log.find((it) => it.id === itemId);
+      if (!item) return;
+      grams = item.grams;
+      nextLog = log.filter((it) => it.id !== itemId);
+    }
+    const nextProtein = Math.max(0, (cur.proteinGrams ?? 0) - grams);
+    setVitals((prev) => ({ ...prev, [docId]: { ...cur, proteinGrams: nextProtein, proteinLog: nextLog } }));
+    rememberProtein(docId, nextProtein, nextLog);
+    writeVitalDoc(docId, {
+      day: cur.day,
+      player: cur.player,
+      activeCalories: cur.activeCalories,
+      sleepScore: cur.sleepScore,
+      stressLevel: cur.stressLevel,
+      ...(cur.steps != null ? { steps: cur.steps } : {}),
+      proteinGrams: nextProtein,
+      proteinLog: nextLog,
+      updatedAt: serverTimestamp(),
+    });
+    showToast("Removed " + grams + "g · " + nextProtein + "g / " + DAILY_PROTEIN_GOAL + "g");
+  };
+
   const saveVital = (entry: VitalEntry) => {
     if (IS_GUEST) return;
     const docId = vitalDocId(entry.day, entry.player);
-    setVitals((prev) => ({ ...prev, [docId]: entry }));
+    const prevEntry = vitals[docId];
+    const proteinLog = entry.proteinLog ?? prevEntry?.proteinLog;
+    const merged: VitalEntry = { ...entry, ...(proteinLog ? { proteinLog } : {}) };
+    setVitals((prev) => ({ ...prev, [docId]: merged }));
+    if (typeof merged.proteinGrams === "number" || merged.proteinLog) {
+      rememberProtein(docId, merged.proteinGrams, merged.proteinLog);
+    }
     const payload: Record<string, unknown> = {
       day: entry.day,
       player: entry.player,
@@ -1666,7 +1792,9 @@ export default function App() {
       updatedAt: serverTimestamp(),
     };
     if (typeof entry.steps === "number") payload.steps = entry.steps;
-    setDoc(doc(db, ...TRIP_VITALS_PATH, docId), payload, { merge: true }).catch(() => setSync("offline"));
+    if (typeof entry.proteinGrams === "number") payload.proteinGrams = entry.proteinGrams;
+    if (entry.proteinLog) payload.proteinLog = entry.proteinLog;
+    writeVitalDoc(docId, payload);
     showToast(
       entry.activeCalories >= 1000
         ? `Golden Slice unlocked! ${entry.activeCalories} kcal saved.`
@@ -2072,10 +2200,10 @@ export default function App() {
 
   const dirSpots = useMemo(
     () =>
-      SPOTS.filter((s) => (dirCat === "All" || s.cat === dirCat)).filter((s) =>
-        visitFilter === "all" ? true : visitFilter === "done" ? !!visited[s.id] : !visited[s.id],
-      ),
-    [dirCat, visitFilter, visited],
+      SPOTS.filter((s) => (dirCat === "All" || s.cat === dirCat))
+        .filter((s) => (visitFilter === "all" ? true : visitFilter === "done" ? !!visited[s.id] : !visited[s.id]))
+        .filter((s) => !highProteinOnly || HIGH_PROTEIN_SPOTS.has(s.id)),
+    [dirCat, visitFilter, visited, highProteinOnly],
   );
 
   const openFromList = (id: string) => {
@@ -2334,7 +2462,7 @@ export default function App() {
             <div className="procida-banner" role="status" data-procida-banner>
               <div className="procida-banner-head">
                 <span className="procida-kicker">Procida detour · Sunny Sunday</span>
-                <span className="procida-fare">Hydrofoil €17.40 each way · 30 to 40 min</span>
+                <span className="procida-fare">Caremar €17.40 each way + €3.50 landing tax · 30 to 40 min</span>
                 <button type="button" className="procida-close" aria-label="Close Procida detour" onClick={toggleProcida}>
                   <X size={14} strokeWidth={2.2} />
                 </button>
@@ -2350,6 +2478,9 @@ export default function App() {
                   </span>
                 ))}
               </div>
+              <p className="procida-note" data-procida-note>
+                Winter Caremar sailings: 08:55 out, 14:55 back. Sunday is either this Procida detour or the 12:30 lunch at Concettina, not both.
+              </p>
             </div>
           )}
           {rainy && (
@@ -2760,6 +2891,19 @@ export default function App() {
               <Navigation size={15} strokeWidth={2} />
               Open in Google Maps
             </a>
+            {selectedSpot.bookingUrl && (
+              <a
+                className="btn btn-book"
+                href={selectedSpot.bookingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-booking-link={selectedSpot.id}
+              >
+                <Ticket size={15} strokeWidth={2} />
+                Book tickets
+                <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
+              </a>
+            )}
           </div>
           {!IS_GUEST && (
             <Suspense fallback={null}>
@@ -3046,6 +3190,22 @@ export default function App() {
                     </button>
                   ))}
                 </div>
+                <div className="drawer-protein-filter">
+                  <button
+                    type="button"
+                    className={"pill pill-sm" + (highProteinOnly ? " is-active" : "")}
+                    aria-pressed={highProteinOnly}
+                    data-high-protein-filter
+                    onClick={() => setHighProteinOnly((v) => !v)}
+                  >
+                    High protein (25g+)
+                  </button>
+                  {highProteinOnly && (
+                    <span className="drawer-protein-count" data-high-protein-count>
+                      {dirSpots.length} {dirSpots.length === 1 ? "spot" : "spots"} with a 25g+ dish
+                    </span>
+                  )}
+                </div>
                 {rightNowOpen && (
                   <section className="right-now-panel" data-right-now-panel aria-label="Open nearby right now">
                     <div className="right-now-head">
@@ -3117,6 +3277,9 @@ export default function App() {
                           {s.time && plannedDay(s.id) && <span className="time-chip time-chip-sm">{s.time}</span>}
                           {s.rainyBackup && <span className="badge badge-sm">Rainy backup</span>}
                           {s.caveat && <span className="badge badge-sm">{s.caveat}</span>}
+                          {highProteinOnly && HIGH_PROTEIN_SPOTS.has(s.id) && (
+                            <span className="badge badge-sm badge-protein" data-high-protein-badge>25g+ protein</span>
+                          )}
                         </span>
                         <ChevronRight size={16} className="row-chev" />
                       </button>
@@ -3163,6 +3326,8 @@ export default function App() {
                 visited={visited}
                 vitals={vitals}
                 onSaveVital={saveVital}
+                onQuickAddProtein={quickAddProtein}
+                onRemoveProtein={removeProteinItem}
                 cipher={cipher}
                 onSolveClue={solveCipherClue}
                 onSaveSecretNote={saveCipherSecretNote}
