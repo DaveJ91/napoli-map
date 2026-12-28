@@ -6649,3 +6649,142 @@ iframe[name="nl-badge-frame"] {
   background: transparent;
   box-shadow: 0 2px 8px rgba(59, 38, 24, 0.14);
 }
+
+/* Pass 12: Lush 5-photo swipeable carousel counter & collapsible Protein Cheat Sheet */
+.gallery-stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #F4ECE0;
+}
+.gallery-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  position: relative;
+}
+.gallery-slide.is-loading {
+  background: linear-gradient(110deg, #F4ECE0 25%, #FAF4EA 50%, #F4ECE0 75%);
+  background-size: 200% 100%;
+  animation: warmShimmer 1.35s ease-in-out infinite;
+}
+.gallery-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  cursor: zoom-in;
+  opacity: 0;
+}
+.gallery-slide.is-loaded img {
+  opacity: 1;
+}
+.gallery-counter {
+  position: absolute;
+  top: 10px;
+  right: 42px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(59, 38, 24, 0.72);
+  color: #FBF7F0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+.gallery-expand {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(59, 38, 24, 0.72);
+  color: #FBF7F0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.gallery-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.gallery-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(122, 75, 34, 0.25);
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, width 160ms ease;
+}
+.gallery-dot.is-active {
+  width: 18px;
+  background: #C76E3B;
+}
+.protein-accordion {
+  padding: 0 !important;
+  overflow: hidden;
+}
+.protein-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  background: transparent;
+  border: none;
+  color: #3B2618;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.protein-chev {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  color: #9E6A28;
+}
+.protein-accordion.is-open .protein-chev {
+  transform: rotate(180deg);
+}
+.protein-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 15px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.protein-row {
+  padding-top: 9px;
+  border-top: 1px solid rgba(158, 119, 79, 0.16);
+}
+.protein-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.protein-grams {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2C6A70;
+  background: rgba(44, 106, 112, 0.1);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.protein-tip {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5C4332;
+}

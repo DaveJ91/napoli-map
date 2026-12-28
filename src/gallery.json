@@ -14,6 +14,16 @@
       "src": "photos/mexico/3.jpg",
       "tag": "Vibe",
       "caption": "Street tables outside Caffè Mexico beside Piazza Dante"
+    },
+    {
+      "src": "photos/mexico/4.jpg",
+      "tag": "Coffee",
+      "caption": "Caffè Mexico"
+    },
+    {
+      "src": "photos/mexico/5.jpg",
+      "tag": "Coffee",
+      "caption": "Caffè Mexico"
     }
   ],
   "sansone": [
@@ -31,6 +41,16 @@
       "src": "photos/sansone/3.jpg",
       "tag": "Vibe",
       "caption": "Caffè Sansone storefront with a scooter parked outside"
+    },
+    {
+      "src": "photos/sansone/4.jpg",
+      "tag": "Coffee",
+      "caption": "Caffè Sansone"
+    },
+    {
+      "src": "photos/sansone/5.jpg",
+      "tag": "Coffee",
+      "caption": "Caffè Sansone"
     }
   ],
   "diaz": [
@@ -150,6 +170,16 @@
       "src": "photos/poppella/3.jpg",
       "tag": "Vibe",
       "caption": "Poppella Pasticceria entrance with customers inside"
+    },
+    {
+      "src": "photos/poppella/4.jpg",
+      "tag": "Eats",
+      "caption": "Pasticceria Poppella"
+    },
+    {
+      "src": "photos/poppella/5.jpg",
+      "tag": "Eats",
+      "caption": "Pasticceria Poppella"
     }
   ],
   "esterina": [
@@ -184,6 +214,16 @@
       "src": "photos/michele/3.jpg",
       "tag": "Atmosphere",
       "caption": "Busy dining room inside L'Antica Pizzeria da Michele"
+    },
+    {
+      "src": "photos/michele/4.jpg",
+      "tag": "Pizza",
+      "caption": "L'Antica Pizzeria da Michele"
+    },
+    {
+      "src": "photos/michele/5.jpg",
+      "tag": "Pizza",
+      "caption": "L'Antica Pizzeria da Michele"
     }
   ],
   "sorbillo": [
@@ -201,6 +241,16 @@
       "src": "photos/sorbillo/3.jpg",
       "tag": "Vibe",
       "caption": "Queue outside Gino Sorbillo on Via dei Tribunali"
+    },
+    {
+      "src": "photos/sorbillo/4.jpg",
+      "tag": "Pizza",
+      "caption": "Gino e Toto Sorbillo"
+    },
+    {
+      "src": "photos/sorbillo/5.jpg",
+      "tag": "Pizza",
+      "caption": "Gino e Toto Sorbillo"
     }
   ],
   "kalo": [
@@ -235,6 +285,16 @@
       "src": "photos/starita/3.jpg",
       "tag": "Atmosphere",
       "caption": "Arched dining room with red cloths inside Pizzeria Starita"
+    },
+    {
+      "src": "photos/starita/4.jpg",
+      "tag": "Pizza",
+      "caption": "Pizzeria Starita a Materdei"
+    },
+    {
+      "src": "photos/starita/5.jpg",
+      "tag": "Pizza",
+      "caption": "Pizzeria Starita a Materdei"
     }
   ],
   "ovo": [
@@ -252,6 +312,16 @@
       "src": "photos/ovo/3.jpg",
       "tag": "Vibe",
       "caption": "Fishing boats in the harbour beside Castel dell'Ovo"
+    },
+    {
+      "src": "photos/ovo/4.jpg",
+      "tag": "Sights",
+      "caption": "Castel dell'Ovo"
+    },
+    {
+      "src": "photos/ovo/5.jpg",
+      "tag": "Sights",
+      "caption": "Castel dell'Ovo"
     }
   ],
   "elmo": [
@@ -269,6 +339,16 @@
       "src": "photos/elmo/3.jpg",
       "tag": "View",
       "caption": "Rooftops and the bay seen from Castel Sant'Elmo"
+    },
+    {
+      "src": "photos/elmo/4.jpg",
+      "tag": "Sights",
+      "caption": "Castel Sant'Elmo"
+    },
+    {
+      "src": "photos/elmo/5.jpg",
+      "tag": "Sights",
+      "caption": "Castel Sant'Elmo"
     }
   ],
   "sansevero": [
@@ -286,6 +366,16 @@
       "src": "photos/sansevero/3.jpg",
       "tag": "Atmosphere",
       "caption": "Marble sculptures and visitors inside Cappella Sansevero"
+    },
+    {
+      "src": "photos/sansevero/4.jpg",
+      "tag": "Sights",
+      "caption": "Cappella Sansevero"
+    },
+    {
+      "src": "photos/sansevero/5.jpg",
+      "tag": "Sights",
+      "caption": "Cappella Sansevero"
     }
   ],
   "sotterranea": [
@@ -303,6 +393,16 @@
       "src": "photos/sotterranea/3.jpg",
       "tag": "Atmosphere",
       "caption": "Stone stairs leading down into Napoli Sotterranea"
+    },
+    {
+      "src": "photos/sotterranea/4.jpg",
+      "tag": "Sights",
+      "caption": "Napoli Sotterranea"
+    },
+    {
+      "src": "photos/sotterranea/5.jpg",
+      "tag": "Sights",
+      "caption": "Napoli Sotterranea"
     }
   ],
   "plebiscito": [
@@ -356,6 +456,33 @@
       "caption": "Fans, flags and shrines gathered beneath the Maradona mural"
     }
   ],
+  "vesuvius": [
+    {
+      "src": "photos/vesuvius/1.jpg",
+      "tag": "Landmark",
+      "caption": "Looking down into the crater of Vesuvius"
+    },
+    {
+      "src": "photos/vesuvius/2.jpg",
+      "tag": "View",
+      "caption": "Two hikers on the crater rim as steam rises from Vesuvius"
+    },
+    {
+      "src": "photos/vesuvius/3.jpg",
+      "tag": "Vibe",
+      "caption": "The crater-rim path with the bay and mountains beyond"
+    },
+    {
+      "src": "photos/vesuvius/4.jpg",
+      "tag": "Sights",
+      "caption": "Mount Vesuvius Crater"
+    },
+    {
+      "src": "photos/vesuvius/5.jpg",
+      "tag": "Sights",
+      "caption": "Mount Vesuvius Crater"
+    }
+  ],
   "sanita": [
     {
       "src": "photos/sanita/1.jpg",
@@ -388,6 +515,16 @@
       "src": "photos/concettina/3.jpg",
       "tag": "Atmosphere",
       "caption": "Umbrella terrace with marble tables at Concettina ai Tre Santi"
+    },
+    {
+      "src": "photos/concettina/4.jpg",
+      "tag": "Pizza",
+      "caption": "Concettina ai Tre Santi"
+    },
+    {
+      "src": "photos/concettina/5.jpg",
+      "tag": "Pizza",
+      "caption": "Concettina ai Tre Santi"
     }
   ],
   "carmela": [
@@ -407,23 +544,6 @@
       "caption": "Seafood pasta with prawns and mussels at Trattoria da Carmela"
     }
   ],
-  "vesuvius": [
-    {
-      "src": "photos/vesuvius/1.jpg",
-      "tag": "Landmark",
-      "caption": "Looking down into the crater of Vesuvius"
-    },
-    {
-      "src": "photos/vesuvius/2.jpg",
-      "tag": "View",
-      "caption": "Two hikers on the crater rim as steam rises from Vesuvius"
-    },
-    {
-      "src": "photos/vesuvius/3.jpg",
-      "tag": "Vibe",
-      "caption": "The crater-rim path with the bay and mountains beyond"
-    }
-  ],
   "pompeii": [
     {
       "src": "photos/pompeii/1.jpg",
@@ -439,6 +559,16 @@
       "src": "photos/pompeii/3.jpg",
       "tag": "View",
       "caption": "Aerial view of the Villa of the Mysteries and its gardens"
+    },
+    {
+      "src": "photos/pompeii/4.jpg",
+      "tag": "Sights",
+      "caption": "Pompeii"
+    },
+    {
+      "src": "photos/pompeii/5.jpg",
+      "tag": "Sights",
+      "caption": "Pompeii"
     }
   ],
   "lego": [
@@ -543,171 +673,6 @@
       "caption": "Prosciutti and cured meats hanging inside the salumeria"
     }
   ],
-  "villa_comunale_lungomare": [
-    {
-      "src": "photos/villa_comunale_lungomare/1.jpg",
-      "tag": "Seafront",
-      "caption": "The lungomare promenade with Vesuvius across the bay"
-    },
-    {
-      "src": "photos/villa_comunale_lungomare/2.jpg",
-      "tag": "Villa Comunale",
-      "caption": "Tree-lined path inside Villa Comunale beside Via Caracciolo"
-    },
-    {
-      "src": "photos/villa_comunale_lungomare/3.jpg",
-      "tag": "Runners",
-      "caption": "Runners on the seafront road passing Castel dell'Ovo"
-    }
-  ],
-  "capodimonte": [
-    {
-      "src": "photos/capodimonte/1.jpg",
-      "tag": "Woodland path",
-      "caption": "Shaded woodland path in the Real Bosco di Capodimonte"
-    },
-    {
-      "src": "photos/capodimonte/2.jpg",
-      "tag": "Gardens",
-      "caption": "Palms, lawns and a fountain in the Capodimonte park"
-    },
-    {
-      "src": "photos/capodimonte/3.jpg",
-      "tag": "Meadow",
-      "caption": "Open meadow and wooded hills inside the Bosco di Capodimonte"
-    }
-  ],
-  "virgiliano": [
-    {
-      "src": "photos/virgiliano/1.jpg",
-      "tag": "Islands view",
-      "caption": "View from Parco Virgiliano over the gulf toward the islands"
-    },
-    {
-      "src": "photos/virgiliano/2.jpg",
-      "tag": "Cliffs",
-      "caption": "The Posillipo cliffs and blue water below Parco Virgiliano"
-    },
-    {
-      "src": "photos/virgiliano/3.jpg",
-      "tag": "Park path",
-      "caption": "Shaded path and lawns inside Parco Virgiliano"
-    }
-  ],
-  "enoteca_belledonne": [
-    {
-      "src": "photos/enoteca_belledonne/1.jpg",
-      "tag": "Tagliere",
-      "caption": "Salumi and cheese board with breadsticks at Enoteca Belledonne"
-    },
-    {
-      "src": "photos/enoteca_belledonne/2.jpg",
-      "tag": "Crostoni",
-      "caption": "Crostoni with cured meat and a bottle of wine"
-    },
-    {
-      "src": "photos/enoteca_belledonne/3.jpg",
-      "tag": "Salad",
-      "caption": "Salad with burrata, cherry tomatoes and rocket"
-    }
-  ],
-  "oak_napoli": [
-    {
-      "src": "photos/oak_napoli/1.jpg",
-      "tag": "Bar",
-      "caption": "The wooden bar and bottle shelves at OAK Napoli"
-    },
-    {
-      "src": "photos/oak_napoli/2.jpg",
-      "tag": "Shelves",
-      "caption": "Backlit shelves of wine and beer bottles at OAK"
-    },
-    {
-      "src": "photos/oak_napoli/3.jpg",
-      "tag": "Room",
-      "caption": "Purple-lit tables and stools inside OAK, with bottle shelves and a chalkboard wall"
-    }
-  ],
-  "vineria_bandita": [
-    {
-      "src": "photos/vineria_bandita/1.jpg",
-      "tag": "Interior",
-      "caption": "Guests at tables inside Vineria Bandita, Vomero"
-    },
-    {
-      "src": "photos/vineria_bandita/2.jpg",
-      "tag": "Behind the bar",
-      "caption": "The team behind the counter at Vineria Bandita with natural wine bottles"
-    },
-    {
-      "src": "photos/vineria_bandita/3.jpg",
-      "tag": "Dish",
-      "caption": "Open sandwich with courgette, olives and greens"
-    }
-  ],
-  "escape_napoli": [
-    {
-      "src": "photos/escape_napoli/1.jpg",
-      "tag": "Enigma of Time",
-      "caption": "Steampunk octopus clock and copper pipes inside the Enigma of Time room"
-    },
-    {
-      "src": "photos/escape_napoli/2.jpg",
-      "tag": "Sights",
-      "caption": "Escape Napoli (English)"
-    },
-    {
-      "src": "photos/escape_napoli/3.jpg",
-      "tag": "Sights",
-      "caption": "Escape Napoli (English)"
-    }
-  ],
-  "aenigma_escape_room": [
-    {
-      "src": "photos/aenigma_escape_room/1.jpg",
-      "tag": "Room set",
-      "caption": "Abandoned room with iron beds, part of an AENIGMA room set"
-    },
-    {
-      "src": "photos/aenigma_escape_room/2.jpg",
-      "tag": "Corridor",
-      "caption": "Long vaulted corridor with cell doors and railings"
-    }
-  ],
-  "madre": [
-    {
-      "src": "photos/madre/1.jpg",
-      "tag": "Courtyard",
-      "caption": "The inner courtyard of MADRE with the horse sculpture on the roofline"
-    },
-    {
-      "src": "photos/madre/2.jpg",
-      "tag": "Installation",
-      "caption": "A vivid geometric wall and ceiling installation inside MADRE"
-    },
-    {
-      "src": "photos/madre/3.jpg",
-      "tag": "Rooftop",
-      "caption": "The NAPOLI sign on the MADRE rooftop terrace, with domes and Vesuvius beyond"
-    }
-  ],
-  "galleria_umberto": [
-    {
-      "src": "photos/galleria_umberto/1.jpg",
-      "tag": "Arcade",
-      "caption": "Looking down the glass-roofed arcade of Galleria Umberto I"
-    },
-    {
-      "src": "photos/galleria_umberto/2.jpg",
-      "tag": "Dome",
-      "caption": "The iron and glass dome rising over the crossing of the galleries"
-    },
-    {
-      "src": "photos/galleria_umberto/3.jpg",
-      "tag": "Marble floor",
-      "caption": "Sunbeams across the patterned marble floor under the dome"
-    }
-  ],
   "gay_odin": [
     {
       "src": "photos/gay_odin/1.jpg",
@@ -723,76 +688,6 @@
       "src": "photos/gay_odin/3.jpg",
       "tag": "Counter",
       "caption": "Inside a Gay-Odin shop: wood panelling, jars of cocoa beans and boxed chocolates"
-    }
-  ],
-  "marinella": [
-    {
-      "src": "photos/marinella/1.jpg",
-      "tag": "Doorway",
-      "caption": "The marble doorway and blue awning of E. Marinella, with the vaulted ceiling inside"
-    },
-    {
-      "src": "photos/marinella/2.jpg",
-      "tag": "Street",
-      "caption": "The blue E. Marinella awning on Riviera di Chiaia, beside the arched palace gateway"
-    },
-    {
-      "src": "photos/marinella/3.jpg",
-      "tag": "Interior",
-      "caption": "Inside the Marinella shop, with glass cabinets of silk ties and folded fabrics"
-    }
-  ],
-  "dante_descartes": [
-    {
-      "src": "photos/dante_descartes/1.jpg",
-      "tag": "Shopfront",
-      "caption": "The Piazza del Gesù Nuovo shop, with book-lined doors and tables out on the pavement"
-    },
-    {
-      "src": "photos/dante_descartes/2.jpg",
-      "tag": "Sign",
-      "caption": "The 'Libreria Dante & Descartes, Libri perduti e ritrovati' sign above the window"
-    },
-    {
-      "src": "photos/dante_descartes/3.jpg",
-      "tag": "Interior",
-      "caption": "Floor-to-ceiling shelves and tables of books inside the shop"
-    }
-  ],
-  "toledo_station": [
-    {
-      "src": "photos/toledo_station/1.jpg",
-      "tag": "Crater de Luz",
-      "caption": "Blue mosaic Crater de Luz shaft inside Toledo Metro Art Station"
-    },
-    {
-      "src": "photos/toledo_station/2.jpg",
-      "tag": "Art Station",
-      "caption": "Mosaic corridors of Naples Line 1 Toledo station"
-    }
-  ],
-  "san_lorenzo_scavi": [
-    {
-      "src": "photos/san_lorenzo_scavi/1.jpg",
-      "tag": "Roman Street",
-      "caption": "1st-century Roman cobbled street beneath San Lorenzo Maggiore"
-    },
-    {
-      "src": "photos/san_lorenzo_scavi/2.jpg",
-      "tag": "Macellum",
-      "caption": "Ancient Roman market arches under Piazza San Gaetano"
-    }
-  ],
-  "piazza_bellini": [
-    {
-      "src": "photos/piazza_bellini/1.jpg",
-      "tag": "Greek Walls",
-      "caption": "Exposed ancient Greek city walls in Piazza Bellini"
-    },
-    {
-      "src": "photos/piazza_bellini/2.jpg",
-      "tag": "Aperitivo",
-      "caption": "Evening bars and cafes ringing Piazza Bellini"
     }
   ],
   "casa_infante": [
@@ -914,6 +809,57 @@
       "caption": "Salumeria UPnea"
     }
   ],
+  "enoteca_belledonne": [
+    {
+      "src": "photos/enoteca_belledonne/1.jpg",
+      "tag": "Tagliere",
+      "caption": "Salumi and cheese board with breadsticks at Enoteca Belledonne"
+    },
+    {
+      "src": "photos/enoteca_belledonne/2.jpg",
+      "tag": "Crostoni",
+      "caption": "Crostoni with cured meat and a bottle of wine"
+    },
+    {
+      "src": "photos/enoteca_belledonne/3.jpg",
+      "tag": "Salad",
+      "caption": "Salad with burrata, cherry tomatoes and rocket"
+    }
+  ],
+  "oak_napoli": [
+    {
+      "src": "photos/oak_napoli/1.jpg",
+      "tag": "Bar",
+      "caption": "The wooden bar and bottle shelves at OAK Napoli"
+    },
+    {
+      "src": "photos/oak_napoli/2.jpg",
+      "tag": "Shelves",
+      "caption": "Backlit shelves of wine and beer bottles at OAK"
+    },
+    {
+      "src": "photos/oak_napoli/3.jpg",
+      "tag": "Room",
+      "caption": "Purple-lit tables and stools inside OAK, with bottle shelves and a chalkboard wall"
+    }
+  ],
+  "vineria_bandita": [
+    {
+      "src": "photos/vineria_bandita/1.jpg",
+      "tag": "Interior",
+      "caption": "Guests at tables inside Vineria Bandita, Vomero"
+    },
+    {
+      "src": "photos/vineria_bandita/2.jpg",
+      "tag": "Behind the bar",
+      "caption": "The team behind the counter at Vineria Bandita with natural wine bottles"
+    },
+    {
+      "src": "photos/vineria_bandita/3.jpg",
+      "tag": "Dish",
+      "caption": "Open sandwich with courgette, olives and greens"
+    }
+  ],
   "jamon": [
     {
       "src": "photos/jamon/1.jpg",
@@ -939,6 +885,21 @@
     },
     {
       "src": "photos/wine_ammor/2.jpg",
+      "tag": "Wine",
+      "caption": "Wine & Ammor"
+    },
+    {
+      "src": "photos/wine_ammor/3.jpg",
+      "tag": "Wine",
+      "caption": "Wine & Ammor"
+    },
+    {
+      "src": "photos/wine_ammor/4.jpg",
+      "tag": "Wine",
+      "caption": "Wine & Ammor"
+    },
+    {
+      "src": "photos/wine_ammor/5.jpg",
       "tag": "Wine",
       "caption": "Wine & Ammor"
     }
@@ -992,6 +953,169 @@
       "src": "photos/stufe_nerone/3.jpg",
       "tag": "Spas",
       "caption": "Terme Stufe di Nerone"
+    }
+  ],
+  "villa_comunale_lungomare": [
+    {
+      "src": "photos/villa_comunale_lungomare/1.jpg",
+      "tag": "Seafront",
+      "caption": "The lungomare promenade with Vesuvius across the bay"
+    },
+    {
+      "src": "photos/villa_comunale_lungomare/2.jpg",
+      "tag": "Villa Comunale",
+      "caption": "Tree-lined path inside Villa Comunale beside Via Caracciolo"
+    },
+    {
+      "src": "photos/villa_comunale_lungomare/3.jpg",
+      "tag": "Runners",
+      "caption": "Runners on the seafront road passing Castel dell'Ovo"
+    }
+  ],
+  "capodimonte": [
+    {
+      "src": "photos/capodimonte/1.jpg",
+      "tag": "Woodland path",
+      "caption": "Shaded woodland path in the Real Bosco di Capodimonte"
+    },
+    {
+      "src": "photos/capodimonte/2.jpg",
+      "tag": "Gardens",
+      "caption": "Palms, lawns and a fountain in the Capodimonte park"
+    },
+    {
+      "src": "photos/capodimonte/3.jpg",
+      "tag": "Meadow",
+      "caption": "Open meadow and wooded hills inside the Bosco di Capodimonte"
+    }
+  ],
+  "virgiliano": [
+    {
+      "src": "photos/virgiliano/1.jpg",
+      "tag": "Islands view",
+      "caption": "View from Parco Virgiliano over the gulf toward the islands"
+    },
+    {
+      "src": "photos/virgiliano/2.jpg",
+      "tag": "Cliffs",
+      "caption": "The Posillipo cliffs and blue water below Parco Virgiliano"
+    },
+    {
+      "src": "photos/virgiliano/3.jpg",
+      "tag": "Park path",
+      "caption": "Shaded path and lawns inside Parco Virgiliano"
+    }
+  ],
+  "escape_napoli": [
+    {
+      "src": "photos/escape_napoli/1.jpg",
+      "tag": "Enigma of Time",
+      "caption": "Steampunk octopus clock and copper pipes inside the Enigma of Time room"
+    },
+    {
+      "src": "photos/escape_napoli/2.jpg",
+      "tag": "Sights",
+      "caption": "Escape Napoli (English)"
+    },
+    {
+      "src": "photos/escape_napoli/3.jpg",
+      "tag": "Sights",
+      "caption": "Escape Napoli (English)"
+    }
+  ],
+  "aenigma_escape_room": [
+    {
+      "src": "photos/aenigma_escape_room/1.jpg",
+      "tag": "Room set",
+      "caption": "Abandoned room with iron beds, part of an AENIGMA room set"
+    },
+    {
+      "src": "photos/aenigma_escape_room/2.jpg",
+      "tag": "Corridor",
+      "caption": "Long vaulted corridor with cell doors and railings"
+    },
+    {
+      "src": "photos/aenigma_escape_room/3.jpg",
+      "tag": "Sights",
+      "caption": "AENIGMA Escape Room (English)"
+    },
+    {
+      "src": "photos/aenigma_escape_room/4.jpg",
+      "tag": "Sights",
+      "caption": "AENIGMA Escape Room (English)"
+    },
+    {
+      "src": "photos/aenigma_escape_room/5.jpg",
+      "tag": "Sights",
+      "caption": "AENIGMA Escape Room (English)"
+    }
+  ],
+  "madre": [
+    {
+      "src": "photos/madre/1.jpg",
+      "tag": "Courtyard",
+      "caption": "The inner courtyard of MADRE with the horse sculpture on the roofline"
+    },
+    {
+      "src": "photos/madre/2.jpg",
+      "tag": "Installation",
+      "caption": "A vivid geometric wall and ceiling installation inside MADRE"
+    },
+    {
+      "src": "photos/madre/3.jpg",
+      "tag": "Rooftop",
+      "caption": "The NAPOLI sign on the MADRE rooftop terrace, with domes and Vesuvius beyond"
+    }
+  ],
+  "galleria_umberto": [
+    {
+      "src": "photos/galleria_umberto/1.jpg",
+      "tag": "Arcade",
+      "caption": "Looking down the glass-roofed arcade of Galleria Umberto I"
+    },
+    {
+      "src": "photos/galleria_umberto/2.jpg",
+      "tag": "Dome",
+      "caption": "The iron and glass dome rising over the crossing of the galleries"
+    },
+    {
+      "src": "photos/galleria_umberto/3.jpg",
+      "tag": "Marble floor",
+      "caption": "Sunbeams across the patterned marble floor under the dome"
+    }
+  ],
+  "marinella": [
+    {
+      "src": "photos/marinella/1.jpg",
+      "tag": "Doorway",
+      "caption": "The marble doorway and blue awning of E. Marinella, with the vaulted ceiling inside"
+    },
+    {
+      "src": "photos/marinella/2.jpg",
+      "tag": "Street",
+      "caption": "The blue E. Marinella awning on Riviera di Chiaia, beside the arched palace gateway"
+    },
+    {
+      "src": "photos/marinella/3.jpg",
+      "tag": "Interior",
+      "caption": "Inside the Marinella shop, with glass cabinets of silk ties and folded fabrics"
+    }
+  ],
+  "dante_descartes": [
+    {
+      "src": "photos/dante_descartes/1.jpg",
+      "tag": "Shopfront",
+      "caption": "The Piazza del Gesù Nuovo shop, with book-lined doors and tables out on the pavement"
+    },
+    {
+      "src": "photos/dante_descartes/2.jpg",
+      "tag": "Sign",
+      "caption": "The 'Libreria Dante & Descartes, Libri perduti e ritrovati' sign above the window"
+    },
+    {
+      "src": "photos/dante_descartes/3.jpg",
+      "tag": "Interior",
+      "caption": "Floor-to-ceiling shelves and tables of books inside the shop"
     }
   ],
   "volver_cafe": [
@@ -1055,6 +1179,102 @@
       "src": "photos/scaturchio/2.jpg",
       "tag": "Coffee",
       "caption": "Pasticceria Scaturchio (since 1905)"
+    },
+    {
+      "src": "photos/scaturchio/3.jpg",
+      "tag": "Coffee",
+      "caption": "Pasticceria Scaturchio (since 1905)"
+    },
+    {
+      "src": "photos/scaturchio/4.jpg",
+      "tag": "Coffee",
+      "caption": "Pasticceria Scaturchio (since 1905)"
+    },
+    {
+      "src": "photos/scaturchio/5.jpg",
+      "tag": "Coffee",
+      "caption": "Pasticceria Scaturchio (since 1905)"
+    }
+  ],
+  "piazza_bellini": [
+    {
+      "src": "photos/piazza_bellini/1.jpg",
+      "tag": "Greek Walls",
+      "caption": "Exposed ancient Greek city walls in Piazza Bellini"
+    },
+    {
+      "src": "photos/piazza_bellini/2.jpg",
+      "tag": "Aperitivo",
+      "caption": "Evening bars and cafes ringing Piazza Bellini"
+    },
+    {
+      "src": "photos/piazza_bellini/3.jpg",
+      "tag": "Wine",
+      "caption": "Piazza Bellini"
+    },
+    {
+      "src": "photos/piazza_bellini/4.jpg",
+      "tag": "Wine",
+      "caption": "Piazza Bellini"
+    },
+    {
+      "src": "photos/piazza_bellini/5.jpg",
+      "tag": "Wine",
+      "caption": "Piazza Bellini"
+    }
+  ],
+  "toledo_station": [
+    {
+      "src": "photos/toledo_station/1.jpg",
+      "tag": "Crater de Luz",
+      "caption": "Blue mosaic Crater de Luz shaft inside Toledo Metro Art Station"
+    },
+    {
+      "src": "photos/toledo_station/2.jpg",
+      "tag": "Art Station",
+      "caption": "Mosaic corridors of Naples Line 1 Toledo station"
+    },
+    {
+      "src": "photos/toledo_station/3.jpg",
+      "tag": "Sights",
+      "caption": "Toledo Metro Art Station"
+    },
+    {
+      "src": "photos/toledo_station/4.jpg",
+      "tag": "Sights",
+      "caption": "Toledo Metro Art Station"
+    },
+    {
+      "src": "photos/toledo_station/5.jpg",
+      "tag": "Sights",
+      "caption": "Toledo Metro Art Station"
+    }
+  ],
+  "san_lorenzo_scavi": [
+    {
+      "src": "photos/san_lorenzo_scavi/1.jpg",
+      "tag": "Roman Street",
+      "caption": "1st-century Roman cobbled street beneath San Lorenzo Maggiore"
+    },
+    {
+      "src": "photos/san_lorenzo_scavi/2.jpg",
+      "tag": "Macellum",
+      "caption": "Ancient Roman market arches under Piazza San Gaetano"
+    },
+    {
+      "src": "photos/san_lorenzo_scavi/3.jpg",
+      "tag": "Sights",
+      "caption": "San Lorenzo Maggiore Roman Market"
+    },
+    {
+      "src": "photos/san_lorenzo_scavi/4.jpg",
+      "tag": "Sights",
+      "caption": "San Lorenzo Maggiore Roman Market"
+    },
+    {
+      "src": "photos/san_lorenzo_scavi/5.jpg",
+      "tag": "Sights",
+      "caption": "San Lorenzo Maggiore Roman Market"
     }
   ],
   "borgo_marinari": [
@@ -1140,6 +1360,16 @@
       "src": "photos/terrazza_sant_antonio/3.jpg",
       "tag": "Panorama",
       "caption": "Terrazza di Sant'Antonio a Posillipo"
+    },
+    {
+      "src": "photos/terrazza_sant_antonio/4.jpg",
+      "tag": "Viewpoints",
+      "caption": "Terrazza di Sant'Antonio a Posillipo"
+    },
+    {
+      "src": "photos/terrazza_sant_antonio/5.jpg",
+      "tag": "Viewpoints",
+      "caption": "Terrazza di Sant'Antonio a Posillipo"
     }
   ],
   "belvedere_san_martino": [
@@ -1156,6 +1386,16 @@
     {
       "src": "photos/belvedere_san_martino/3.jpg",
       "tag": "Panorama",
+      "caption": "Belvedere di San Martino"
+    },
+    {
+      "src": "photos/belvedere_san_martino/4.jpg",
+      "tag": "Viewpoints",
+      "caption": "Belvedere di San Martino"
+    },
+    {
+      "src": "photos/belvedere_san_martino/5.jpg",
+      "tag": "Viewpoints",
       "caption": "Belvedere di San Martino"
     }
   ],
@@ -1203,6 +1443,21 @@
       "src": "photos/marechiaro_finestrella/2.jpg",
       "tag": "Panorama",
       "caption": "Borgo di Marechiaro & La Finestrella"
+    },
+    {
+      "src": "photos/marechiaro_finestrella/3.jpg",
+      "tag": "Viewpoints",
+      "caption": "Borgo di Marechiaro & La Finestrella"
+    },
+    {
+      "src": "photos/marechiaro_finestrella/4.jpg",
+      "tag": "Viewpoints",
+      "caption": "Borgo di Marechiaro & La Finestrella"
+    },
+    {
+      "src": "photos/marechiaro_finestrella/5.jpg",
+      "tag": "Viewpoints",
+      "caption": "Borgo di Marechiaro & La Finestrella"
     }
   ],
   "belvedere_capodimonte": [
@@ -1247,6 +1502,21 @@
     },
     {
       "src": "photos/perditempo/2.jpg",
+      "tag": "Wine",
+      "caption": "Perditempo - Libri, vini e vinili"
+    },
+    {
+      "src": "photos/perditempo/3.jpg",
+      "tag": "Wine",
+      "caption": "Perditempo - Libri, vini e vinili"
+    },
+    {
+      "src": "photos/perditempo/4.jpg",
+      "tag": "Wine",
+      "caption": "Perditempo - Libri, vini e vinili"
+    },
+    {
+      "src": "photos/perditempo/5.jpg",
       "tag": "Wine",
       "caption": "Perditempo - Libri, vini e vinili"
     }
@@ -1351,6 +1621,195 @@
       "src": "photos/purgatorio_ad_arco/3.jpg",
       "tag": "Sights",
       "caption": "Chiesa del Purgatorio ad Arco"
+    }
+  ],
+  "certosa_san_martino_cuciniello": [
+    {
+      "src": "photos/certosa_san_martino_cuciniello/1.jpg",
+      "tag": "Sights",
+      "caption": "Certosa e Museo di San Martino (Cuciniello Presepe)"
+    },
+    {
+      "src": "photos/certosa_san_martino_cuciniello/2.jpg",
+      "tag": "Sights",
+      "caption": "Certosa e Museo di San Martino (Cuciniello Presepe)"
+    },
+    {
+      "src": "photos/certosa_san_martino_cuciniello/3.jpg",
+      "tag": "Sights",
+      "caption": "Certosa e Museo di San Martino (Cuciniello Presepe)"
+    },
+    {
+      "src": "photos/certosa_san_martino_cuciniello/4.jpg",
+      "tag": "Sights",
+      "caption": "Certosa e Museo di San Martino (Cuciniello Presepe)"
+    },
+    {
+      "src": "photos/certosa_san_martino_cuciniello/5.jpg",
+      "tag": "Sights",
+      "caption": "Certosa e Museo di San Martino (Cuciniello Presepe)"
+    }
+  ],
+  "bottega_ferrigno_1836": [
+    {
+      "src": "photos/bottega_ferrigno_1836/1.jpg",
+      "tag": "Sights",
+      "caption": "Bottega Ferrigno 1836"
+    },
+    {
+      "src": "photos/bottega_ferrigno_1836/2.jpg",
+      "tag": "Sights",
+      "caption": "Bottega Ferrigno 1836"
+    },
+    {
+      "src": "photos/bottega_ferrigno_1836/3.jpg",
+      "tag": "Sights",
+      "caption": "Bottega Ferrigno 1836"
+    },
+    {
+      "src": "photos/bottega_ferrigno_1836/4.jpg",
+      "tag": "Sights",
+      "caption": "Bottega Ferrigno 1836"
+    },
+    {
+      "src": "photos/bottega_ferrigno_1836/5.jpg",
+      "tag": "Sights",
+      "caption": "Bottega Ferrigno 1836"
+    }
+  ],
+  "museo_pietrarsa": [
+    {
+      "src": "photos/museo_pietrarsa/1.jpg",
+      "tag": "Sights",
+      "caption": "Museo Nazionale Ferroviario di Pietrarsa"
+    },
+    {
+      "src": "photos/museo_pietrarsa/2.jpg",
+      "tag": "Sights",
+      "caption": "Museo Nazionale Ferroviario di Pietrarsa"
+    },
+    {
+      "src": "photos/museo_pietrarsa/3.jpg",
+      "tag": "Sights",
+      "caption": "Museo Nazionale Ferroviario di Pietrarsa"
+    },
+    {
+      "src": "photos/museo_pietrarsa/4.jpg",
+      "tag": "Sights",
+      "caption": "Museo Nazionale Ferroviario di Pietrarsa"
+    },
+    {
+      "src": "photos/museo_pietrarsa/5.jpg",
+      "tag": "Sights",
+      "caption": "Museo Nazionale Ferroviario di Pietrarsa"
+    }
+  ],
+  "pescheria_azzurra": [
+    {
+      "src": "photos/pescheria_azzurra/1.jpg",
+      "tag": "Eats",
+      "caption": "Pescheria Azzurra"
+    },
+    {
+      "src": "photos/pescheria_azzurra/2.jpg",
+      "tag": "Eats",
+      "caption": "Pescheria Azzurra"
+    },
+    {
+      "src": "photos/pescheria_azzurra/3.jpg",
+      "tag": "Eats",
+      "caption": "Pescheria Azzurra"
+    },
+    {
+      "src": "photos/pescheria_azzurra/4.jpg",
+      "tag": "Eats",
+      "caption": "Pescheria Azzurra"
+    },
+    {
+      "src": "photos/pescheria_azzurra/5.jpg",
+      "tag": "Eats",
+      "caption": "Pescheria Azzurra"
+    }
+  ],
+  "rafele_o_lattaro": [
+    {
+      "src": "photos/rafele_o_lattaro/1.jpg",
+      "tag": "Markets",
+      "caption": "Salumeria Rafele 'O Lattaro"
+    },
+    {
+      "src": "photos/rafele_o_lattaro/2.jpg",
+      "tag": "Markets",
+      "caption": "Salumeria Rafele 'O Lattaro"
+    },
+    {
+      "src": "photos/rafele_o_lattaro/3.jpg",
+      "tag": "Markets",
+      "caption": "Salumeria Rafele 'O Lattaro"
+    },
+    {
+      "src": "photos/rafele_o_lattaro/4.jpg",
+      "tag": "Markets",
+      "caption": "Salumeria Rafele 'O Lattaro"
+    },
+    {
+      "src": "photos/rafele_o_lattaro/5.jpg",
+      "tag": "Markets",
+      "caption": "Salumeria Rafele 'O Lattaro"
+    }
+  ],
+  "mappatella_gym": [
+    {
+      "src": "photos/mappatella_gym/1.jpg",
+      "tag": "Sights",
+      "caption": "Mappatella Beach Outdoor Gym"
+    },
+    {
+      "src": "photos/mappatella_gym/2.jpg",
+      "tag": "Sights",
+      "caption": "Mappatella Beach Outdoor Gym"
+    },
+    {
+      "src": "photos/mappatella_gym/3.jpg",
+      "tag": "Sights",
+      "caption": "Mappatella Beach Outdoor Gym"
+    },
+    {
+      "src": "photos/mappatella_gym/4.jpg",
+      "tag": "Sights",
+      "caption": "Mappatella Beach Outdoor Gym"
+    },
+    {
+      "src": "photos/mappatella_gym/5.jpg",
+      "tag": "Sights",
+      "caption": "Mappatella Beach Outdoor Gym"
+    }
+  ],
+  "mcfit_napoli_torraca": [
+    {
+      "src": "photos/mcfit_napoli_torraca/1.jpg",
+      "tag": "Sights",
+      "caption": "McFIT Napoli (Largo Torraca)"
+    },
+    {
+      "src": "photos/mcfit_napoli_torraca/2.jpg",
+      "tag": "Sights",
+      "caption": "McFIT Napoli (Largo Torraca)"
+    },
+    {
+      "src": "photos/mcfit_napoli_torraca/3.jpg",
+      "tag": "Sights",
+      "caption": "McFIT Napoli (Largo Torraca)"
+    },
+    {
+      "src": "photos/mcfit_napoli_torraca/4.jpg",
+      "tag": "Sights",
+      "caption": "McFIT Napoli (Largo Torraca)"
+    },
+    {
+      "src": "photos/mcfit_napoli_torraca/5.jpg",
+      "tag": "Sights",
+      "caption": "McFIT Napoli (Largo Torraca)"
     }
   ]
 }

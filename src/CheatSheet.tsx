@@ -1,5 +1,5 @@
 import { memo,  useEffect, useState  } from "react";
-import { Volume2, X } from "lucide-react";
+import { ChevronDown, Volume2, X } from "lucide-react";
 
 const MENU: { term: string; text: string }[] = [
   { term: "Genovese", text: "Slow-cooked onion sauce, usually with beef, served on pasta like ziti. Sweet, rich and deeply Neapolitan, with no pesto in sight." },
@@ -79,9 +79,44 @@ const ORDERING_SECTIONS: OrderingSection[] = [
   },
 ];
 
+
+const PROTEIN_ITEMS: { item: string; protein: string; tip: string }[] = [
+  {
+    item: "Mozzarella di bufala",
+    protein: "~16.7g / 100g (~42g per 250g ball)",
+    tip: "Order it plain, as a starter, or with tomatoes.",
+  },
+  {
+    item: "Polpo alla griglia / all'insalata",
+    protein: "~30g / 100g (~36 to 45g per portion)",
+    tip: "Ask for grilled octopus or octopus salad instead of fried.",
+  },
+  {
+    item: "Bresaola e rucola",
+    protein: "~33g / 100g (~26g per 80g portion)",
+    tip: "Lean cured beef with rocket and parmesan shavings at any salumeria or trattoria.",
+  },
+  {
+    item: "Ricotta di bufala",
+    protein: "~10.5g / 100g (~16g per 150g)",
+    tip: "Fresh buffalo ricotta, great at breakfast or as a snack with fruit.",
+  },
+  {
+    item: "Fagioli e cozze",
+    protein: "~23g / 100g mussels + ~7.5g / 100g beans",
+    tip: "Classic Neapolitan pairing: very lean shellfish protein plus plant protein.",
+  },
+  {
+    item: "Greek yogurt or Skyr",
+    protein: "~9 to 11g / 100g (~14 to 16g per pot)",
+    tip: "Grab pots at Carrefour Express or Conad for a quick breakfast or post-workout refuel.",
+  },
+];
+
 function CheatSheet({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<"ordering" | "menu">("ordering");
   const [speaking, setSpeaking] = useState<string | null>(null);
+  const [proteinOpen, setProteinOpen] = useState(false);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
@@ -153,6 +188,31 @@ function CheatSheet({ onClose }: { onClose: () => void }) {
                   </ul>
                 </section>
               ))}
+              <section className={"counter-card protein-accordion" + (proteinOpen ? " is-open" : "")} data-protein-cheatsheet>
+                <button
+                  type="button"
+                  className="protein-toggle"
+                  aria-expanded={proteinOpen}
+                  data-protein-toggle
+                  onClick={() => setProteinOpen((v) => !v)}
+                >
+                  <span>Protein in Naples (6 high-protein picks)</span>
+                  <ChevronDown size={16} strokeWidth={2} className="protein-chev" />
+                </button>
+                {proteinOpen && (
+                  <ul className="protein-list">
+                    {PROTEIN_ITEMS.map((p) => (
+                      <li key={p.item} className="protein-row">
+                        <div className="protein-head">
+                          <strong>{p.item}</strong>
+                          <span className="protein-grams">{p.protein}</span>
+                        </div>
+                        <p className="protein-tip">{p.tip}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
           ) : (
             <dl className="menu-list">

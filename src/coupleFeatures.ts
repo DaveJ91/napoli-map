@@ -15,7 +15,7 @@ export type SpotRecord = {
   polaroidBy?: Player;
 };
 
-export type QuestId = "pedamentina" | "maradona" | "espresso" | "ricciaFrolla" | "lego" | "lungomare_sunrise_5k" | "beat_the_funicular" | "capodimonte_woodland_run" | "break_out_of_naples_english" | "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta" | "quest_banksy_hunt";
+export type QuestId = "pedamentina" | "maradona" | "espresso" | "ricciaFrolla" | "lego" | "lungomare_sunrise_5k" | "beat_the_funicular" | "capodimonte_woodland_run" | "break_out_of_naples_english" | "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta" | "quest_banksy_hunt" | "quest_build_mini_napoli" | "quest_protein_day";
 export type Quests = QuestState;
 
 export type QuestState = Partial<Record<QuestId, boolean>>;

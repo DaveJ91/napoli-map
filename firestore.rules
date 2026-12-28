@@ -29,7 +29,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'pedamentina', 'maradona', 'espresso', 'ricciaFrolla', 'lego',
           'lungomare_sunrise_5k', 'beat_the_funicular', 'capodimonte_woodland_run', 'break_out_of_naples_english',
-          'quest_caffe_sospeso', 'quest_cornicello', 'quest_board_game', 'quest_cioccolata_calda', 'quest_scarpetta', 'quest_banksy_hunt',
+          'quest_caffe_sospeso', 'quest_cornicello', 'quest_board_game', 'quest_cioccolata_calda', 'quest_scarpetta', 'quest_banksy_hunt', 'quest_build_mini_napoli', 'quest_protein_day',
           'updatedAt'
         ])
         && (!('pedamentina' in request.resource.data) || request.resource.data.pedamentina is bool)
@@ -46,7 +46,9 @@ service cloud.firestore {
         && (!('quest_board_game' in request.resource.data) || request.resource.data.quest_board_game is bool)
         && (!('quest_cioccolata_calda' in request.resource.data) || request.resource.data.quest_cioccolata_calda is bool)
         && (!('quest_scarpetta' in request.resource.data) || request.resource.data.quest_scarpetta is bool)
-        && (!('quest_banksy_hunt' in request.resource.data) || request.resource.data.quest_banksy_hunt is bool);
+        && (!('quest_banksy_hunt' in request.resource.data) || request.resource.data.quest_banksy_hunt is bool)
+        && (!('quest_build_mini_napoli' in request.resource.data) || request.resource.data.quest_build_mini_napoli is bool)
+        && (!('quest_protein_day' in request.resource.data) || request.resource.data.quest_protein_day is bool);
     }
 
     match /trips/napoli-2027/meta/cipher {

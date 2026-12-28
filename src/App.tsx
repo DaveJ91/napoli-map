@@ -363,6 +363,8 @@ export default function App() {
   const [showCosy, setShowCosy] = useState(false);
   const [showViewpoints, setShowViewpoints] = useState(false);
   const [showCuriosities, setShowCuriosities] = useState(false);
+  const [showDioramas, setShowDioramas] = useState(false);
+  const [showProtein, setShowProtein] = useState(false);
   const [guestLinkCopied, setGuestLinkCopied] = useState(false);
 
   useEffect(() => {
@@ -801,7 +803,9 @@ export default function App() {
       const hiddenByCosyOnly = !!s.cosyOnly && !showCosy && !rainy && selected !== id;
       const hiddenByViewpoint = !!s.viewpoint && !showViewpoints && filter !== "Viewpoints" && selected !== id;
       const hiddenByCuriosity = !!s.curiosity && !showCuriosities && !(rainy && !!s.rainyBackup) && selected !== id;
-      const hidden = hiddenByCat || hiddenByRainOnly || hiddenByRunPark || hiddenByShop || hiddenByNovelty || hiddenByCosyOnly || hiddenByViewpoint || hiddenByCuriosity;
+      const hiddenByDiorama = !!s.dioramaModel && !showDioramas && !rainy && selected !== id;
+      const hiddenByProtein = !!s.proteinFitness && !showProtein && selected !== id;
+      const hidden = hiddenByCat || hiddenByRainOnly || hiddenByRunPark || hiddenByShop || hiddenByNovelty || hiddenByCosyOnly || hiddenByViewpoint || hiddenByCuriosity || hiddenByDiorama || hiddenByProtein;
       el.classList.toggle("is-hidden", hidden);
       el.classList.toggle("is-selected", selected === id);
       el.classList.toggle("is-visited", !!visited[id]);
@@ -2533,7 +2537,7 @@ export default function App() {
           <button type="button" className="card-close" aria-label="Close card" onClick={() => setSelected(null)}>
             <X size={17} strokeWidth={2} />
           </button>
-          <PhotoGallery spotId={selectedSpot.id} spotName={selectedSpot.name} cat={selectedSpot.cat} />
+          <PhotoGallery spotId={selectedSpot.id} spotName={selectedSpot.name} />
           <div className="card-kicker">
             <span className="tag">
               {catIcon(selectedSpot.cat, 12)}
@@ -2822,6 +2826,12 @@ export default function App() {
                       </button>
                       <button type="button" className={"pill pill-sm" + (showCuriosities ? " is-active" : "")} aria-pressed={showCuriosities} data-toggle-curiosities onClick={() => setShowCuriosities((v) => !v)}>
                         Bookshops &amp; Curiosities (8)
+                      </button>
+                      <button type="button" className={"pill pill-sm" + (showDioramas ? " is-active" : "")} aria-pressed={showDioramas} data-toggle-dioramas onClick={() => setShowDioramas((v) => !v)}>
+                        Dioramas &amp; Models (3)
+                      </button>
+                      <button type="button" className={"pill pill-sm" + (showProtein ? " is-active" : "")} aria-pressed={showProtein} data-toggle-protein onClick={() => setShowProtein((v) => !v)}>
+                        Protein &amp; Fitness (4)
                       </button>
                     </div>
                   </div>

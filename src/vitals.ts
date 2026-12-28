@@ -136,6 +136,8 @@ export function computeCoupleProgress(
     quest_cioccolata_calda: 100,
     quest_scarpetta: 120,
     quest_banksy_hunt: 120,
+    quest_build_mini_napoli: 150,
+    quest_protein_day: 150,
   };
   if (cipherSolvedAll) totalXp += 300;
   for (const [k, xp] of Object.entries(questXpMap)) {

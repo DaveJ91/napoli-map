@@ -238,7 +238,7 @@ export const FITNESS_CHALLENGES: FitnessChallenge[] = [
 ];
 
 export type SideQuest = {
-  id: "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta" | "quest_banksy_hunt";
+  id: "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta" | "quest_banksy_hunt" | "quest_build_mini_napoli" | "quest_protein_day";
   title: string;
   xp: number;
   description: string;
@@ -287,5 +287,19 @@ export const LOCAL_SIDE_QUESTS: SideQuest[] = [
     xp: 120,
     description: "Find Banksy's Madonna with a Pistol behind its perspex in Piazza dei Gerolomini without asking for directions.",
     spotId: "banksy_madonna_pistol",
+  },
+  {
+    id: "quest_build_mini_napoli",
+    title: "Build a Mini Napoli",
+    xp: 150,
+    description: "Pick up a small LEGO kit at LEGO Store Vomero or a miniature piece on San Gregorio Armeno, then build it together over hot chocolate or wine.",
+    spotId: "lego",
+  },
+  {
+    id: "quest_protein_day",
+    title: "100g Protein Day in Napoli",
+    xp: 150,
+    description: "Hit 100g of protein in one day in the pizza capital: bufala, grilled octopus, ricotta, or a seaside workout plus a protein refuel.",
+    spotId: "pescheria_azzurra",
   },
 ];

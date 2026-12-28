@@ -50,6 +50,10 @@ export type Spot = {
   viewpoint?: boolean;
   /** Opt-in Bookshops, Murals & Curiosities layer. */
   curiosity?: boolean;
+  /** Opt-in Dioramas & Models layer (indoor rainy-friendly). */
+  dioramaModel?: boolean;
+  /** Opt-in Protein & Fitness layer. */
+  proteinFitness?: boolean;
 };
 
 export const SPOTS: Spot[] = [
@@ -1141,6 +1145,101 @@ export const SPOTS: Spot[] = [
     "lng": 14.2556847,
     "rainyBackup": true,
     "curiosity": true
+  },
+  {
+    "id": "certosa_san_martino_cuciniello",
+    "name": "Certosa e Museo di San Martino (Cuciniello Presepe)",
+    "cat": "Sights",
+    "address": "Largo San Martino 5",
+    "area": "Vomero",
+    "elevationNote": "~250m · Vomero hilltop, funicular recommended",
+    "tip": "Baroque hilltop charterhouse housing the 800-piece Cuciniello Presepe (1879) with dawn-to-night lighting, Perrone glass cases, and naval model ships.",
+    "caveat": "Open Fri to Mon 08:30 to 18:30 (Presepe opens 09:30; closed Tue); €6",
+    "maps": "Certosa e Museo di San Martino Largo San Martino 5 Napoli",
+    "lat": 40.8435955,
+    "lng": 14.2410155,
+    "rainyBackup": true,
+    "dioramaModel": true
+  },
+  {
+    "id": "bottega_ferrigno_1836",
+    "name": "Bottega Ferrigno 1836",
+    "cat": "Sights",
+    "address": "Via San Gregorio Armeno 10",
+    "area": "Centro Storico",
+    "tip": "Historic 5th-generation terracotta nativity & miniature architectural workshop on Naples' famous artisan alley.",
+    "caveat": "Mon to Sat 09:00 to 18:00, Sun 09:00 to 14:00",
+    "maps": "Bottega Ferrigno 1836 Via San Gregorio Armeno 10 Napoli",
+    "lat": 40.8497774,
+    "lng": 14.2579807,
+    "rainyBackup": true,
+    "dioramaModel": true
+  },
+  {
+    "id": "museo_pietrarsa",
+    "name": "Museo Nazionale Ferroviario di Pietrarsa",
+    "cat": "Sights",
+    "address": "Via Pietrarsa",
+    "area": "Portici / Bayfront",
+    "tip": "Seaside 1840s locomotive foundry with vintage steam trains and the massive 41 m² 'Trecento Treni' model railway diorama.",
+    "caveat": "Open Fri to Sun (closed Mon); €9 entry",
+    "maps": "Museo Nazionale Ferroviario di Pietrarsa Napoli",
+    "lat": 40.8219764,
+    "lng": 14.3203346,
+    "regional": true,
+    "rainyBackup": true,
+    "dioramaModel": true
+  },
+  {
+    "id": "pescheria_azzurra",
+    "name": "Pescheria Azzurra",
+    "cat": "Eats",
+    "address": "Via Portamedina 3/4/5",
+    "area": "Pignasecca",
+    "tip": "Bustling Pignasecca fishmonger & street-food counter: ask for grilled octopus (polpo alla griglia) or octopus salad for ~36 to 45g lean protein.",
+    "maps": "Pescheria Azzurra Via Portamedina Napoli",
+    "lat": 40.8466283,
+    "lng": 14.2471116,
+    "proteinFitness": true
+  },
+  {
+    "id": "rafele_o_lattaro",
+    "name": "Salumeria Rafele 'O Lattaro",
+    "cat": "Markets",
+    "address": "Via dei Tribunali 40",
+    "area": "Centro Storico",
+    "tip": "Traditional dairy & salumeria right on Via dei Tribunali: fresh mozzarella di bufala (~42g protein per 250g ball), buffalo ricotta, and bresaola.",
+    "maps": "Salumeria Rafele O Lattaro Via dei Tribunali 40 Napoli",
+    "lat": 40.8505477,
+    "lng": 14.2559295,
+    "rainyBackup": true,
+    "proteinFitness": true
+  },
+  {
+    "id": "mappatella_gym",
+    "name": "Mappatella Beach Outdoor Gym",
+    "cat": "Sights",
+    "address": "Rotonda Diaz, Via Francesco Caracciolo",
+    "area": "Lungomare / Chiaia",
+    "tip": "Free seaside outdoor calisthenics & strength park right beside Lido Mappatella on the Lungomare (opened Feb 2025) with bay & Vesuvius views.",
+    "maps": "Rotonda Diaz Lido Mappatella Napoli",
+    "lat": 40.8316247,
+    "lng": 14.2312935,
+    "proteinFitness": true
+  },
+  {
+    "id": "mcfit_napoli_torraca",
+    "name": "McFIT Napoli (Largo Torraca)",
+    "cat": "Sights",
+    "address": "Largo Francesco Torraca 33",
+    "area": "Centro / Via Toledo",
+    "tip": "Full indoor weights & cardio gym steps from Via Toledo and Piazza Municipio for a rainy-day lift.",
+    "caveat": "Day pass ~€20 (bring photo ID & towel)",
+    "maps": "McFIT Napoli Largo Francesco Torraca 33",
+    "lat": 40.8411386,
+    "lng": 14.2503575,
+    "rainyBackup": true,
+    "proteinFitness": true
   }
 ];
 
