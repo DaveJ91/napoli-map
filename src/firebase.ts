@@ -7,6 +7,17 @@ import {
   type Firestore,
 } from "firebase/firestore";
 
+export {
+  TRIP_BOOKINGS_PATH,
+  TRIP_CIPHER_PATH,
+  TRIP_CUSTOM_PINS_PATH,
+  TRIP_LOGGED_PLACES_PATH,
+  TRIP_QUESTS_PATH,
+  TRIP_ROUTES_PATH,
+  TRIP_SPOTS_PATH,
+  TRIP_VITALS_PATH,
+} from "./firestorePaths";
+
 // Firebase web config is public by design; access is controlled by firestore.rules.
 const firebaseConfig = {
   apiKey: "AIzaSyCqyeTkKCnH1o4nxWEW1PmD8d2CMOASU5I",
@@ -16,13 +27,6 @@ const firebaseConfig = {
   messagingSenderId: "1026927478270",
   appId: "1:1026927478270:web:c25cab93a2a6a7f20fecaf",
 };
-
-export const TRIP_SPOTS_PATH = ["trips", "napoli-2027", "spots"] as const;
-export const TRIP_QUESTS_PATH = ["trips", "napoli-2027", "meta", "quests"] as const;
-export const TRIP_ROUTES_PATH = ["trips", "napoli-2027", "routes"] as const;
-export const TRIP_BOOKINGS_PATH = ["trips", "napoli-2027", "bookings"] as const;
-export const TRIP_CUSTOM_PINS_PATH = ["trips", "napoli-2027", "customPins"] as const;
-export const TRIP_LOGGED_PLACES_PATH = ["trips", "napoli-2027", "loggedPlaces"] as const;
 
 const app = initializeApp(firebaseConfig);
 

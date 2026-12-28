@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
 import { CUSTOM_CATEGORIES, compressPhoto, type CustomCategory } from "./pass6";
 
@@ -24,6 +24,11 @@ export default function CustomPinModal({ lat, lng, onCancel, onSave, onError }: 
   const [photo, setPhoto] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => prev?.focus();
+  }, []);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;

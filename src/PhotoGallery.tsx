@@ -12,13 +12,6 @@ function PhotoGalleryInner({ spotId, spotName }: Props) {
   const [lightbox, setLightbox] = useState(false);
   const [loadedSrcs, setLoadedSrcs] = useState<Record<string, boolean>>({});
 
-  // Reset to first photo cleanly when switching spots
-  useEffect(() => {
-    setIndex(0);
-    setLightbox(false);
-    trackRef.current?.scrollTo({ left: 0 });
-  }, [spotId]);
-
   // Proactively preload active + next slide (and remaining photos) with img.decode() gating
   useEffect(() => {
     let alive = true;
@@ -73,8 +66,10 @@ function PhotoGalleryInner({ spotId, spotName }: Props) {
   useEffect(() => {
     if (!lightbox) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(false);
-      else if (e.key === "ArrowRight") go(index + 1);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setLightbox(false);
+      } else if (e.key === "ArrowRight") go(index + 1);
       else if (e.key === "ArrowLeft") go(index - 1);
     };
     window.addEventListener("keydown", onKey);

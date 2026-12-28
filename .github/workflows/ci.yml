@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   ci:
-    name: Lint, typecheck, build, guardrails
+    name: Lint, typecheck, test, build, guardrails
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,12 +26,14 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Lint (ESLint)
-        run: npx eslint .
+      - name: Lint (Oxlint + ESLint, zero warnings)
+        run: npm run lint
       - name: Typecheck (tsc -b)
         # The root tsconfig is a solution file ("files": []), so plain
         # "tsc --noEmit" checks nothing. "tsc -b" typechecks every referenced project.
         run: npx tsc -b --pretty false
+      - name: Unit tests (Vitest)
+        run: npm test
       - name: Production build
         run: npm run build
       - name: Guardrails (no em dashes in copy, no Inter font)

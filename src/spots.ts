@@ -1355,6 +1355,22 @@ export const OPENING_NOTES: OpeningNote[] = [
   { spotId: "sansevero", name: "Cappella Sansevero", note: "Open every day 9 AM to 7 PM except Tuesday, so open all four trip days. Booking required." },
 ];
 
+export const SPOT_BY_ID: ReadonlyMap<string, Spot> = new Map(SPOTS.map((s) => [s.id, s]));
+
+export const OPENING_NOTE_BY_SPOT_ID: ReadonlyMap<string, string> = new Map(
+  OPENING_NOTES.map((n) => [n.spotId, n.note]),
+);
+
+export const DEFAULT_DAY: Readonly<Record<string, TripDay | undefined>> = Object.fromEntries(
+  SPOTS.map((s) => [s.id, s.day]),
+);
+
+const DAY_BADGE_BY_ID: ReadonlyMap<TripDay, string> = new Map(TRIP_DAYS.map((d) => [d.id, d.badge]));
+
+export function dayBadge(day: TripDay | undefined): string {
+  return (day ? DAY_BADGE_BY_ID.get(day) : undefined) ?? "No day";
+}
+
 export function mapsUrl(s: Spot): string {
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(s.maps);
 }

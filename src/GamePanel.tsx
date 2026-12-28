@@ -1,8 +1,9 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { Award, Camera, Check, Flame, KeyRound, Moon, ShieldCheck, Sparkles, Wind } from "lucide-react";
 import { playerAvatar, type Player, type QuestId, type QuestState, type SpotRecord } from "./coupleFeatures";
 import { FITNESS_CHALLENGES, LOCAL_SIDE_QUESTS } from "./runsAndTours";
-import NapoliCipher, { isCipherComplete, type CipherKey, type CipherState } from "./NapoliCipher";
+import NapoliCipher from "./NapoliCipher";
+import { isCipherComplete, type CipherKey, type CipherState } from "./cipher";
 import { TRIP_DAYS, type TripDay } from "./spots";
 import {
   ACTIVE_KCAL_GOAL,
@@ -49,25 +50,47 @@ function GamePanel({
   onToast,
 }: Props) {
   const [day, setDay] = useState<TripDay>("fri");
-  const current = vitals[vitalDocId(day, player)];
-  const [kcal, setKcal] = useState<number>(current?.activeCalories ?? 0);
-  const [sleep, setSleep] = useState<number>(current?.sleepScore ?? 78);
-  const [stress, setStress] = useState<number>(current?.stressLevel ?? 30);
-  const [steps, setSteps] = useState<string>(current?.steps != null ? String(current.steps) : "");
-  const [proteinGrams, setProteinGrams] = useState<number>(current?.proteinGrams ?? 0);
+  const entryKey = vitalDocId(day, player);
+  const current = vitals[entryKey];
+  type VitalDraft = {
+    entryKey: string;
+    baseEntry: VitalEntry | undefined;
+    kcal: number;
+    sleep: number;
+    stress: number;
+    steps: string;
+    proteinGrams: number;
+  };
+  const [draft, setDraft] = useState<VitalDraft | null>(null);
+  const activeDraft = draft && draft.entryKey === entryKey && draft.baseEntry === current ? draft : null;
+  const kcal = activeDraft ? activeDraft.kcal : (current?.activeCalories ?? 0);
+  const sleep = activeDraft ? activeDraft.sleep : (current?.sleepScore ?? 78);
+  const stress = activeDraft ? activeDraft.stress : (current?.stressLevel ?? 30);
+  const steps = activeDraft ? activeDraft.steps : (current?.steps != null ? String(current.steps) : "");
+  const proteinGrams = activeDraft ? activeDraft.proteinGrams : (current?.proteinGrams ?? 0);
+
+  const patchDraft = (patch: Partial<Omit<VitalDraft, "entryKey" | "baseEntry">>) => {
+    setDraft((prev) => {
+      const base =
+        prev && prev.entryKey === entryKey && prev.baseEntry === current
+          ? prev
+          : {
+              entryKey,
+              baseEntry: current,
+              kcal: current?.activeCalories ?? 0,
+              sleep: current?.sleepScore ?? 78,
+              stress: current?.stressLevel ?? 30,
+              steps: current?.steps != null ? String(current.steps) : "",
+              proteinGrams: current?.proteinGrams ?? 0,
+            };
+      return { ...base, ...patch };
+    });
+  };
+
   const [extracting, setExtracting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [apiKey, setApiKey] = useState(() => loadGrokApiKey());
   const fileRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    const entry = vitals[vitalDocId(day, player)];
-    setKcal(entry?.activeCalories ?? 0);
-    setSleep(entry?.sleepScore ?? 78);
-    setStress(entry?.stressLevel ?? 30);
-    setSteps(entry?.steps != null ? String(entry.steps) : "");
-    setProteinGrams(entry?.proteinGrams ?? 0);
-  }, [day, player, vitals]);
 
   const cipherDone = isCipherComplete(cipher, visited);
   const progress = computeCoupleProgress(visited, records, quests, vitals, cipherDone);
@@ -94,6 +117,7 @@ function GamePanel({
       updatedAt: Date.now(),
     };
     onSaveVital(next);
+    setDraft(null);
   };
 
   const handleScreenshot = async (file: File) => {
@@ -106,10 +130,12 @@ function GamePanel({
     setExtracting(true);
     try {
       const res = await extractGarminScreenshot(file, key);
-      if (res.activeCalories != null) setKcal(res.activeCalories);
-      if (res.sleepScore != null) setSleep(res.sleepScore);
-      if (res.stressLevel != null) setStress(res.stressLevel);
-      if (res.steps != null) setSteps(String(res.steps));
+      patchDraft({
+        ...(res.activeCalories != null ? { kcal: res.activeCalories } : {}),
+        ...(res.sleepScore != null ? { sleep: res.sleepScore } : {}),
+        ...(res.stressLevel != null ? { stress: res.stressLevel } : {}),
+        ...(res.steps != null ? { steps: String(res.steps) } : {}),
+      });
       const found = [
         res.activeCalories != null ? `${res.activeCalories} kcal` : null,
         res.sleepScore != null ? `Sleep ${res.sleepScore}` : null,
@@ -320,7 +346,7 @@ function GamePanel({
                 step={10}
                 value={kcal}
                 aria-label="Active calories"
-                onChange={(e) => setKcal(Math.max(0, Number(e.target.value) || 0))}
+                onChange={(e) => patchDraft({ kcal: Math.max(0, Number(e.target.value) || 0) })}
               />
             </span>
             <input
@@ -329,7 +355,7 @@ function GamePanel({
               max={1600}
               step={25}
               value={Math.min(1600, kcal)}
-              onChange={(e) => setKcal(Number(e.target.value))}
+              onChange={(e) => patchDraft({ kcal: Number(e.target.value) })}
             />
           </label>
 
@@ -344,7 +370,7 @@ function GamePanel({
               max={100}
               step={1}
               value={sleep}
-              onChange={(e) => setSleep(Number(e.target.value))}
+              onChange={(e) => patchDraft({ sleep: Number(e.target.value) })}
             />
           </label>
 
@@ -359,7 +385,7 @@ function GamePanel({
               max={100}
               step={1}
               value={stress}
-              onChange={(e) => setStress(Number(e.target.value))}
+              onChange={(e) => patchDraft({ stress: Number(e.target.value) })}
             />
           </label>
 
@@ -380,8 +406,8 @@ function GamePanel({
                   className="pill pill-sm"
                   onClick={() => {
                     const next = Math.min(500, proteinGrams + g);
-                    setProteinGrams(next);
                     const sNum = Number(steps);
+                    setDraft(null);
                     onSaveVital({
                       day,
                       player,
@@ -404,7 +430,7 @@ function GamePanel({
                 value={proteinGrams}
                 aria-label="Daily protein grams"
                 className="vital-protein-input"
-                onChange={(e) => setProteinGrams(Math.max(0, Math.min(500, Number(e.target.value) || 0)))}
+                onChange={(e) => patchDraft({ proteinGrams: Math.max(0, Math.min(500, Number(e.target.value) || 0)) })}
               />
             </div>
           </div>
@@ -418,7 +444,7 @@ function GamePanel({
                 max={100000}
                 placeholder="e.g. 16500"
                 value={steps}
-                onChange={(e) => setSteps(e.target.value)}
+                onChange={(e) => patchDraft({ steps: e.target.value })}
               />
             </label>
 
