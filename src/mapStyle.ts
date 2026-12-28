@@ -97,6 +97,13 @@ export const napoliStyle: StyleSpecification = {
   name: "Napoli Golden Hour",
   glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   sources: {
+    "naples-dem": {
+      type: "raster-dem",
+      tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+      encoding: "terrarium",
+      tileSize: 256,
+      maxzoom: 15,
+    },
     openmaptiles: {
       type: "vector",
       url: TILE_SOURCE_URL,
