@@ -22,6 +22,7 @@ import {
   marketStall,
   enoteca,
   thermalSpa,
+  belvedere,
   type Diorama,
 } from "./dioramaBuilders";
 import type { Cat } from "./spots";
@@ -730,6 +731,7 @@ export function buildDiorama(spotId: string, cat: Cat): Diorama {
       else if (cat === "Markets") d = marketStall(spotId);
       else if (cat === "Wine") d = enoteca(spotId);
       else if (cat === "Spas") d = thermalSpa(spotId);
+      else if (cat === "Viewpoints") d = belvedere(spotId);
       else if (TRATTORIA.has(spotId)) d = trattoria(spotId);
       else if (CAFE.has(spotId) || cat === "Coffee" || cat === "Eats") d = cafe(spotId);
       else d = trattoria(spotId);

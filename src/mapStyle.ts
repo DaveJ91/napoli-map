@@ -357,6 +357,18 @@ export const napoliStyle: StyleSpecification = {
 
     // 3D buildings from z14: individual buildings with OpenFreeMap render_height.
     {
+      id: "naples-hillshade",
+      type: "hillshade",
+      source: "naples-dem",
+      paint: {
+        "hillshade-illumination-anchor": "viewport",
+        "hillshade-highlight-color": "#FFF8EE",
+        "hillshade-shadow-color": "#8A6343",
+        "hillshade-accent-color": "#B87E52",
+        "hillshade-exaggeration": 0.25,
+      },
+    },
+    {
       id: "building-3d",
       type: "fill-extrusion",
       source: "openmaptiles",

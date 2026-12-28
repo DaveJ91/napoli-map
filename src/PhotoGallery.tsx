@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { photoUrl, photosFor } from "./gallery";
@@ -8,7 +8,7 @@ const SpotDiorama = lazy(() => import("./SpotDiorama"));
 
 type Props = { spotId: string; spotName: string; cat: Cat };
 
-export default function PhotoGallery({ spotId, spotName, cat }: Props) {
+function PhotoGalleryInner({ spotId, spotName, cat }: Props) {
   const photos = photosFor(spotId);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
@@ -271,3 +271,5 @@ function Lightbox({ photos, index, spotName, onIndex, onClose }: LightboxProps) 
     </div>
   );
 }
+
+export default memo(PhotoGalleryInner);

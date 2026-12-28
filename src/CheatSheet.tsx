@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo,  useEffect, useState  } from "react";
 import { Volume2, X } from "lucide-react";
 
 const MENU: { term: string; text: string }[] = [
@@ -79,7 +79,7 @@ const ORDERING_SECTIONS: OrderingSection[] = [
   },
 ];
 
-export default function CheatSheet({ onClose }: { onClose: () => void }) {
+function CheatSheet({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<"ordering" | "menu">("ordering");
   const [speaking, setSpeaking] = useState<string | null>(null);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
@@ -169,3 +169,5 @@ export default function CheatSheet({ onClose }: { onClose: () => void }) {
     </div>
   );
 }
+
+export default memo(CheatSheet);

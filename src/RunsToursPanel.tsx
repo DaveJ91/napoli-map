@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { CloudRain, Compass, Footprints, MapPin, Navigation } from "lucide-react";
 import { NAPLES_TOURS, RUN_ROUTES, type TourKind } from "./runsAndTours";
 
@@ -15,7 +16,7 @@ const TOUR_GROUPS: { kind: TourKind; title: string }[] = [
   { kind: "history", title: "History & Underground (Rainy Mode)" },
 ];
 
-export default function RunsToursPanel({
+function RunsToursPanel({
   activeRunIds,
   onToggleRun,
   showRunParks,
@@ -119,3 +120,5 @@ export default function RunsToursPanel({
     </div>
   );
 }
+
+export default memo(RunsToursPanel);

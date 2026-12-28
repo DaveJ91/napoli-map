@@ -15,7 +15,7 @@ export type SpotRecord = {
   polaroidBy?: Player;
 };
 
-export type QuestId = "pedamentina" | "maradona" | "espresso" | "ricciaFrolla" | "lego" | "lungomare_sunrise_5k" | "beat_the_funicular" | "capodimonte_woodland_run" | "break_out_of_naples_english" | "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta";
+export type QuestId = "pedamentina" | "maradona" | "espresso" | "ricciaFrolla" | "lego" | "lungomare_sunrise_5k" | "beat_the_funicular" | "capodimonte_woodland_run" | "break_out_of_naples_english" | "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta" | "quest_banksy_hunt";
 export type Quests = QuestState;
 
 export type QuestState = Partial<Record<QuestId, boolean>>;
@@ -104,6 +104,8 @@ export function quickTagsForSpot(spot: Spot): string[] {
       return ["Best Wine", "Best Prosciutto", "Top Board", "Must Return"];
     case "Spas":
       return ["Most Relaxing", "Best Sauna", "Thermal Bliss", "Must Return"];
+    case "Viewpoints":
+      return ["Best View", "Golden Hour", "Top Selfie", "Must Return"];
     case "Eats":
       return ["Best Pasta", "Best Pastry", "Hidden Gem", "Must Return"];
     case "Sights":

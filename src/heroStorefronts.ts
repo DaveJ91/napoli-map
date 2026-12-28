@@ -1393,6 +1393,10 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
           continue;
         }
         e.root.visible = true;
+        const terrElev = mapRef.queryTerrainElevation?.([e.spot.lng, e.spot.lat]);
+        if (typeof terrElev === "number" && Number.isFinite(terrElev)) {
+          e.root.position.y = terrElev;
+        }
 
         const isActive = state.selectedId === e.id || state.hoveredId === e.id;
         const isRainPromoted = state.rainy && e.id === "sotterranea";

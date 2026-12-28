@@ -230,6 +230,24 @@ function spasSvg(): string {
   );
 }
 
+
+// 11. Viewpoints: golden-parchment framed camera / belvedere lookout pin.
+function viewpointsSvg(): string {
+  return (
+    '<svg class="pin-svg pin-svg-viewpoints" viewBox="0 0 32 42" aria-hidden="true">' +
+    '<path class="pin-stem" d="M16 32.2V41.2" stroke="#9E6A28" stroke-width="2.8" stroke-linecap="round"/>' +
+    '<g class="pin-shape">' +
+    '<rect x="5.4" y="13.2" width="21.2" height="16.6" rx="3.8" fill="#D4963A" stroke="#FBF7F0" stroke-width="1.6"/>' +
+    '<path d="M11.2 13.2 12.8 9.8h6.4l1.6 3.4Z" fill="#B87A24" stroke="#FBF7F0" stroke-width="1.4" stroke-linejoin="round"/>' +
+    '<circle cx="16" cy="21.5" r="4.8" fill="#2C6A70" stroke="#FBF7F0" stroke-width="1.5"/>' +
+    '<circle cx="16" cy="21.5" r="2.1" fill="#FBF7F0" opacity="0.85"/>' +
+    '<circle cx="22.8" cy="16.8" r="1.2" fill="#FFF3D6"/>' +
+    "</g>" +
+    visitedBadge() +
+    "</svg>"
+  );
+}
+
 /** Inner SVG markup for a spot pin. The tip of every pin is at (16, 41.2), the bottom centre of the 32x42 box. */
 export function pinSvg(s: Spot): string {
   if (s.id === "lego") return legoSvg();
@@ -249,6 +267,8 @@ export function pinSvg(s: Spot): string {
       return wineSvg();
     case "Spas":
       return spasSvg();
+    case "Viewpoints":
+      return viewpointsSvg();
     default:
       return sightsSvg();
   }

@@ -1124,5 +1124,233 @@
       "tag": "Sights",
       "caption": "Galleria Borbonica (Bourbon Tunnel)"
     }
+  ],
+  "terrazza_sant_antonio": [
+    {
+      "src": "photos/terrazza_sant_antonio/1.jpg",
+      "tag": "Viewpoint",
+      "caption": "Terrazza di Sant'Antonio a Posillipo"
+    },
+    {
+      "src": "photos/terrazza_sant_antonio/2.jpg",
+      "tag": "Panorama",
+      "caption": "Terrazza di Sant'Antonio a Posillipo"
+    },
+    {
+      "src": "photos/terrazza_sant_antonio/3.jpg",
+      "tag": "Panorama",
+      "caption": "Terrazza di Sant'Antonio a Posillipo"
+    }
+  ],
+  "belvedere_san_martino": [
+    {
+      "src": "photos/belvedere_san_martino/1.jpg",
+      "tag": "Viewpoint",
+      "caption": "Belvedere di San Martino"
+    },
+    {
+      "src": "photos/belvedere_san_martino/2.jpg",
+      "tag": "Panorama",
+      "caption": "Belvedere di San Martino"
+    },
+    {
+      "src": "photos/belvedere_san_martino/3.jpg",
+      "tag": "Panorama",
+      "caption": "Belvedere di San Martino"
+    }
+  ],
+  "scalinata_pedamentina": [
+    {
+      "src": "photos/scalinata_pedamentina/1.jpg",
+      "tag": "Viewpoint",
+      "caption": "Scalinata della Pedamentina"
+    },
+    {
+      "src": "photos/scalinata_pedamentina/2.jpg",
+      "tag": "Panorama",
+      "caption": "Scalinata della Pedamentina"
+    },
+    {
+      "src": "photos/scalinata_pedamentina/3.jpg",
+      "tag": "Panorama",
+      "caption": "Scalinata della Pedamentina"
+    }
+  ],
+  "lungomare_vesuvius_frame": [
+    {
+      "src": "photos/lungomare_vesuvius_frame/1.jpg",
+      "tag": "Viewpoint",
+      "caption": "Lungomare Vesuvius Frame"
+    },
+    {
+      "src": "photos/lungomare_vesuvius_frame/2.jpg",
+      "tag": "Panorama",
+      "caption": "Lungomare Vesuvius Frame"
+    },
+    {
+      "src": "photos/lungomare_vesuvius_frame/3.jpg",
+      "tag": "Panorama",
+      "caption": "Lungomare Vesuvius Frame"
+    }
+  ],
+  "marechiaro_finestrella": [
+    {
+      "src": "photos/marechiaro_finestrella/1.jpg",
+      "tag": "Viewpoint",
+      "caption": "Borgo di Marechiaro & La Finestrella"
+    },
+    {
+      "src": "photos/marechiaro_finestrella/2.jpg",
+      "tag": "Panorama",
+      "caption": "Borgo di Marechiaro & La Finestrella"
+    }
+  ],
+  "belvedere_capodimonte": [
+    {
+      "src": "photos/belvedere_capodimonte/1.jpg",
+      "tag": "Viewpoint",
+      "caption": "Belvedere di Capodimonte"
+    },
+    {
+      "src": "photos/belvedere_capodimonte/2.jpg",
+      "tag": "Panorama",
+      "caption": "Belvedere di Capodimonte"
+    },
+    {
+      "src": "photos/belvedere_capodimonte/3.jpg",
+      "tag": "Panorama",
+      "caption": "Belvedere di Capodimonte"
+    }
+  ],
+  "libreria_io_ci_sto": [
+    {
+      "src": "photos/libreria_io_ci_sto/1.jpg",
+      "tag": "Sights",
+      "caption": "Libreria IoCiSto"
+    },
+    {
+      "src": "photos/libreria_io_ci_sto/2.jpg",
+      "tag": "Sights",
+      "caption": "Libreria IoCiSto"
+    },
+    {
+      "src": "photos/libreria_io_ci_sto/3.jpg",
+      "tag": "Sights",
+      "caption": "Libreria IoCiSto"
+    }
+  ],
+  "perditempo": [
+    {
+      "src": "photos/perditempo/1.jpg",
+      "tag": "Wine",
+      "caption": "Perditempo - Libri, vini e vinili"
+    },
+    {
+      "src": "photos/perditempo/2.jpg",
+      "tag": "Wine",
+      "caption": "Perditempo - Libri, vini e vinili"
+    }
+  ],
+  "via_portalba_books": [
+    {
+      "src": "photos/via_portalba_books/1.jpg",
+      "tag": "Sights",
+      "caption": "Via Port'Alba Bookshop Alley"
+    },
+    {
+      "src": "photos/via_portalba_books/2.jpg",
+      "tag": "Sights",
+      "caption": "Via Port'Alba Bookshop Alley"
+    },
+    {
+      "src": "photos/via_portalba_books/3.jpg",
+      "tag": "Sights",
+      "caption": "Via Port'Alba Bookshop Alley"
+    }
+  ],
+  "banksy_madonna_pistol": [
+    {
+      "src": "photos/banksy_madonna_pistol/1.jpg",
+      "tag": "Sights",
+      "caption": "Banksy's Madonna with a Pistol"
+    },
+    {
+      "src": "photos/banksy_madonna_pistol/2.jpg",
+      "tag": "Sights",
+      "caption": "Banksy's Madonna with a Pistol"
+    },
+    {
+      "src": "photos/banksy_madonna_pistol/3.jpg",
+      "tag": "Sights",
+      "caption": "Banksy's Madonna with a Pistol"
+    }
+  ],
+  "jorit_san_gennaro": [
+    {
+      "src": "photos/jorit_san_gennaro/1.jpg",
+      "tag": "Sights",
+      "caption": "Jorit's San Gennaro Mural"
+    },
+    {
+      "src": "photos/jorit_san_gennaro/2.jpg",
+      "tag": "Sights",
+      "caption": "Jorit's San Gennaro Mural"
+    },
+    {
+      "src": "photos/jorit_san_gennaro/3.jpg",
+      "tag": "Sights",
+      "caption": "Jorit's San Gennaro Mural"
+    }
+  ],
+  "sanita_luce_mural": [
+    {
+      "src": "photos/sanita_luce_mural/1.jpg",
+      "tag": "Sights",
+      "caption": "Tono Cruz's 'Luce' Mural"
+    },
+    {
+      "src": "photos/sanita_luce_mural/2.jpg",
+      "tag": "Sights",
+      "caption": "Tono Cruz's 'Luce' Mural"
+    },
+    {
+      "src": "photos/sanita_luce_mural/3.jpg",
+      "tag": "Sights",
+      "caption": "Tono Cruz's 'Luce' Mural"
+    }
+  ],
+  "palazzo_venezia_garden": [
+    {
+      "src": "photos/palazzo_venezia_garden/1.jpg",
+      "tag": "Sights",
+      "caption": "Palazzo Venezia Hanging Garden"
+    },
+    {
+      "src": "photos/palazzo_venezia_garden/2.jpg",
+      "tag": "Sights",
+      "caption": "Palazzo Venezia Hanging Garden"
+    },
+    {
+      "src": "photos/palazzo_venezia_garden/3.jpg",
+      "tag": "Sights",
+      "caption": "Palazzo Venezia Hanging Garden"
+    }
+  ],
+  "purgatorio_ad_arco": [
+    {
+      "src": "photos/purgatorio_ad_arco/1.jpg",
+      "tag": "Sights",
+      "caption": "Chiesa del Purgatorio ad Arco"
+    },
+    {
+      "src": "photos/purgatorio_ad_arco/2.jpg",
+      "tag": "Sights",
+      "caption": "Chiesa del Purgatorio ad Arco"
+    },
+    {
+      "src": "photos/purgatorio_ad_arco/3.jpg",
+      "tag": "Sights",
+      "caption": "Chiesa del Purgatorio ad Arco"
+    }
   ]
 }

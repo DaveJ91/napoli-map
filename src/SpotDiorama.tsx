@@ -41,6 +41,7 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
   const syncRef = useRef<() => void>(() => undefined);
   const [dragged, setDragged] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     activeRef.current = active;
@@ -50,14 +51,32 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    setReady(false);
+    setFailed(false);
+    let cancelled = false;
+    let cleanupFn: (() => void) | null = null;
+    const initTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      requestAnimationFrame(() => {
+        if (cancelled) return;
+        cleanupFn = mountDiorama(host);
+      });
+    }, 105);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initTimer);
+      cleanupFn?.();
+    };
+
+    function mountDiorama(hostEl: HTMLDivElement): () => void {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power", preserveDrawingBuffer: true });
     } catch {
       setFailed(true);
-      return;
+      return () => {};
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -66,8 +85,9 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
     renderer.setClearColor(0xf4ece0, 1);
     const canvas = renderer.domElement;
     canvas.className = "diorama-canvas";
+    canvas.style.opacity = "0";
     canvas.setAttribute("aria-label", "3D wooden cutaway diorama. Drag to rotate.");
-    host.appendChild(canvas);
+    hostEl.appendChild(canvas);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xf4ece0);
@@ -77,7 +97,7 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
     const key = new THREE.DirectionalLight(0xfff1d6, 2.4);
     key.position.set(3.5, 6, 4);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.mapSize.set(768, 768);
     key.shadow.camera.near = 1;
     key.shadow.camera.far = 20;
     key.shadow.camera.left = -4;
@@ -101,7 +121,7 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
       setFailed(true);
       renderer.dispose();
       canvas.remove();
-      return;
+      return () => {};
     }
     scene.add(d.group);
 
@@ -135,8 +155,8 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
     };
 
     const resize = () => {
-      const w = host.clientWidth || 1;
-      const h = host.clientHeight || 1;
+      const w = hostEl.clientWidth || 1;
+      const h = hostEl.clientHeight || 1;
       if (canvas.width === Math.floor(w * renderer.getPixelRatio()) && canvas.height === Math.floor(h * renderer.getPixelRatio())) return;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -148,7 +168,7 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
     };
     resize();
     const ro = new ResizeObserver(resize);
-    ro.observe(host);
+    ro.observe(hostEl);
 
     const frame = (now: number) => {
       if (!running) return;
@@ -231,6 +251,13 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
     place();
     renderer.render(scene, camera);
     sync();
+    // Fade in smoothly after first painted frame
+    requestAnimationFrame(() => {
+      if (!cancelled) {
+        canvas.style.opacity = "1";
+        setReady(true);
+      }
+    });
 
     return () => {
       running = false;
@@ -248,10 +275,11 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
       renderer.forceContextLoss();
       canvas.remove();
     };
+    }
   }, [spotId, cat]);
 
   return (
-    <div ref={hostRef} className="diorama" data-diorama={spotId} data-active={active ? "1" : "0"}>
+    <div ref={hostRef} className={"diorama" + (ready ? " is-ready" : " is-loading")} data-diorama={spotId} data-active={active ? "1" : "0"}>
       {failed && <p className="diorama-fallback">3D view unavailable on this device</p>}
       <span className={"diorama-hint" + (dragged ? " is-faded" : "")} aria-hidden="true">
         Drag to rotate

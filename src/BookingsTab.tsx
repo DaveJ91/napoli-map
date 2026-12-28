@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo,  useEffect, useRef, useState  } from "react";
 import { Check, MapPin, Ticket } from "lucide-react";
 import { SPOTS } from "./spots";
 
@@ -132,7 +132,7 @@ function RefEditor({
   );
 }
 
-export default function BookingsTab({ bookings, onToggle, onSaveRef, onShowOnMap, offlineLabel }: Props) {
+function BookingsTab({ bookings, onToggle, onSaveRef, onShowOnMap, offlineLabel }: Props) {
   const done = bookedCount(bookings);
   return (
     <div className="bookings">
@@ -197,3 +197,5 @@ export default function BookingsTab({ bookings, onToggle, onSaveRef, onShowOnMap
     </div>
   );
 }
+
+export default memo(BookingsTab);

@@ -143,10 +143,10 @@ async function drawWrapped(
   ctx.textAlign = "center";
   ctx.fillStyle = "#3B2618";
   ctx.font = "700 104px " + SERIF;
-  ctx.fillText("Napoli 2027", cx, 440);
+  ctx.fillText("Sogni di Napoli", cx, 440);
   ctx.fillStyle = "#5C4332";
   ctx.font = "500 36px " + SANS;
-  ctx.fillText("David & Alejandra · 15 to 18 Jan 2027", cx, 492);
+  ctx.fillText("David & Ale · 15 to 18 Jan 2027", cx, 492);
 
   // Divider
   ctx.strokeStyle = "rgba(199, 110, 59, 0.55)";
@@ -309,7 +309,7 @@ export default function WrappedModal({ visited, records, routes, vitals = {}, on
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "napoli-2027-wrapped.png";
+    a.download = "sogni-di-napoli-wrapped.png";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -325,11 +325,11 @@ export default function WrappedModal({ visited, records, routes, vitals = {}, on
   const share = async () => {
     const blob = await toBlob();
     if (!blob) return onError("Could not create the image.");
-    const file = new File([blob], "napoli-2027-wrapped.png", { type: "image/png" });
+    const file = new File([blob], "sogni-di-napoli-wrapped.png", { type: "image/png" });
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
       try {
-        await nav.share({ files: [file], title: "Napoli 2027" });
+        await nav.share({ files: [file], title: "Sogni di Napoli" });
         return;
       } catch (e) {
         if ((e as DOMException)?.name === "AbortError") return;

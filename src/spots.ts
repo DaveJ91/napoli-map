@@ -1,8 +1,8 @@
-// Verified spot data for David and Alejandra's Napoli trip, Fri 15 to Mon 18 Jan 2027.
+// Verified spot data for David & Ale's Sogni di Napoli trip, Fri 15 to Mon 18 Jan 2027.
 // Source: /workspace/napoli-map/preview-app/page_source.tsx (SPOTS) and build2.py (geocoded lat/lng).
 // Coordinates are verified OpenStreetMap geocodes; do not alter.
 
-export type Cat = "Pizza" | "Coffee" | "Gelato" | "Eats" | "Markets" | "Wine" | "Spas" | "Sights";
+export type Cat = "Pizza" | "Coffee" | "Gelato" | "Eats" | "Markets" | "Wine" | "Spas" | "Viewpoints" | "Sights";
 
 export type TripDay = "fri" | "sat" | "sun" | "mon";
 
@@ -42,6 +42,14 @@ export type Spot = {
   cosyJanuary?: boolean;
   /** Shown when Cosy January or Rainy mode is on (keeps sunny default map calm). */
   cosyOnly?: boolean;
+  /** Subtle elevation callout for hilltop spots (e.g. "~250m · funicular recommended"). */
+  elevationNote?: string;
+  /** Golden-hour & couple selfie framing tip for viewpoints. */
+  selfieTip?: string;
+  /** Opt-in viewpoint / couple selfie layer. */
+  viewpoint?: boolean;
+  /** Opt-in Bookshops, Murals & Curiosities layer. */
+  curiosity?: boolean;
 };
 
 export const SPOTS: Spot[] = [
@@ -84,6 +92,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "venti",
+    "elevationNote": "~215m · Vomero hilltop, funicular recommended",
     "name": "Ventimetriquadri",
     "cat": "Coffee",
     "address": "Via Gianlorenzo Bernini 64/a",
@@ -246,6 +255,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "elmo",
+    "elevationNote": "~250m · Vomero hilltop, funicular recommended",
     "name": "Castel Sant'Elmo",
     "cat": "Sights",
     "address": "Via Tito Angelini 22",
@@ -324,6 +334,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "vesuvius",
+    "elevationNote": "1,281m · volcanic summit cone",
     "name": "Mount Vesuvius Crater",
     "cat": "Sights",
     "address": "Gran Cono del Vesuvio, Parco Nazionale del Vesuvio",
@@ -395,6 +406,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "lego",
+    "elevationNote": "~210m · Vomero hilltop, funicular recommended",
     "name": "LEGO Certified Store Napoli",
     "cat": "Sights",
     "address": "Via Alessandro Scarlatti 110",
@@ -505,6 +517,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "bilancione",
+    "elevationNote": "~135m · Posillipo ridge",
     "name": "Gelateria Bilancione",
     "cat": "Gelato",
     "address": "Via Posillipo 238",
@@ -528,6 +541,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "antignano",
+    "elevationNote": "~215m · Vomero hilltop, funicular recommended",
     "name": "Mercato di Antignano",
     "cat": "Markets",
     "address": "Via Antignano",
@@ -587,6 +601,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "vineria_bandita",
+    "elevationNote": "~210m · Vomero hilltop, funicular recommended",
     "name": "Vineria Bandita",
     "cat": "Wine",
     "address": "Via Michele Kerbaker 57",
@@ -621,6 +636,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "pausilya",
+    "elevationNote": "~35m · Posillipo coastal cliff",
     "name": "Pausilya Therme di Donn'Anna",
     "cat": "Spas",
     "address": "Via Posillipo 19",
@@ -677,6 +693,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "capodimonte",
+    "elevationNote": "~150m · Capodimonte royal hilltop",
     "name": "Real Bosco di Capodimonte",
     "cat": "Sights",
     "address": "Via Miano / Porta Grande",
@@ -690,6 +707,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "virgiliano",
+    "elevationNote": "~150m · Posillipo cliffside park",
     "name": "Parco Virgiliano",
     "cat": "Sights",
     "address": "Viale Publio Virgilio Marone",
@@ -799,6 +817,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "inkomics_cafe",
+    "elevationNote": "~220m · Vomero / Arenella hilltop",
     "name": "InKomics Café (Bar Fumetteria)",
     "cat": "Coffee",
     "address": "Via Vincenzo Mosca 27",
@@ -813,6 +832,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "friggitoria_vomero",
+    "elevationNote": "~210m · by Vomero funicular",
     "name": "Friggitoria Vomero",
     "cat": "Eats",
     "address": "Via Domenico Cimarosa 44",
@@ -932,10 +952,199 @@ export const SPOTS: Spot[] = [
     "rainyBackup": true,
     "cosyJanuary": true,
     "cosyOnly": true
+  },
+  {
+    "id": "terrazza_sant_antonio",
+    "name": "Terrazza di Sant'Antonio a Posillipo",
+    "cat": "Viewpoints",
+    "address": "Via Minucio Felice (13 Discese)",
+    "area": "Posillipo",
+    "tip": "Naples' #1 postcard balcony framing the iconic umbrella pine, Castel dell'Ovo, the curved bay, and Mount Vesuvius.",
+    "selfieTip": "Best 45 min before sunset: stand by the right balustrade to frame both of you with the pine tree and Vesuvius glowing pink.",
+    "elevationNote": "~145m · Posillipo hilltop (short taxi or funicular from Mergellina)",
+    "maps": "Terrazza di Sant'Antonio a Posillipo Napoli",
+    "lat": 40.8226,
+    "lng": 14.2178,
+    "viewpoint": true
+  },
+  {
+    "id": "belvedere_san_martino",
+    "name": "Belvedere di San Martino",
+    "cat": "Viewpoints",
+    "address": "Largo San Martino",
+    "area": "Vomero",
+    "tip": "Sweeping terrace beside Certosa di San Martino looking straight down Spaccanapoli splitting the old town in two, with Vesuvius behind.",
+    "selfieTip": "Golden hour lights up the terracotta roofs below. Lean against the stone parapet with Spaccanapoli's straight line behind you.",
+    "elevationNote": "~250m · Vomero hilltop, funicular recommended",
+    "maps": "Largo San Martino Belvedere Napoli",
+    "lat": 40.8434,
+    "lng": 14.2412,
+    "viewpoint": true
+  },
+  {
+    "id": "scalinata_pedamentina",
+    "name": "Scalinata della Pedamentina",
+    "cat": "Viewpoints",
+    "address": "Via Pedamentina San Martino",
+    "area": "Vomero to Centro",
+    "tip": "414 historic stone steps zigzagging down from Castel Sant'Elmo past terraced citrus gardens with dramatic bay panoramas.",
+    "selfieTip": "Walk down after sunset or in crisp morning light; pause at the second hairpin bend for a cinematic stair-framed shot with Vesuvius.",
+    "elevationNote": "~245m descending to ~60m · walk down from Vomero",
+    "maps": "Via Pedamentina San Martino Napoli",
+    "lat": 40.8438,
+    "lng": 14.2428,
+    "viewpoint": true
+  },
+  {
+    "id": "lungomare_vesuvius_frame",
+    "name": "Lungomare Vesuvius Frame",
+    "cat": "Viewpoints",
+    "address": "Via Partenope (by Castel dell'Ovo)",
+    "area": "Waterfront",
+    "tip": "Wide pedestrian seafront promenade right beside Castel dell'Ovo with an unobstructed view of Vesuvius rising across the water.",
+    "selfieTip": "Golden hour turns the bay into liquid copper. Sit on the low sea wall facing east for an effortless couple silhouette.",
+    "elevationNote": "Sea level · flat promenade",
+    "maps": "Via Partenope Castel dell'Ovo Napoli",
+    "lat": 40.8299,
+    "lng": 14.2454,
+    "viewpoint": true
+  },
+  {
+    "id": "marechiaro_finestrella",
+    "name": "Borgo di Marechiaro & La Finestrella",
+    "cat": "Viewpoints",
+    "address": "Calata Ponticello a Marechiaro",
+    "area": "Posillipo",
+    "tip": "Romantic cliffside fishing hamlet famous for its tiny flower-framed stone window overlooking the bay, Capri, and Vesuvius.",
+    "selfieTip": "Late afternoon sun hits the tuff cliffs warmly. Frame your shot at the little stone terrace beside La Finestrella.",
+    "elevationNote": "~65m · Posillipo coastal descent",
+    "maps": "La Finestrella di Marechiaro Napoli",
+    "lat": 40.7964,
+    "lng": 14.1912,
+    "regional": true,
+    "viewpoint": true
+  },
+  {
+    "id": "belvedere_capodimonte",
+    "name": "Belvedere di Capodimonte",
+    "cat": "Viewpoints",
+    "address": "Via Miano / Royal Palace Terrace",
+    "area": "Capodimonte",
+    "tip": "Grand royal hilltop meadow terrace looking out over the entire Naples skyline, Sant'Elmo, and Vesuvius across the gulf.",
+    "selfieTip": "Crisp morning light after a Bosco woodland run gives crystal-clear visibility across the bay to Capri.",
+    "elevationNote": "~150m · Capodimonte hilltop",
+    "maps": "Belvedere di Capodimonte Napoli",
+    "lat": 40.8664,
+    "lng": 14.2504,
+    "viewpoint": true
+  },
+  {
+    "id": "libreria_io_ci_sto",
+    "name": "Libreria IoCiSto",
+    "cat": "Sights",
+    "address": "Via Domenico Cimarosa 20",
+    "area": "Vomero",
+    "tip": "Community-owned indie bookshop 45 m from Piazza Fuga funicular. Check the 'Old is Gold' second-hand bins (€3 to €10).",
+    "caveat": "Midday break 13:30 to 17:00; best Fri, Sat or Mon",
+    "elevationNote": "~210m · by Vomero funicular",
+    "maps": "Libreria IoCiSto Via Domenico Cimarosa 20 Napoli",
+    "lat": 40.8428934,
+    "lng": 14.2336702,
+    "rainyBackup": true,
+    "curiosity": true
+  },
+  {
+    "id": "perditempo",
+    "name": "Perditempo - Libri, vini e vinili",
+    "cat": "Wine",
+    "address": "Via San Pietro a Maiella 8",
+    "area": "Centro Storico",
+    "tip": "Cosy bookshop and vinyl record shop that turns into a relaxed evening wine and beer bar steps from Piazza Bellini.",
+    "caveat": "Evenings only: from 19:00 Fri to Sun, 20:00 Mon",
+    "maps": "Perditempo Via San Pietro a Maiella 8 Napoli",
+    "lat": 40.8496605,
+    "lng": 14.2525986,
+    "rainyBackup": true,
+    "curiosity": true
+  },
+  {
+    "id": "via_portalba_books",
+    "name": "Via Port'Alba Bookshop Alley",
+    "cat": "Sights",
+    "address": "Via Port'Alba",
+    "area": "Centro Storico",
+    "tip": "Historic pedestrian alleyway of second-hand bookstalls and prints linking Piazza Dante and Piazza Bellini.",
+    "maps": "Via Port'Alba Napoli",
+    "lat": 40.8493938,
+    "lng": 14.2513044,
+    "rainyBackup": true,
+    "curiosity": true
+  },
+  {
+    "id": "banksy_madonna_pistol",
+    "name": "Banksy's Madonna with a Pistol",
+    "cat": "Sights",
+    "address": "Piazza dei Gerolomini",
+    "area": "Centro Storico",
+    "tip": "Italy's only confirmed Banksy stencil, preserved behind perspex right off Via dei Tribunali.",
+    "maps": "Madonna con la pistola Banksy Piazza dei Gerolomini Napoli",
+    "lat": 40.8515702,
+    "lng": 14.2588397,
+    "curiosity": true
+  },
+  {
+    "id": "jorit_san_gennaro",
+    "name": "Jorit's San Gennaro Mural",
+    "cat": "Sights",
+    "address": "Piazza Crocelle ai Mannesi",
+    "area": "Forcella",
+    "tip": "Towering hyper-realist portrait of Naples' patron saint painted by street artist Jorit beside San Giorgio Maggiore.",
+    "maps": "Murale San Gennaro Jorit Via Duomo Napoli",
+    "lat": 40.8501324,
+    "lng": 14.2606525,
+    "curiosity": true
+  },
+  {
+    "id": "sanita_luce_mural",
+    "name": "Tono Cruz's 'Luce' Mural",
+    "cat": "Sights",
+    "address": "Piazza Sanità 12",
+    "area": "Rione Sanità",
+    "tip": "Luminous portrait mural facing the Basilica di Santa Maria della Sanità, right in the heart of Rione Sanità.",
+    "maps": "Piazza Sanità 12 Napoli",
+    "lat": 40.8591816,
+    "lng": 14.2492034,
+    "curiosity": true
+  },
+  {
+    "id": "palazzo_venezia_garden",
+    "name": "Palazzo Venezia Hanging Garden",
+    "cat": "Sights",
+    "address": "Via Benedetto Croce 19",
+    "area": "Spaccanapoli",
+    "tip": "Hidden 15th-century Venetian embassy courtyard with a quiet secret hanging garden tucked above bustling Spaccanapoli.",
+    "maps": "Palazzo Venezia Via Benedetto Croce 19 Napoli",
+    "lat": 40.8480867,
+    "lng": 14.253801,
+    "rainyBackup": true,
+    "curiosity": true
+  },
+  {
+    "id": "purgatorio_ad_arco",
+    "name": "Chiesa del Purgatorio ad Arco",
+    "cat": "Sights",
+    "address": "Via dei Tribunali 39",
+    "area": "Centro Storico",
+    "tip": "Atmospheric baroque church guarded by bronze skulls, home to Naples' ancient cult of the 'anime pezzentelle' (underground hypogeum).",
+    "maps": "Chiesa di Santa Maria delle Anime del Purgatorio ad Arco Napoli",
+    "lat": 40.8506404,
+    "lng": 14.2556847,
+    "rainyBackup": true,
+    "curiosity": true
   }
 ];
 
-export const CATS: ("All" | Cat)[] = ["All", "Pizza", "Coffee", "Gelato", "Eats", "Markets", "Wine", "Spas", "Sights"];
+export const CATS: ("All" | Cat)[] = ["All", "Pizza", "Coffee", "Gelato", "Eats", "Markets", "Wine", "Spas", "Viewpoints", "Sights"];
 
 export type Preset = {
   id: string;

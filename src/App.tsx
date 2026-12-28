@@ -17,7 +17,9 @@ import {
   Compass,
   Footprints,
   IceCreamCone,
+  Camera,
   Landmark,
+  Mountain,
   Store,
   Waves,
   Wine,
@@ -210,6 +212,8 @@ function catIcon(cat: Cat, size = 14) {
       return <Wine size={size} strokeWidth={1.8} />;
     case "Spas":
       return <Waves size={size} strokeWidth={1.8} />;
+    case "Viewpoints":
+      return <Camera size={size} strokeWidth={1.8} />;
     case "Sights":
       return <Landmark size={size} strokeWidth={1.8} />;
   }
@@ -350,6 +354,8 @@ export default function App() {
   const [showShops, setShowShops] = useState(false);
   const [showNovelties, setShowNovelties] = useState(false);
   const [showCosy, setShowCosy] = useState(false);
+  const [showViewpoints, setShowViewpoints] = useState(false);
+  const [showCuriosities, setShowCuriosities] = useState(false);
   const [cipher, setCipher] = useState<CipherState>({});
   const storyMarkersRef = useRef<Marker[]>([]);
   const [journalSubTab, setJournalSubTab] = useState<"game" | "journal" | "runs">("game");
@@ -472,18 +478,35 @@ export default function App() {
     const map = mapRef.current;
     if (!map) return;
     const mobile = isMobile();
-    const targetZoom = s.id === "vesuvius" || s.id === "pompeii" ? 13.5 : 17.2;
-    map.flyTo({
-      center: [s.lng, s.lat],
-      zoom: targetZoom,
-      pitch: 60,
-      bearing: -12,
-      duration: 1100,
-      curve: 1.25,
-      easing: (t) => 1 - Math.pow(1 - t, 3),
-      padding: mobile ? { top: 120, bottom: 330, left: 0, right: 0 } : { top: 110, bottom: 0, left: 0, right: 440 },
-      essential: true,
-    });
+    const padding = mobile ? { top: 120, bottom: 330, left: 0, right: 0 } : { top: 110, bottom: 0, left: 0, right: 440 };
+    const targetZoom = s.id === "vesuvius" || s.id === "pompeii" ? 13.5 : 16.8;
+    const c = map.getCenter();
+    const dLat = (s.lat - c.lat) * 111;
+    const dLng = (s.lng - c.lng) * 84;
+    const distKm = Math.hypot(dLat, dLng);
+    if (distKm < 3.8 && s.id !== "vesuvius" && s.id !== "pompeii") {
+      map.easeTo({
+        center: [s.lng, s.lat],
+        zoom: Math.max(map.getZoom(), 15.6),
+        pitch: map.getPitch() > 5 ? Math.max(map.getPitch(), 56) : 58,
+        duration: 660,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
+        padding,
+        essential: true,
+      });
+    } else {
+      map.flyTo({
+        center: [s.lng, s.lat],
+        zoom: targetZoom,
+        pitch: 60,
+        bearing: -12,
+        duration: 980,
+        curve: 1.2,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
+        padding,
+        essential: true,
+      });
+    }
   }, []);
 
   const selectSpot = useCallback(
@@ -491,6 +514,7 @@ export default function App() {
       const s = SPOTS.find((q) => q.id === id);
       if (!s) return;
       setSelected(id);
+      cardRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       setPreset("");
       if (filter !== "All" && s.cat !== filter) setFilter("All");
       if (fly) flyToSpot(s);
@@ -539,6 +563,11 @@ export default function App() {
     map.on("load", () => {
       setReady(true);
       map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
+      try {
+        map.setTerrain({ source: "naples-dem", exaggeration: 1.35 });
+      } catch (err) {
+        console.warn("3D DEM terrain unavailable:", err);
+      }
       fitAllSpots(map, false, all.pitch, all.bearing);
       addAreaLabels(map);
 
@@ -732,7 +761,9 @@ export default function App() {
       const hiddenByShop = !!s.shopGallery && !showShops && selected !== id;
       const hiddenByNovelty = !!s.novelty && !showNovelties && selected !== id;
       const hiddenByCosyOnly = !!s.cosyOnly && !showCosy && !rainy && selected !== id;
-      const hidden = hiddenByCat || hiddenByRainOnly || hiddenByRunPark || hiddenByShop || hiddenByNovelty || hiddenByCosyOnly;
+      const hiddenByViewpoint = !!s.viewpoint && !showViewpoints && filter !== "Viewpoints" && selected !== id;
+      const hiddenByCuriosity = !!s.curiosity && !showCuriosities && !(rainy && !!s.rainyBackup) && selected !== id;
+      const hidden = hiddenByCat || hiddenByRainOnly || hiddenByRunPark || hiddenByShop || hiddenByNovelty || hiddenByCosyOnly || hiddenByViewpoint || hiddenByCuriosity;
       el.classList.toggle("is-hidden", hidden);
       el.classList.toggle("is-selected", selected === id);
       el.classList.toggle("is-visited", !!visited[id]);
@@ -857,6 +888,9 @@ export default function App() {
     if (!map) return;
     const next = !is3D;
     setIs3D(next);
+    try {
+      map.setTerrain(next ? { source: "naples-dem", exaggeration: 1.35 } : null);
+    } catch { /* ignore */ }
     map.easeTo({ pitch: next ? TILT_3D : 0, duration: 700 });
   };
 
@@ -1919,7 +1953,7 @@ export default function App() {
             width={72}
             height={72}
           />
-          <span className="load-curtain-title">Napoli</span>
+          <span className="load-curtain-title">Sogni di Napoli</span>
         </div>
       </div>
 
@@ -1928,15 +1962,15 @@ export default function App() {
           <img
             className="brand-avatar"
             src={import.meta.env.BASE_URL + "avatars/couple.jpg"}
-            alt="David and Alejandra"
+            alt="David and Ale"
             width={44}
             height={44}
           />
           <div className="brand-text">
-            <h1>Napoli</h1>
+            <h1>Sogni di Napoli</h1>
             <p>
-              <span className="brand-sub-desktop">David &amp; Alejandra · Fri 15 to Mon 18 Jan 2027</span>
-              <span className="brand-sub-mobile">15–18 Jan 2027</span>
+              <span className="brand-sub-desktop">David &amp; Ale · Fri 15 to Mon 18 Jan 2027</span>
+              <span className="brand-sub-mobile">David &amp; Ale · 15–18 Jan 2027</span>
             </p>
           </div>
           <div className="brand-actions">
@@ -2477,7 +2511,19 @@ export default function App() {
               <span>{selectedSpot.friendShoutout}</span>
             </p>
           )}
+          {selectedSpot.elevationNote && (
+            <p className="card-elevation" data-elevation-note>
+              <Mountain size={13} strokeWidth={2} />
+              <span>{selectedSpot.elevationNote}</span>
+            </p>
+          )}
           <p className="card-tip">{selectedSpot.tip}</p>
+          {selectedSpot.selfieTip && (
+            <p className="card-selfie-tip" data-selfie-tip>
+              <Camera size={13} strokeWidth={2} />
+              <span><strong>Selfie &amp; Golden Hour:</strong> {selectedSpot.selfieTip}</span>
+            </p>
+          )}
           <SignatureMenu spotId={selectedSpot.id} />
           {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id) && (
             <p className="card-days">
@@ -2681,6 +2727,12 @@ export default function App() {
                       </button>
                       <button type="button" className={"pill pill-sm" + (showCosy ? " is-active" : "")} aria-pressed={showCosy} data-toggle-cosy onClick={() => setShowCosy((v) => !v)}>
                         Cosy January (6)
+                      </button>
+                      <button type="button" className={"pill pill-sm" + (showViewpoints ? " is-active" : "")} aria-pressed={showViewpoints} data-toggle-viewpoints onClick={() => setShowViewpoints((v) => !v)}>
+                        Viewpoints &amp; Selfies (6)
+                      </button>
+                      <button type="button" className={"pill pill-sm" + (showCuriosities ? " is-active" : "")} aria-pressed={showCuriosities} data-toggle-curiosities onClick={() => setShowCuriosities((v) => !v)}>
+                        Bookshops &amp; Curiosities (8)
                       </button>
                     </div>
                   </div>

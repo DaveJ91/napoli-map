@@ -1118,3 +1118,55 @@ export function thermalSpa(seed: string): Diorama {
 
   return { group: g, update: (t) => updates.forEach((u) => u(t)), radius: 5.4, target: new THREE.Vector3(0, 0.85, 0) };
 }
+
+// ---------------------------------------------------------------- Viewpoints & Belvederes
+export function belvedere(seed: string): Diorama {
+  const g = new THREE.Group();
+  const h = hashSeed(seed);
+  g.add(plinth(4.2, 3.3));
+
+  // Stone paved panoramic terrace overlooking shimmering teal bay water on the front-right
+  g.add(box(3.7, 0.08, 1.85, 0xd8cab2, 0, FLOOR + 0.04, -0.45, { rough: 0.72 }));
+  g.add(box(3.7, 0.04, 1.0, 0x3b7a80, 0, FLOOR + 0.02, 0.92, { rough: 0.18, metal: 0.15, emissive: 0x164147, ei: 0.35 }));
+
+  // Classic Neapolitan stone balustrade overlooking the bay
+  g.add(box(3.65, 0.07, 0.16, PAL.stone, 0, FLOOR + 0.56, 0.44));
+  g.add(box(3.65, 0.06, 0.18, PAL.tuff, 0, FLOOR + 0.1, 0.44));
+  for (let i = 0; i < 11; i++) {
+    const bx = -1.65 + i * 0.33;
+    g.add(cyl(0.036, 0.044, 0.42, PAL.stone, bx, FLOOR + 0.33, 0.44, 10));
+  }
+
+  // Iconic Mediterranean umbrella pine on the left (like Terrazza Sant'Antonio!)
+  g.add(cyl(0.07, 0.1, 1.15, PAL.walnut, -1.18, FLOOR + 0.62, -0.45, 10));
+  const canopy = sphere(0.62, 0x4b6e3a, -1.15, FLOOR + 1.38, -0.42, { rough: 0.85 });
+  canopy.scale.set(1.25, 0.52, 1.1);
+  g.add(canopy);
+  const canopy2 = sphere(0.45, 0x5d8247, -0.78, FLOOR + 1.24, -0.65, { rough: 0.85 });
+  canopy2.scale.set(1.15, 0.48, 1.0);
+  g.add(canopy2);
+
+  // Wrought-iron & oak couple bench facing the sunset bay
+  g.add(box(0.86, 0.05, 0.28, PAL.oak, 0.35, FLOOR + 0.26, -0.35));
+  g.add(box(0.86, 0.24, 0.04, PAL.oak, 0.35, FLOOR + 0.42, -0.48));
+  for (const lx of [-0.04, 0.74]) {
+    g.add(box(0.04, 0.26, 0.28, PAL.dark, lx, FLOOR + 0.13, -0.35, { metal: 0.7 }));
+  }
+
+  // Vintage wrought-iron street lamppost with warm golden-hour lantern
+  g.add(cyl(0.024, 0.04, 1.32, PAL.dark, 1.35, FLOOR + 0.68, -0.15, 10, { metal: 0.7 }));
+  const lamp = lantern(1.1);
+  lamp.position.set(1.35, FLOOR + 1.38, -0.15);
+  g.add(lamp);
+
+  // Miniature distant Vesuvius silhouette on the horizon corner if even hash
+  if (h % 2 === 0) {
+    g.add(cyl(0.14, 0.55, 0.42, 0x8e6953, 1.15, FLOOR + 0.24, 0.92, 12, { flat: true }));
+  } else {
+    const t = lemonTree();
+    t.position.set(1.25, FLOOR + 0.06, -0.82);
+    g.add(t);
+  }
+
+  return { group: g, radius: 5.4, target: new THREE.Vector3(0, 0.85, 0) };
+}

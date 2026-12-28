@@ -238,7 +238,7 @@ export const FITNESS_CHALLENGES: FitnessChallenge[] = [
 ];
 
 export type SideQuest = {
-  id: "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta";
+  id: "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta" | "quest_banksy_hunt";
   title: string;
   xp: number;
   description: string;
@@ -280,5 +280,12 @@ export const LOCAL_SIDE_QUESTS: SideQuest[] = [
     xp: 120,
     description: "Mop up every drop of slow-cooked Neapolitan ragù with crusty bread.",
     spotId: "tandem",
+  },
+  {
+    id: "quest_banksy_hunt",
+    title: "Spot Italy's Only Banksy",
+    xp: 120,
+    description: "Find Banksy's Madonna with a Pistol behind its perspex in Piazza dei Gerolomini without asking for directions.",
+    spotId: "banksy_madonna_pistol",
   },
 ];
