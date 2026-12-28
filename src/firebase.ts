@@ -20,6 +20,7 @@ const firebaseConfig = {
 export const TRIP_SPOTS_PATH = ["trips", "napoli-2027", "spots"] as const;
 export const TRIP_QUESTS_PATH = ["trips", "napoli-2027", "meta", "quests"] as const;
 export const TRIP_ROUTES_PATH = ["trips", "napoli-2027", "routes"] as const;
+export const TRIP_BOOKINGS_PATH = ["trips", "napoli-2027", "bookings"] as const;
 
 const app = initializeApp(firebaseConfig);
 

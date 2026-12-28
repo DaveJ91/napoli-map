@@ -42,7 +42,7 @@ import {
   type Spot,
   type TripDay,
 } from "./spots";
-import { db, TRIP_QUESTS_PATH, TRIP_ROUTES_PATH, TRIP_SPOTS_PATH } from "./firebase";
+import { db, TRIP_BOOKINGS_PATH, TRIP_QUESTS_PATH, TRIP_ROUTES_PATH, TRIP_SPOTS_PATH } from "./firebase";
 import PhotoGallery from "./PhotoGallery";
 import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL, overviewLayerColor } from "./mapStyle";
@@ -52,6 +52,12 @@ import RainCanvas from "./RainCanvas";
 import ConfettiBurst from "./ConfettiBurst";
 import SpotCouplePanel from "./SpotCouplePanel";
 import JournalTab from "./JournalTab";
+import BookingsTab, {
+  BOOKINGS_STORE_KEY,
+  bookedCount,
+  loadBookings,
+  type BookingState,
+} from "./BookingsTab";
 import {
   getNaplesSunsetLabel,
   isLightingMood,
@@ -85,7 +91,7 @@ type Visited = Record<string, boolean>;
 /** Day reassignments that differ from the draft itinerary in spots.ts. */
 type DayOverrides = Record<string, TripDay>;
 type DayFilter = "all" | TripDay;
-type DrawerTab = "directory" | "journal" | "days";
+type DrawerTab = "directory" | "journal" | "bookings" | "days";
 type SyncState = "connecting" | "live" | "offline";
 
 const spotsCollection = () => collection(db, ...TRIP_SPOTS_PATH);
@@ -242,6 +248,9 @@ export default function App() {
   const [records, setRecords] = useState<Record<string, SpotRecord>>({});
   const [quests, setQuests] = useState<QuestState>({});
   const [routes, setRoutes] = useState<Partial<Record<Player, WalkRoute>>>({});
+  const [bookings, setBookings] = useState<BookingState>(() => loadBookings());
+  const [online, setOnline] = useState<boolean>(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [offlineReady, setOfflineReady] = useState(false);
   const [showRoutes, setShowRoutes] = useState<boolean>(true);
   const [confettiTrigger, setConfettiTrigger] = useState<number>(0);
   const [sunsetInfo, setSunsetInfo] = useState(() => getNaplesSunsetLabel());
@@ -798,6 +807,85 @@ export default function App() {
     };
   }, []);
 
+  // Offline status for the tiny drawer footer label.
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      const d = e.data as { type?: string; cached?: number; total?: number } | undefined;
+      if (d && d.type === "PHOTOS_STATUS" && typeof d.cached === "number" && typeof d.total === "number") {
+        setOfflineReady(d.total > 0 && d.cached >= d.total);
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    navigator.serviceWorker.ready
+      .then((reg) => reg.active?.postMessage({ type: "PHOTOS_STATUS" }))
+      .catch(() => undefined);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, []);
+
+  // Live sync: bookings and tickets.
+  useEffect(() => {
+    const unsub = onSnapshot(
+      collection(db, ...TRIP_BOOKINGS_PATH),
+      { includeMetadataChanges: true },
+      (snap) => {
+        // Before the first server answer with nothing cached, keep what this phone saved.
+        if (snap.metadata.fromCache && snap.empty) return;
+        const next: BookingState = {};
+        snap.forEach((d) => {
+          const data = d.data();
+          next[d.id] = {
+            booked: typeof data.booked === "boolean" ? data.booked : undefined,
+            ref: typeof data.ref === "string" && data.ref ? data.ref : undefined,
+            note: typeof data.note === "string" && data.note ? data.note : undefined,
+          };
+        });
+        setBookings(next);
+        try {
+          localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(next));
+        } catch {
+          /* storage unavailable */
+        }
+      },
+      () => undefined,
+    );
+    return unsub;
+  }, []);
+
+  const saveBooking = (spotId: string, patch: { booked?: boolean; ref?: string; note?: string }) => {
+    setBookings((prev) => {
+      const cur = { ...prev[spotId] };
+      if (patch.booked !== undefined) cur.booked = patch.booked;
+      if (patch.ref !== undefined) cur.ref = patch.ref || undefined;
+      if (patch.note !== undefined) cur.note = patch.note || undefined;
+      const next = { ...prev, [spotId]: cur };
+      try {
+        localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+    const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
+    if (patch.booked !== undefined) payload.booked = patch.booked;
+    if (patch.ref !== undefined) payload.ref = patch.ref ? patch.ref : deleteField();
+    if (patch.note !== undefined) payload.note = patch.note ? patch.note : deleteField();
+    setDoc(doc(db, ...TRIP_BOOKINGS_PATH, spotId), payload, { merge: true }).catch(() => setSync("offline"));
+  };
+
+  const offlineLabel = !online ? "Offline mode, changes saved on this phone" : offlineReady ? "Offline ready" : null;
+
   // Live sync: couple mini-quests.
   useEffect(() => {
     const unsub = onSnapshot(
@@ -1192,7 +1280,10 @@ export default function App() {
             className={"sync-dot sync-" + sync}
             data-sync={sync}
             role="status"
-            title={sync === "live" ? "Live sync on" : sync === "offline" ? "Offline, saved on this phone" : "Connecting live sync"}
+            title={
+              (sync === "live" ? "Live sync on" : sync === "offline" ? "Offline, saved on this phone" : "Connecting live sync") +
+              (offlineReady ? " · Offline ready" : "")
+            }
             aria-label={sync === "live" ? "Live sync on" : sync === "offline" ? "Offline, saved on this phone" : "Connecting live sync"}
           />
         </div>
@@ -1437,33 +1528,30 @@ export default function App() {
             <div className="drawer-grip" aria-hidden="true" />
             <div className="drawer-head">
               <div className="tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={drawer === "directory"}
-                  className={"tab" + (drawer === "directory" ? " is-active" : "")}
-                  onClick={() => setDrawer("directory")}
-                >
-                  Directory
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={drawer === "journal"}
-                  className={"tab" + (drawer === "journal" ? " is-active" : "")}
-                  onClick={() => setDrawer("journal")}
-                >
-                  Journal
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={drawer === "days"}
-                  className={"tab" + (drawer === "days" ? " is-active" : "")}
-                  onClick={() => setDrawer("days")}
-                >
-                  Opening days
-                </button>
+                {(
+                  [
+                    ["directory", "Spots"],
+                    ["journal", "Journal"],
+                    ["bookings", "Bookings"],
+                    ["days", "Hours"],
+                  ] as [DrawerTab, string][]
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={drawer === id}
+                    className={"tab" + (drawer === id ? " is-active" : "")}
+                    onClick={() => setDrawer(id)}
+                  >
+                    {label}
+                    {id === "bookings" && (
+                      <span className="tab-count" aria-label={bookedCount(bookings) + " of 6 booked"}>
+                        {bookedCount(bookings)}/6
+                      </span>
+                    )}
+                  </button>
+                ))}
               </div>
               <button type="button" className="card-close in-flow" aria-label="Close directory" onClick={() => setDrawer(null)}>
                 <X size={17} strokeWidth={2} />
@@ -1532,6 +1620,14 @@ export default function App() {
                   {dirSpots.length === 0 && <li className="empty">Nothing here yet.</li>}
                 </ul>
               </>
+            ) : drawer === "bookings" ? (
+              <BookingsTab
+                bookings={bookings}
+                onToggle={(id, booked) => saveBooking(id, { booked })}
+                onSaveRef={(id, ref, note) => saveBooking(id, { ref, note })}
+                onShowOnMap={openFromList}
+                offlineLabel={offlineLabel}
+              />
             ) : drawer === "journal" ? (
               <JournalTab
                 player={player}

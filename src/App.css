@@ -3458,3 +3458,299 @@ button {
     transition: none;
   }
 }
+
+/* Pass 5A: bookings and ticket tracker */
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.tab-count {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 999px;
+  color: var(--copper-deep);
+  background: rgba(199, 110, 59, 0.13);
+  font-variant-numeric: tabular-nums;
+}
+
+.tab.is-active .tab-count {
+  background: rgba(199, 110, 59, 0.18);
+}
+
+.bookings {
+  overflow-y: auto;
+  padding: 12px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.bookings-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bookings-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.bookings-intro {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.bookings-progress {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--copper-deep);
+  background: rgba(251, 247, 240, 0.9);
+  border: 1px solid rgba(199, 110, 59, 0.38);
+  font-variant-numeric: tabular-nums;
+}
+
+.bookings-progress.is-complete {
+  color: var(--teal-deep);
+  border-color: rgba(47, 109, 114, 0.45);
+  background: rgba(47, 109, 114, 0.1);
+}
+
+.bookings-bar {
+  margin: 0;
+}
+
+.booking-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.booking-card {
+  background: rgba(251, 247, 240, 0.78);
+  border: 1px solid rgba(158, 119, 79, 0.26);
+  border-radius: 12px;
+  padding: 10px 11px 9px;
+  box-shadow: inset 0 1px 0 rgba(255, 253, 248, 0.7);
+  transition:
+    border-color 220ms var(--ease-silk, ease),
+    background-color 220ms var(--ease-silk, ease);
+}
+
+.booking-card.is-booked {
+  border-color: rgba(47, 109, 114, 0.38);
+  background: linear-gradient(180deg, rgba(240, 246, 243, 0.85), rgba(251, 247, 240, 0.8));
+}
+
+.booking-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.booking-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.booking-name {
+  font-family: var(--serif);
+  font-size: 18.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.booking-title:hover .booking-name {
+  color: var(--copper-deep);
+}
+
+.booking-detail {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.booking-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 119, 79, 0.42);
+  background: rgba(246, 240, 228, 0.9);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 180ms var(--ease-silk, ease),
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.booking-toggle.is-booked {
+  background: var(--teal);
+  border-color: var(--teal-deep);
+  color: #fbf7f0;
+}
+
+.booking-toggle:active {
+  transform: scale(0.96);
+}
+
+.booking-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.booking-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.booking-field span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(92, 67, 50, 0.78);
+}
+
+.booking-field input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(158, 119, 79, 0.3);
+  background: rgba(255, 252, 246, 0.92);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.booking-field input::placeholder {
+  color: rgba(92, 67, 50, 0.45);
+}
+
+.booking-field input:focus {
+  border-color: rgba(199, 110, 59, 0.6);
+  box-shadow: 0 0 0 3px rgba(199, 110, 59, 0.14);
+}
+
+.booking-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.booking-area {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+
+.booking-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--copper-deep);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.booking-map:hover {
+  background: rgba(199, 110, 59, 0.1);
+}
+
+.drawer-offline {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: rgba(92, 67, 50, 0.62);
+}
+
+@media (max-width: 759px) {
+  .drawer .tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .drawer .tab {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 6px 6px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+
+  .booking-toggle,
+  .booking-map {
+    min-height: 40px;
+  }
+
+  .booking-field input {
+    height: 40px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .drawer .tab-count {
+    display: none;
+  }
+}
