@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Volume2, X } from "lucide-react";
 
 const MENU: { term: string; text: string }[] = [
   { term: "Genovese", text: "Slow-cooked onion sauce, usually with beef, served on pasta like ziti. Sweet, rich and deeply Neapolitan, with no pesto in sight." },
@@ -12,38 +12,149 @@ const MENU: { term: string; text: string }[] = [
   { term: "Frittatina", text: "A small fried pasta cake, usually bucatini bound with béchamel, peas and meat, crumbed and deep-fried. Naples street food at its best." },
 ];
 
-const PHRASES: { it: string; en: string }[] = [
-  { it: "Un caffè, grazie", en: "An espresso, please" },
-  { it: "Zuccherato / amaro", en: "Sweetened / without sugar" },
-  { it: "Una margherita con bufala", en: "A Margherita with buffalo mozzarella" },
-  { it: "Il conto, per favore", en: "The bill, please" },
-  { it: "Con mollica o senza?", en: "With the soft inside of the bread, or without?" },
+type OrderingPhrase = {
+  it: string;
+  en: string;
+  phonetic: string;
+};
+
+type OrderingSection = {
+  id: string;
+  title: string;
+  tip?: string;
+  phrases: OrderingPhrase[];
+};
+
+const ORDERING_SECTIONS: OrderingSection[] = [
+  {
+    id: "espresso",
+    title: "1. Standing Espresso Bar",
+    tip: "Pay at the cassa (till) first, take your scontrino (receipt), then hand it to the barista at the counter. Expect a glass of water first.",
+    phrases: [
+      { it: "Un caffè, per favore", en: "One espresso, please", phonetic: "oon kaf-FEH, pehr fah-VOH-reh" },
+      { it: "Senza zucchero / amaro", en: "Without sugar / unsweetened", phonetic: "SEHN-tsah TSOOK-keh-roh / ah-MAH-roh" },
+      { it: "Un caffè macchiato", en: "An espresso stained with milk", phonetic: "oon kaf-FEH mahk-KYAH-toh" },
+      { it: "Lo scontrino, grazie", en: "The receipt, thank you", phonetic: "loh skohn-TREE-noh, GRAH-tsee-eh" },
+    ],
+  },
+  {
+    id: "pizzeria",
+    title: "2. Pizzeria & Queue",
+    phrases: [
+      { it: "Siamo in due", en: "Table for two", phonetic: "SYAH-moh een DOO-eh" },
+      { it: "Quanto tempo di attesa?", en: "How long is the wait?", phonetic: "KWAHN-toh TEHM-poh dee aht-TEH-zah?" },
+      { it: "Una Margherita con bufala e una Marinara", en: "One Margherita with buffalo mozzarella and one Marinara", phonetic: "OO-nah mahr-geh-REE-tah kohn BOO-fah-lah eh OO-nah mah-ree-NAH-rah" },
+      { it: "Da dividere", en: "To share", phonetic: "dah dee-VEE-deh-reh" },
+      { it: "Senza olio piccante", en: "Without chilli oil", phonetic: "SEHN-tsah OH-lyoh peek-KAHN-teh" },
+    ],
+  },
+  {
+    id: "pastry",
+    title: "3. Pastry Counter",
+    phrases: [
+      { it: "Una riccia e una frolla, calde se possibile", en: "One flaky and one shortcrust sfogliatella, warm if possible", phonetic: "OO-nah REET-chah eh OO-nah FROHL-lah, KAHL-deh seh pohs-SEE-bee-leh" },
+      { it: "Due fiocchi di neve", en: "Two fiocchi di neve", phonetic: "DOO-eh FYOHK-kee dee NEH-veh" },
+      { it: "Da portare via", en: "To take away", phonetic: "dah pohr-TAH-reh VEE-ah" },
+    ],
+  },
+  {
+    id: "trattoria",
+    title: "4. Trattoria & Wine Bar",
+    phrases: [
+      { it: "Qual è il piatto del giorno?", en: "What is the dish of the day?", phonetic: "kwahl eh eel PYAHT-toh dehl JOHR-noh?" },
+      { it: "Due calici di Falanghina / Aglianico", en: "Two glasses of Falanghina (white) / Aglianico (red)", phonetic: "DOO-eh KAH-lee-chee dee fah-lahn-GEE-nah / ah-LYAH-nee-koh" },
+      { it: "Acqua naturale / frizzante", en: "Still / sparkling water", phonetic: "AHK-kwah nah-too-RAH-leh / free-TSAHN-teh" },
+    ],
+  },
+  {
+    id: "polite",
+    title: "5. Polite Essentials & Paying",
+    phrases: [
+      { it: "Buongiorno / Buonasera", en: "Good morning / Good evening", phonetic: "bwohn-JOHR-noh / bwoh-nah-SEH-rah" },
+      { it: "Mi scusi", en: "Excuse me", phonetic: "mee SKOO-zee" },
+      { it: "Posso pagare con carta?", en: "Can I pay by card?", phonetic: "POHS-soh pah-GAH-reh kohn KAHR-tah?" },
+      { it: "Il conto, per favore", en: "The bill, please", phonetic: "eel KOHN-toh, pehr fah-VOH-reh" },
+      { it: "Era tutto buonissimo!", en: "Everything was delicious!", phonetic: "EH-rah TOOT-toh bwoh-NEES-see-moh!" },
+    ],
+  },
 ];
 
 export default function CheatSheet({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<"menu" | "counter">("menu");
+  const [tab, setTab] = useState<"ordering" | "menu">("ordering");
+  const [speaking, setSpeaking] = useState<string | null>(null);
+  const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
+
+  useEffect(() => {
+    return () => {
+      if (canSpeak) window.speechSynthesis.cancel();
+    };
+  }, [canSpeak]);
+
+  const speakItalian = (phrase: string) => {
+    if (!canSpeak) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(phrase);
+    u.lang = "it-IT";
+    u.rate = 0.92;
+    u.onstart = () => setSpeaking(phrase);
+    u.onend = () => setSpeaking((cur) => (cur === phrase ? null : cur));
+    u.onerror = () => setSpeaking((cur) => (cur === phrase ? null : cur));
+    window.speechSynthesis.speak(u);
+  };
+
   return (
     <div className="modal-scrim" onClick={onClose}>
-      <section className="sheet-modal cheat-sheet" role="dialog" aria-modal="true" aria-label="Pocket Neapolitan cheat sheet" data-cheatsheet onClick={(e) => e.stopPropagation()}>
+      <section className="sheet-modal cheat-sheet" role="dialog" aria-modal="true" aria-label="Italian ordering guide and menu decoder" data-cheatsheet onClick={(e) => e.stopPropagation()}>
         <div className="sheet-modal-head">
           <div>
-            <h2>Pocket Neapolitan Cheat Sheet</h2>
-            <p>Menu words and counter etiquette for David &amp; Ale</p>
+            <h2>Italian Ordering Guide</h2>
+            <p>Situational phrases with offline audio plus Neapolitan menu decoder</p>
           </div>
           <button type="button" className="card-close in-flow" aria-label="Close cheat sheet" onClick={onClose}>
             <X size={17} strokeWidth={2} />
           </button>
         </div>
         <div className="tabs cheat-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "ordering"} className={"tab" + (tab === "ordering" ? " is-active" : "")} data-cheat-tab="ordering" onClick={() => setTab("ordering")}>
+            Ordering Guide
+          </button>
           <button type="button" role="tab" aria-selected={tab === "menu"} className={"tab" + (tab === "menu" ? " is-active" : "")} data-cheat-tab="menu" onClick={() => setTab("menu")}>
             Menu Decoder
           </button>
-          <button type="button" role="tab" aria-selected={tab === "counter"} className={"tab" + (tab === "counter" ? " is-active" : "")} data-cheat-tab="counter" onClick={() => setTab("counter")}>
-            Counter &amp; Phrases
-          </button>
         </div>
         <div className="cheat-body">
-          {tab === "menu" ? (
+          {tab === "ordering" ? (
+            <div className="ordering-sections">
+              {ORDERING_SECTIONS.map((sec) => (
+                <section key={sec.id} className="counter-card">
+                  <h3>{sec.title}</h3>
+                  {sec.tip && <p className="ordering-tip">{sec.tip}</p>}
+                  <ul className="phrase-list ordering-list">
+                    {sec.phrases.map((p) => (
+                      <li key={p.it} className="ordering-row">
+                        <div className="ordering-copy">
+                          <span className="phrase-it">{p.it}</span>
+                          <span className="phrase-en">{p.en}</span>
+                          <span className="phrase-phonetic">{p.phonetic}</span>
+                        </div>
+                        {canSpeak && (
+                          <button
+                            type="button"
+                            className={"speak-btn" + (speaking === p.it ? " is-speaking" : "")}
+                            aria-label={"Listen to " + p.it}
+                            title="Play Italian pronunciation"
+                            onClick={() => speakItalian(p.it)}
+                          >
+                            <Volume2 size={16} strokeWidth={2} />
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ) : (
             <dl className="menu-list">
               {MENU.map((m) => (
                 <div key={m.term} className="menu-item">
@@ -52,29 +163,6 @@ export default function CheatSheet({ onClose }: { onClose: () => void }) {
                 </div>
               ))}
             </dl>
-          ) : (
-            <>
-              <section className="counter-card">
-                <h3>At the espresso bar</h3>
-                <ol className="counter-steps">
-                  <li>Pay at the <em>cassa</em> (till) first and take the receipt (scontrino).</li>
-                  <li>Hand the receipt to the barista at the <em>bancone</em> (counter) and order.</li>
-                  <li>Drink standing at the counter: an espresso is usually €1 to €1.20.</li>
-                  <li>Expect a hot cup and a small glass of water first, to cleanse the palate.</li>
-                </ol>
-              </section>
-              <section className="counter-card">
-                <h3>Quick phrases</h3>
-                <ul className="phrase-list">
-                  {PHRASES.map((p) => (
-                    <li key={p.it}>
-                      <span className="phrase-it">{p.it}</span>
-                      <span className="phrase-en">{p.en}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </>
           )}
         </div>
       </section>

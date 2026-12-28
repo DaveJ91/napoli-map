@@ -1,0 +1,86 @@
+[
+  {
+    "id": "story_virgil_egg",
+    "title": "Virgil's Magic Egg",
+    "neighborhood": "Borgo Marinari, waterfront",
+    "lat": 40.8277417,
+    "lng": 14.2480285,
+    "era": "Medieval legend, tied to the poet Virgil",
+    "hook": "Hidden under this castle is an egg that supposedly holds up all of Naples.",
+    "story": "Stand at the foot of Castel dell'Ovo, on the little tuff island of Megaride where Naples itself began. Legend says the siren Parthenope washed up here and left behind an egg, and that Virgil, remembered in Naples as a poet and a wizard, hid it in the castle vaults inside a glass carafe of water, locked in an iron cage hung from an oak beam. If that egg were ever found or broken, the story goes, the castle would sink into the sea and disaster would fall on the city. After the earthquake of 1370, Queen Joanna is said to have calmed frightened Neapolitans by announcing that she had quickly replaced the egg, and the castle is still standing.",
+    "tryIt": "Look down at the rocks and water under the walls and decide together where you would hide a magic egg.",
+    "coordSource": "OpenStreetMap way 338168783, building 'Castel dell'Ovo' (centroid)."
+  },
+  {
+    "id": "story_plebiscito_blindfold",
+    "title": "The Plebiscito Blindfold Challenge",
+    "neighborhood": "Piazza del Plebiscito",
+    "lat": 40.8355708,
+    "lng": 14.248084,
+    "era": "Popular legend, told for decades",
+    "hook": "Walk blindfolded from the Royal Palace to the two bronze horses. Almost nobody makes it straight.",
+    "story": "In the middle of this huge square stand two bronze equestrian statues, Carlo di Borbone by Antonio Canova and his son Ferdinando I. The local challenge is to start at the Royal Palace, close your eyes, and walk in a straight line to finish right between the two horses. It sounds easy, yet people drift left or right without noticing, helped along by the sheer size of the square and a gentle slope you never feel with your eyes open. One legend says Queen Margherita promised freedom to any prisoner who could cross blindfolded, and that none ever did. Another version says a jealous King Umberto I set the test for her.",
+    "tryIt": "One of you guides, the other walks blindfolded from the palace side toward the statues. Swap and see who lands closer to the middle.",
+    "coordSource": "Midpoint between OpenStreetMap node 3636006370 'Statua equestre di Carlo di Borbone' (40.835727, 14.2479613) and node 3636006378 'Ferdinando I' (40.8354145, 14.2482067)."
+  },
+  {
+    "id": "story_doll_hospital",
+    "title": "Ospedale delle Bambole, the Doll Hospital",
+    "neighborhood": "Spaccanapoli, Via San Biagio dei Librai 39",
+    "lat": 40.8497403,
+    "lng": 14.2586845,
+    "era": "Since 1895",
+    "hook": "A real repair clinic for dolls, teddy bears and nativity figures, run by the same family since 1895.",
+    "story": "Follow the red cross and rocking horse sign into the courtyard of Palazzo Marigliano and you step into a hospital where the patients are dolls. The Grassi family has been mending dolls, teddy bears, sacred figures and nativity shepherds by hand since 1895, and today Tiziana Grassi is the 'head doctor'. The museum, opened to the public in the courtyard, is laid out like a real hospital, from reception and emergency room to a veterinary ward for soft toys and the restoration workshop, surrounded by thousands of dolls and glass eyes. Look through the window and you may see the restorers working on a doll someone has brought in to be made well again.",
+    "tryIt": "Spot the red cross sign, then see who can find the oldest doll in the wards. Museum hours are 10:30 to 13:30 and 14:30 to 17:30, closed Wednesdays.",
+    "coordSource": "OpenStreetMap node 4394926693, tourism=museum 'Ospedale delle Bambole', Via San Biagio dei Librai. Address confirmed on ospedaledellebambole.com: Via San Biagio dei Librai 39, courtyard of Palazzo Marigliano."
+  },
+  {
+    "id": "story_pulcinella_nose",
+    "title": "Pulcinella's Lucky Bronze Nose",
+    "neighborhood": "Centro Storico, Vico del Fico al Purgatorio off Via dei Tribunali",
+    "lat": 40.8503732,
+    "lng": 14.255654,
+    "era": "2012",
+    "hook": "Rub Pulcinella's hooked bronze nose for a little good luck, like half of Naples already has.",
+    "story": "On this corner just off Via dei Tribunali sits a bronze bust of Pulcinella, the masked trickster of Neapolitan comedy, about 1.2 metres tall on a stone base. The sculptor Lello Esposito gave it to the city in 2012, and it quickly became one of the most photographed figures in the old town. Neapolitans and visitors alike give it a quick, sneaky stroke for luck, and the hooked nose shines brightest because it is the spot everyone rubs. It stands close to the church of Purgatorio ad Arco, at the crossroads of the old decumani.",
+    "tryIt": "Each of you rubs the nose and makes a wish for the rest of the trip, then take a photo together with Pulcinella.",
+    "coordSource": "OpenStreetMap node 9691905668, tourism=artwork, artwork_type=bust, name 'Pulcinella', artist_name 'Lello Esposito'."
+  },
+  {
+    "id": "story_sansevero_alchemy",
+    "title": "Prince Raimondo's Alchemical Lab",
+    "neighborhood": "Centro Storico, Via Francesco de Sanctis 19",
+    "lat": 40.8492993,
+    "lng": 14.2549332,
+    "era": "18th century",
+    "hook": "A prince, a chapel full of marble veils, and rumours of alchemy and strange experiments below.",
+    "story": "Cappella Sansevero was the family chapel of the di Sangro princes, and its most famous patron was Raimondo di Sangro, seventh Prince of Sansevero, an 18th-century nobleman obsessed with science, invention and alchemy. Above ground he filled the chapel with astonishing marble, including the Veiled Christ, whose transparent veil seems to cling to the body beneath. Below, in the crypt, stand the mysterious Anatomical Machines, two skeletons wrapped in a web of what looks like blood vessels. Gossip in Naples turned the prince into a dark alchemist, and the legends still cling to the chapel as tightly as that marble veil.",
+    "tryIt": "Stand in front of the Veiled Christ and look closely at the veil. Can you tell it is carved from the same block of marble? Booking is required.",
+    "coordSource": "OpenStreetMap way 123977918, tourism=museum 'Cappella Sansevero', Via Francesco de Sanctis 19;21 (centroid)."
+  },
+  {
+    "id": "story_gesualdo_ghost",
+    "title": "The 1590 Scandal of Palazzo Sansevero",
+    "neighborhood": "Piazza San Domenico Maggiore",
+    "lat": 40.8489858,
+    "lng": 14.2549094,
+    "era": "18 October 1590",
+    "hook": "A composer prince, a secret love, and a ghost said to wander by the obelisk on moonlit nights.",
+    "story": "The palace facing San Domenico Maggiore, Palazzo di Sangro or Palazzo Sansevero, was once home to Carlo Gesualdo, prince and composer, famous today for haunting, startling music. On 18 October 1590 Gesualdo came back without warning and found his wife Maria d'Avalos with her lover, Fabrizio Carafa, Duke of Andria, and killed them both. The scandal echoed across Italy, and for centuries people living nearby claimed they could still hear the woman's cries. Legend now says her ghost wanders between the obelisk and the palace doorway on full moon nights, searching for her lost love.",
+    "tryIt": "Find the palace doorway facing the square and the obelisk, and imagine the square on a moonlit night. If you like Gesualdo's music, play one of his madrigals while you stand there.",
+    "coordSource": "OpenStreetMap way 261257118, 'Palazzo di Sangro' (centroid), facing Piazza San Domenico Maggiore (relation 3507438, 40.8484967, 14.2549043)."
+  },
+  {
+    "id": "story_gregorio_armeno",
+    "title": "Nativity Alley and the Maradona Figurines",
+    "neighborhood": "Centro Storico, Via San Gregorio Armeno",
+    "lat": 40.8497774,
+    "lng": 14.2579807,
+    "era": "18th-century tradition, still alive today",
+    "hook": "The street of the nativity scene, where shepherds in 18th-century dress share shelves with Maradona.",
+    "story": "Via San Gregorio Armeno is Naples' famous crib street, lined with workshops and stalls selling terracotta figures for the presepe, the Neapolitan nativity scene. Alongside the Holy Family, shepherds, bakers and market sellers in 18th-century costume, the artisans keep adding the faces of the moment, and Diego Maradona is one of the best loved. You will spot him in the blue Napoli shirt among pop stars, politicians and film characters, because in Naples the presepe has always been a portrait of the city itself. Watch the workshops if you can, where figures are still modelled, painted and dressed by hand.",
+    "tryIt": "Play spot the Maradona: see who finds the most Diego figurines before the end of the street, then pick one small keepsake for home.",
+    "coordSource": "OpenStreetMap way 270656262, highway=pedestrian 'Via San Gregorio Armeno' (centroid of the main stretch)."
+  }
+]

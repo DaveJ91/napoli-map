@@ -267,6 +267,173 @@ function steam(count: number, x: number, y: number, z: number) {
   return { pts, update };
 }
 
+
+// ---------------------------------------------------------------- Architectural Miniature Helpers
+
+function hashSeed(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+/** Stepped cornice & pitched terracotta tile trim along top of cutaway walls. */
+function steppedCornice(g: THREE.Group, xLeft: number, zBack: number, w: number, d: number, topY: number) {
+  // Back wall stepped cornice
+  g.add(box(w + 0.14, 0.06, 0.2, PAL.stone, 0, topY + 0.03, zBack));
+  g.add(box(w + 0.22, 0.05, 0.26, PAL.driftwood, 0, topY + 0.085, zBack + 0.02));
+  // Terracotta ridge tiles along top of back wall
+  for (let i = 0; i < 12; i++) {
+    const tx = -w / 2 + 0.18 + i * ((w - 0.36) / 11);
+    const tile = cyl(0.055, 0.065, 0.24, i % 2 ? PAL.terracotta : 0xb85835, tx, topY + 0.135, zBack + 0.02, 8);
+    tile.rotation.x = Math.PI / 2;
+    g.add(tile);
+  }
+  // Left facade cornice
+  g.add(box(0.22, 0.06, d + 0.14, PAL.stone, xLeft, topY - 0.12, 0));
+  g.add(box(0.28, 0.05, d + 0.22, PAL.driftwood, xLeft - 0.02, topY - 0.065, 0));
+}
+
+/** Recessed window with glass, wooden mullions, stone sill, and louvered shutters. */
+function shutteredWindow(shutterColor = PAL.teal) {
+  const g = new THREE.Group();
+  // Frame & recessed glass
+  g.add(box(0.46, 0.58, 0.06, PAL.walnut, 0, 0, 0));
+  g.add(box(0.38, 0.5, 0.04, 0x3b4d54, 0, 0, 0.02, { rough: 0.18, metal: 0.25 }));
+  // Mullion cross
+  g.add(box(0.38, 0.025, 0.05, PAL.parchment, 0, 0.04, 0.035));
+  g.add(box(0.025, 0.5, 0.05, PAL.parchment, 0, 0, 0.035));
+  // Stone sill
+  g.add(box(0.54, 0.05, 0.12, PAL.stone, 0, -0.31, 0.04));
+  // Louvered shutters left & right
+  for (const side of [-1, 1]) {
+    const sh = new THREE.Group();
+    sh.add(box(0.18, 0.54, 0.028, shutterColor, 0, 0, 0));
+    for (let k = -2; k <= 2; k++) {
+      sh.add(box(0.14, 0.02, 0.034, PAL.dark, 0, k * 0.09, 0.005));
+    }
+    sh.position.set(side * 0.31, 0, 0.04);
+    sh.rotation.y = -side * 0.22;
+    g.add(sh);
+  }
+  return g;
+}
+
+/** Wrought-iron Juliet balcony with thin vertical balusters. */
+function julietBalcony(w = 0.62) {
+  const g = new THREE.Group();
+  g.add(box(w + 0.08, 0.05, 0.22, PAL.stone, 0, 0, 0.08));
+  g.add(box(w, 0.025, 0.025, PAL.dark, 0, 0.28, 0.17, { metal: 0.7, rough: 0.35 }));
+  for (let i = 0; i <= 6; i++) {
+    const bx = -w / 2 + i * (w / 6);
+    g.add(box(0.016, 0.26, 0.016, PAL.dark, bx, 0.14, 0.17, { metal: 0.7, rough: 0.35 }));
+  }
+  for (const side of [-1, 1]) {
+    g.add(box(0.018, 0.025, 0.17, PAL.dark, side * (w / 2), 0.28, 0.085, { metal: 0.7, rough: 0.35 }));
+  }
+  return g;
+}
+
+/** Hanging copper pendant lamp with warm glowing bulb. */
+function pendantLamp(drop = 0.34) {
+  const g = new THREE.Group();
+  g.add(cyl(0.008, 0.008, drop, PAL.dark, 0, -drop / 2, 0, 6));
+  g.add(cyl(0.04, 0.12, 0.08, PAL.copper, 0, -drop, 0, 14, { metal: 0.65, rough: 0.32 }));
+  g.add(sphere(0.036, 0xffe09e, 0, -drop - 0.04, 0, { emissive: 0xffb347, ei: 1.8, rough: 0.2 }));
+  return g;
+}
+
+/** Pavement A-frame wooden menu easel. */
+function pavementEasel() {
+  const g = new THREE.Group();
+  const front = box(0.22, 0.34, 0.025, PAL.walnut, 0, 0.17, 0.05);
+  front.rotation.x = -0.22;
+  g.add(front);
+  const chalk = box(0.17, 0.24, 0.028, 0x2f2a26, 0, 0.18, 0.056);
+  chalk.rotation.x = -0.22;
+  g.add(chalk);
+  const back = box(0.22, 0.34, 0.025, PAL.walnut, 0, 0.17, -0.05);
+  back.rotation.x = 0.22;
+  g.add(back);
+  return g;
+}
+
+/** Miniature parked Italian Vespa scooter. */
+function miniVespa(bodyColor = 0xc84b31) {
+  const g = new THREE.Group();
+  // Two wheels
+  for (const x of [-0.18, 0.18]) {
+    const wheel = cyl(0.09, 0.09, 0.05, PAL.dark, x, 0.09, 0, 12);
+    wheel.rotation.x = Math.PI / 2;
+    g.add(wheel);
+    const hub = cyl(0.045, 0.045, 0.056, PAL.cream, x, 0.09, 0, 10);
+    hub.rotation.x = Math.PI / 2;
+    g.add(hub);
+  }
+  // Curved rear body & floorboard
+  g.add(box(0.28, 0.15, 0.16, bodyColor, -0.1, 0.19, 0, { rough: 0.3, metal: 0.25 }));
+  g.add(box(0.24, 0.04, 0.14, PAL.dark, 0.04, 0.11, 0));
+  // Front legshield & handlebars
+  const shield = box(0.05, 0.26, 0.17, bodyColor, 0.16, 0.25, 0, { rough: 0.3, metal: 0.25 });
+  shield.rotation.z = 0.18;
+  g.add(shield);
+  g.add(box(0.05, 0.04, 0.24, PAL.stone, 0.15, 0.39, 0, { metal: 0.5, rough: 0.3 }));
+  g.add(sphere(0.036, 0xfff0c2, 0.19, 0.39, 0, { emissive: 0xffd27d, ei: 1.1, rough: 0.2 }));
+  // Leather saddle
+  g.add(box(0.22, 0.05, 0.13, PAL.walnut, -0.08, 0.29, 0));
+  return g;
+}
+
+/** Add rich museum-grade architectural details to any cutaway facade (cornice, shuttered window, Juliet balcony, pendant lamps, easel, potted citrus, optional Vespa). */
+function addArchitecturalPolish(
+  g: THREE.Group,
+  opts: { shutterColor?: number; includeVespa?: boolean; vespaColor?: number; topY?: number } = {},
+) {
+  const topY = opts.topY ?? FLOOR + 1.7;
+  steppedCornice(g, -1.85, -1.4, 3.8, 2.8, topY);
+
+  // Shuttered window & Juliet balcony on the back wall
+  const win = shutteredWindow(opts.shutterColor ?? PAL.teal);
+  win.position.set(1.15, FLOOR + 1.08, -1.32);
+  g.add(win);
+  const bal = julietBalcony(0.6);
+  bal.position.set(1.15, FLOOR + 0.72, -1.31);
+  g.add(bal);
+
+  // Hanging wrought-iron street lantern on exterior facade
+  const wallBracket = box(0.22, 0.024, 0.024, PAL.dark, -2.0, FLOOR + 1.25, 0.58, { metal: 0.7 });
+  g.add(wallBracket);
+  const streetLamp = lantern(0.95);
+  streetLamp.position.set(-2.08, FLOOR + 1.16, 0.58);
+  g.add(streetLamp);
+
+  // Two warm brass pendant lamps inside the cutaway ceiling
+  for (const px of [-0.55, 0.65]) {
+    const p = pendantLamp(0.3);
+    p.position.set(px, topY - 0.04, -0.15);
+    g.add(p);
+  }
+
+  // Pavement A-frame menu easel + potted citrus tree outside front corner
+  const easel = pavementEasel();
+  easel.position.set(-1.58, FLOOR, 1.16);
+  easel.rotation.y = 0.45;
+  g.add(easel);
+
+  const tree = lemonTree();
+  tree.position.set(1.62, FLOOR, 1.05);
+  g.add(tree);
+
+  if (opts.includeVespa) {
+    const v = miniVespa(opts.vespaColor ?? 0xc84b31);
+    v.position.set(1.38, FLOOR, 1.18);
+    v.rotation.y = -0.35;
+    g.add(v);
+  }
+}
+
 // ---------------------------------------------------------------- Pizzerias
 
 function pizzeria(id: string): Diorama {
@@ -718,3 +885,236 @@ function legoStore(): Diorama {
 export { mat, mesh, box, cyl, sphere, archRing, archSlab, archWall, plinth, lantern, checkerFloor, ownMaterials, FLOOR, lemonTree, bottle, table, chair };
 export { pizzeria, cafe, trattoria, legoStore };
 export type { Cat };
+
+
+// ---------------------------------------------------------------- Gelaterias
+export function gelateria(seed: string): Diorama {
+  const g = new THREE.Group();
+  const h = hashSeed(seed);
+  g.add(plinth(4.2, 3.3));
+  const wallColor = h % 2 === 0 ? 0xe4ebe1 : 0xf4e7d4;
+
+  // Checkered pastel terrazzo floor
+  const chk = checkerFloor(3.6, 2.7, 0xf7efe0, 0xd8c8b0, 8);
+  chk.position.y = FLOOR + 0.015;
+  g.add(chk);
+
+  // Cutaway facade & back wall
+  const facade = archWall(2.8, 1.55, 0.12, 0.68, 0.84, wallColor);
+  facade.rotation.y = Math.PI / 2;
+  facade.position.set(-1.85, FLOOR, 0);
+  g.add(facade);
+  g.add(box(3.8, 1.7, 0.12, wallColor, 0, FLOOR + 0.85, -1.4));
+
+  // Scalloped pastel striped awning
+  const aw = awning(2.3, 0.62, 0xe89a8c, PAL.parchment, 8);
+  aw.rotation.y = -Math.PI / 2;
+  aw.position.set(-2.14, FLOOR + 1.32, 0);
+  g.add(aw);
+
+  // Marble gelato counter with curved glass vitrine, stainless pozzetti lids & colourful gelato tubs
+  g.add(box(2.35, 0.72, 0.72, PAL.parchment, -0.25, FLOOR + 0.36, 0.18));
+  g.add(box(2.42, 0.07, 0.78, 0xeae2d3, -0.25, FLOOR + 0.74, 0.18, { rough: 0.28 }));
+  g.add(box(1.75, 0.34, 0.56, 0xdff2f0, -0.45, FLOOR + 0.94, 0.18, { rough: 0.1, metal: 0.15, opacity: 0.38 }));
+
+  const flavors = [0x4a291c, 0x9dc183, 0xf7df72, 0xd96b78, 0xfbf5e6, 0xb88355];
+  for (let i = 0; i < flavors.length; i++) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    g.add(box(0.42, 0.14, 0.2, flavors[i], -0.92 + col * 0.48, FLOOR + 0.84, 0.07 + row * 0.23, { rough: 0.45 }));
+  }
+  // Brushed steel pozzetti lids on right side of counter
+  for (const lz of [0.05, 0.3]) {
+    g.add(cyl(0.11, 0.11, 0.04, 0xcfd6d8, 0.62, FLOOR + 0.79, lz, 14, { metal: 0.75, rough: 0.22 }));
+    g.add(sphere(0.025, PAL.dark, 0.62, FLOOR + 0.83, lz));
+  }
+  // Waffle cone rack
+  for (let i = 0; i < 4; i++) {
+    g.add(cyl(0.06, 0.015, 0.22, 0xd59a5a, 0.82, FLOOR + 0.88 + i * 0.05, 0.24, 10));
+  }
+
+  // Back espresso bar & chalkboard flavour menu
+  g.add(box(2.5, 0.66, 0.44, PAL.oak, -0.15, FLOOR + 0.33, -1.06));
+  g.add(box(0.55, 0.34, 0.3, PAL.copper, 0.52, FLOOR + 0.83, -1.06, { metal: 0.65, rough: 0.28 }));
+  g.add(box(1.35, 0.56, 0.05, 0x332820, -0.42, FLOOR + 1.32, -1.31));
+
+  // Small bistro table & chairs
+  const t1 = table(0.24, 0.34);
+  t1.position.set(1.25, FLOOR, 0.35);
+  g.add(t1);
+  const c1 = chair(PAL.oak);
+  c1.position.set(1.25, FLOOR, 0.7);
+  c1.rotation.y = Math.PI;
+  g.add(c1);
+
+  addArchitecturalPolish(g, { shutterColor: 0x8db39a, includeVespa: false });
+  return { group: g, radius: 5.4, target: new THREE.Vector3(0, 0.88, 0) };
+}
+
+// ---------------------------------------------------------------- Fresh Fruit Markets
+export function marketStall(seed: string): Diorama {
+  const g = new THREE.Group();
+  const h = hashSeed(seed);
+  g.add(plinth(4.2, 3.3));
+
+  // Warm cobblestone market floor
+  const cobble = checkerFloor(3.6, 2.7, 0xcab99f, 0xbaa78b, 10);
+  cobble.position.y = FLOOR + 0.015;
+  g.add(cobble);
+
+  // Back alley wall with shuttered window
+  g.add(box(3.8, 1.7, 0.12, PAL.plaster, 0, FLOOR + 0.85, -1.4));
+  steppedCornice(g, -1.85, -1.4, 3.8, 2.8, FLOOR + 1.7);
+  const win = shutteredWindow(PAL.terracotta);
+  win.position.set(-0.95, FLOOR + 1.12, -1.32);
+  g.add(win);
+
+  // Slatted wooden market stall posts & angled striped awning
+  for (const x of [-1.35, 1.35]) {
+    g.add(box(0.11, 1.52, 0.11, PAL.walnut, x, FLOOR + 0.76, 0.86));
+    g.add(box(0.11, 1.68, 0.11, PAL.walnut, x, FLOOR + 0.84, -0.78));
+  }
+  const canopy = awning(3.0, 1.9, PAL.terracotta, PAL.parchment, 8);
+  canopy.position.set(0, FLOOR + 1.62, 0.04);
+  canopy.rotation.x = 0.16;
+  g.add(canopy);
+
+  // Overhead warm market string lights
+  for (let i = 0; i < 6; i++) {
+    const lx = -1.25 + i * 0.5;
+    g.add(sphere(0.038, 0xffe49e, lx, FLOOR + 1.36 - Math.sin((i / 5) * Math.PI) * 0.08, 0.86, { emissive: 0xffb347, ei: 1.7, rough: 0.2 }));
+  }
+
+  // Stacked slatted wooden crates overflowing with ripe mangoes, Amalfi lemons & San Marzano tomatoes
+  const crates = [
+    { x: -0.88, fruit: 0xf5a623, fruit2: 0xe67e22 }, // golden mangoes
+    { x: 0.0, fruit: PAL.lemon, fruit2: 0xffe156 },  // Amalfi lemons
+    { x: 0.88, fruit: h % 2 ? 0xd1492f : 0xe05a2b, fruit2: 0xb83820 }, // tomatoes / blood oranges
+  ];
+  for (const c of crates) {
+    g.add(box(0.76, 0.44, 0.92, PAL.oak, c.x, FLOOR + 0.22, 0.12));
+    // Crate slats
+    for (const sy of [0.1, 0.22, 0.34]) {
+      g.add(box(0.78, 0.04, 0.95, PAL.walnut, c.x, FLOOR + sy, 0.12));
+    }
+    for (let j = 0; j < 9; j++) {
+      const fx = c.x - 0.22 + (j % 3) * 0.22;
+      const fz = -0.14 + Math.floor(j / 3) * 0.26;
+      const s = sphere(0.095, j % 2 ? c.fruit : c.fruit2, fx, FLOOR + 0.5, fz, { rough: 0.5 });
+      s.scale.set(1.18, 0.88, 1);
+      g.add(s);
+    }
+  }
+  // Hanging brass produce scale
+  g.add(cyl(0.016, 0.016, 0.46, PAL.copper, 0.0, FLOOR + 1.24, 0.55, 8, { metal: 0.65 }));
+  g.add(cyl(0.18, 0.14, 0.045, PAL.copper, 0.0, FLOOR + 1.0, 0.55, 14, { metal: 0.65, rough: 0.3 }));
+
+  const easel = pavementEasel();
+  easel.position.set(-1.55, FLOOR, 1.08);
+  easel.rotation.y = 0.4;
+  g.add(easel);
+
+  return { group: g, radius: 5.4, target: new THREE.Vector3(0, 0.85, 0) };
+}
+
+// ---------------------------------------------------------------- Wine Bars & Salumerias
+export function enoteca(seed: string): Diorama {
+  const g = new THREE.Group();
+  const h = hashSeed(seed);
+  g.add(plinth(4.2, 3.3));
+  const wallColor = h % 2 === 0 ? 0xe4d2ba : 0xdbc5a8;
+
+  g.add(box(3.7, 0.03, 2.8, 0x8f6b4a, 0, FLOOR + 0.015, 0, { rough: 0.65 }));
+  const facade = archWall(2.8, 1.55, 0.12, 0.64, 0.8, wallColor);
+  facade.rotation.y = Math.PI / 2;
+  facade.position.set(-1.85, FLOOR, 0);
+  g.add(facade);
+  g.add(box(3.8, 1.7, 0.12, wallColor, 0, FLOOR + 0.85, -1.4));
+
+  // Floor-to-ceiling walnut wine racks with rows of miniature bottles
+  g.add(box(2.35, 1.48, 0.3, PAL.walnut, -0.45, FLOOR + 0.74, -1.16));
+  for (let row = 0; row < 3; row++) {
+    g.add(box(2.26, 0.035, 0.32, PAL.oak, -0.45, FLOOR + 0.28 + row * 0.44, -1.14));
+    for (let col = 0; col < 7; col++) {
+      const b = bottle((row + col) % 3 === 0 ? 0x2f5238 : PAL.wine);
+      b.position.set(-1.42 + col * 0.32, FLOOR + 0.3 + row * 0.44, -1.12);
+      g.add(b);
+    }
+  }
+
+  // Hanging cured prosciutto legs & aged cheese wheels along ceiling beam
+  g.add(box(2.4, 0.08, 0.08, PAL.walnut, -0.3, FLOOR + 1.52, -0.38));
+  for (const hx of [-1.05, -0.58, -0.1]) {
+    g.add(cyl(0.01, 0.01, 0.16, PAL.driftwood, hx, FLOOR + 1.42, -0.38, 6));
+    const leg = sphere(0.11, 0x9b4432, hx, FLOOR + 1.24, -0.38, { rough: 0.65 });
+    leg.scale.set(0.75, 1.35, 0.75);
+    g.add(leg);
+  }
+
+  // Marble tasting counter, charcuterie board, cheese wheel & two ruby wine glasses
+  g.add(box(2.15, 0.74, 0.62, PAL.oak, -0.25, FLOOR + 0.37, 0.22));
+  g.add(box(2.22, 0.07, 0.68, 0xf4eee2, -0.25, FLOOR + 0.76, 0.22, { rough: 0.26 }));
+  g.add(box(0.68, 0.04, 0.36, PAL.oak, -0.35, FLOOR + 0.82, 0.22));
+  g.add(cyl(0.13, 0.13, 0.09, 0xf3d485, -0.52, FLOOR + 0.88, 0.2, 12));
+  g.add(box(0.24, 0.04, 0.18, 0xc2564a, -0.16, FLOOR + 0.86, 0.24));
+  for (const gx of [0.28, 0.56]) {
+    g.add(cyl(0.055, 0.032, 0.13, PAL.wine, gx, FLOOR + 0.96, 0.22, 10, { rough: 0.2 }));
+    g.add(cyl(0.012, 0.012, 0.11, 0xeae4d8, gx, FLOOR + 0.85, 0.22, 8));
+  }
+
+  // Oak wine barrel with iron hoops on the right
+  g.add(cyl(0.28, 0.26, 0.68, PAL.walnut, 1.28, FLOOR + 0.34, 0.45, 16));
+  for (const hy of [0.16, 0.52]) {
+    g.add(cyl(0.29, 0.29, 0.035, PAL.dark, 1.28, FLOOR + hy, 0.45, 16, { metal: 0.7, rough: 0.35 }));
+  }
+
+  addArchitecturalPolish(g, { shutterColor: PAL.wine, includeVespa: false });
+  return { group: g, radius: 5.4, target: new THREE.Vector3(0, 0.88, 0) };
+}
+
+// ---------------------------------------------------------------- Thermal Spas & Saunas
+export function thermalSpa(seed: string): Diorama {
+  const g = new THREE.Group();
+  const h = hashSeed(seed);
+  g.add(plinth(4.2, 3.3));
+  const updates: ((t: number) => void)[] = [];
+
+  // Travertine stone floor & vaulted arched back wall
+  g.add(box(3.7, 0.04, 2.8, 0xd8cebc, 0, FLOOR + 0.02, 0, { rough: 0.75 }));
+  const backVault = archWall(3.8, 1.75, 0.16, 1.2, 0.95, h % 2 ? 0xe0d6c5 : 0xd6ccba);
+  backVault.position.set(0, FLOOR, -1.38);
+  g.add(backVault);
+  g.add(box(1.3, 1.2, 0.06, 0xc7bba6, 0, FLOOR + 0.6, -1.46));
+  steppedCornice(g, -1.85, -1.38, 3.8, 2.8, FLOOR + 1.75);
+
+  // Warm stone wall sconces
+  for (const sx of [-1.1, 1.1]) {
+    const sc = lantern(0.85);
+    sc.position.set(sx, FLOOR + 1.15, -1.24);
+    g.add(sc);
+  }
+
+  // Recessed travertine thermal pool with stone steps & shimmering turquoise mineral water
+  g.add(box(2.15, 0.34, 1.85, 0xcfc4b0, -0.58, FLOOR + 0.17, 0.12));
+  g.add(box(1.86, 0.3, 1.56, 0x45a3a5, -0.58, FLOOR + 0.22, 0.12, { rough: 0.16, metal: 0.15, emissive: 0x1a565c, ei: 0.45 }));
+  // Submerged stone entry steps
+  g.add(box(0.24, 0.14, 0.85, 0xd8cebc, 0.24, FLOOR + 0.24, 0.12));
+  g.add(box(0.18, 0.08, 0.85, 0xd8cebc, 0.06, FLOOR + 0.2, 0.12));
+
+  // Tiered cedar Finnish sauna benches & glowing volcanic stone stove on right
+  g.add(box(1.02, 0.32, 1.65, 0xc98f52, 1.15, FLOOR + 0.16, -0.15));
+  g.add(box(0.64, 0.32, 1.6, 0xb87c40, 1.34, FLOOR + 0.48, -0.15));
+  g.add(cyl(0.2, 0.22, 0.46, PAL.dark, 0.78, FLOOR + 0.23, 0.92, 12, { metal: 0.4 }));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    g.add(sphere(0.055, PAL.ember, 0.78 + Math.cos(a) * 0.09, FLOOR + 0.49, 0.92 + Math.sin(a) * 0.09, { emissive: 0xff6b1a, ei: 1.5 }));
+  }
+
+  // Animated rising volcanic steam particles
+  const st1 = steam(14, -0.7, FLOOR + 0.45, 0.05);
+  const st2 = steam(10, 0.78, FLOOR + 0.56, 0.92);
+  g.add(st1.pts, st2.pts);
+  updates.push(st1.update, st2.update);
+
+  return { group: g, update: (t) => updates.forEach((u) => u(t)), radius: 5.4, target: new THREE.Vector3(0, 0.85, 0) };
+}

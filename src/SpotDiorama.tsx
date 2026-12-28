@@ -90,6 +90,9 @@ export default function SpotDiorama({ spotId, cat, active }: Props) {
     const rim = new THREE.DirectionalLight(0x6fafb4, 0.9);
     rim.position.set(-4, 3, -4);
     scene.add(rim);
+    const interiorGlow = new THREE.PointLight(0xffb86b, 1.35, 7.5, 1.6);
+    interiorGlow.position.set(0.1, 1.65, 0.45);
+    scene.add(interiorGlow);
 
     let d: ReturnType<typeof buildDiorama>;
     try {

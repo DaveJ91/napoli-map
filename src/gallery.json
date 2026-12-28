@@ -542,5 +542,211 @@
       "tag": "Salumeria",
       "caption": "Prosciutti and cured meats hanging inside the salumeria"
     }
+  ],
+  "villa_comunale_lungomare": [
+    {
+      "src": "photos/villa_comunale_lungomare/1.jpg",
+      "tag": "Seafront",
+      "caption": "The lungomare promenade with Vesuvius across the bay"
+    },
+    {
+      "src": "photos/villa_comunale_lungomare/2.jpg",
+      "tag": "Villa Comunale",
+      "caption": "Tree-lined path inside Villa Comunale beside Via Caracciolo"
+    },
+    {
+      "src": "photos/villa_comunale_lungomare/3.jpg",
+      "tag": "Runners",
+      "caption": "Runners on the seafront road passing Castel dell'Ovo"
+    }
+  ],
+  "capodimonte": [
+    {
+      "src": "photos/capodimonte/1.jpg",
+      "tag": "Woodland path",
+      "caption": "Shaded woodland path in the Real Bosco di Capodimonte"
+    },
+    {
+      "src": "photos/capodimonte/2.jpg",
+      "tag": "Gardens",
+      "caption": "Palms, lawns and a fountain in the Capodimonte park"
+    },
+    {
+      "src": "photos/capodimonte/3.jpg",
+      "tag": "Meadow",
+      "caption": "Open meadow and wooded hills inside the Bosco di Capodimonte"
+    }
+  ],
+  "virgiliano": [
+    {
+      "src": "photos/virgiliano/1.jpg",
+      "tag": "Islands view",
+      "caption": "View from Parco Virgiliano over the gulf toward the islands"
+    },
+    {
+      "src": "photos/virgiliano/2.jpg",
+      "tag": "Cliffs",
+      "caption": "The Posillipo cliffs and blue water below Parco Virgiliano"
+    },
+    {
+      "src": "photos/virgiliano/3.jpg",
+      "tag": "Park path",
+      "caption": "Shaded path and lawns inside Parco Virgiliano"
+    }
+  ],
+  "enoteca_belledonne": [
+    {
+      "src": "photos/enoteca_belledonne/1.jpg",
+      "tag": "Tagliere",
+      "caption": "Salumi and cheese board with breadsticks at Enoteca Belledonne"
+    },
+    {
+      "src": "photos/enoteca_belledonne/2.jpg",
+      "tag": "Crostoni",
+      "caption": "Crostoni with cured meat and a bottle of wine"
+    },
+    {
+      "src": "photos/enoteca_belledonne/3.jpg",
+      "tag": "Salad",
+      "caption": "Salad with burrata, cherry tomatoes and rocket"
+    }
+  ],
+  "oak_napoli": [
+    {
+      "src": "photos/oak_napoli/1.jpg",
+      "tag": "Bar",
+      "caption": "The wooden bar and bottle shelves at OAK Napoli"
+    },
+    {
+      "src": "photos/oak_napoli/2.jpg",
+      "tag": "Shelves",
+      "caption": "Backlit shelves of wine and beer bottles at OAK"
+    },
+    {
+      "src": "photos/oak_napoli/3.jpg",
+      "tag": "Room",
+      "caption": "Purple-lit tables and stools inside OAK, with bottle shelves and a chalkboard wall"
+    }
+  ],
+  "vineria_bandita": [
+    {
+      "src": "photos/vineria_bandita/1.jpg",
+      "tag": "Interior",
+      "caption": "Guests at tables inside Vineria Bandita, Vomero"
+    },
+    {
+      "src": "photos/vineria_bandita/2.jpg",
+      "tag": "Behind the bar",
+      "caption": "The team behind the counter at Vineria Bandita with natural wine bottles"
+    },
+    {
+      "src": "photos/vineria_bandita/3.jpg",
+      "tag": "Dish",
+      "caption": "Open sandwich with courgette, olives and greens"
+    }
+  ],
+  "escape_napoli": [
+    {
+      "src": "photos/escape_napoli/1.jpg",
+      "tag": "Enigma of Time",
+      "caption": "Steampunk octopus clock and copper pipes inside the Enigma of Time room"
+    }
+  ],
+  "aenigma_escape_room": [
+    {
+      "src": "photos/aenigma_escape_room/1.jpg",
+      "tag": "Room set",
+      "caption": "Abandoned room with iron beds, part of an AENIGMA room set"
+    },
+    {
+      "src": "photos/aenigma_escape_room/2.jpg",
+      "tag": "Corridor",
+      "caption": "Long vaulted corridor with cell doors and railings"
+    }
+  ],
+  "madre": [
+    {
+      "src": "photos/madre/1.jpg",
+      "tag": "Courtyard",
+      "caption": "The inner courtyard of MADRE with the horse sculpture on the roofline"
+    },
+    {
+      "src": "photos/madre/2.jpg",
+      "tag": "Installation",
+      "caption": "A vivid geometric wall and ceiling installation inside MADRE"
+    },
+    {
+      "src": "photos/madre/3.jpg",
+      "tag": "Rooftop",
+      "caption": "The NAPOLI sign on the MADRE rooftop terrace, with domes and Vesuvius beyond"
+    }
+  ],
+  "galleria_umberto": [
+    {
+      "src": "photos/galleria_umberto/1.jpg",
+      "tag": "Arcade",
+      "caption": "Looking down the glass-roofed arcade of Galleria Umberto I"
+    },
+    {
+      "src": "photos/galleria_umberto/2.jpg",
+      "tag": "Dome",
+      "caption": "The iron and glass dome rising over the crossing of the galleries"
+    },
+    {
+      "src": "photos/galleria_umberto/3.jpg",
+      "tag": "Marble floor",
+      "caption": "Sunbeams across the patterned marble floor under the dome"
+    }
+  ],
+  "gay_odin": [
+    {
+      "src": "photos/gay_odin/1.jpg",
+      "tag": "Shopfront",
+      "caption": "The arched Gay-Odin sign, 'Cioccolato a Napoli dal 1894', above the shop window"
+    },
+    {
+      "src": "photos/gay_odin/2.jpg",
+      "tag": "Window",
+      "caption": "The wood-framed glass cabinet of decorated chocolate Easter eggs"
+    },
+    {
+      "src": "photos/gay_odin/3.jpg",
+      "tag": "Counter",
+      "caption": "Inside a Gay-Odin shop: wood panelling, jars of cocoa beans and boxed chocolates"
+    }
+  ],
+  "marinella": [
+    {
+      "src": "photos/marinella/1.jpg",
+      "tag": "Doorway",
+      "caption": "The marble doorway and blue awning of E. Marinella, with the vaulted ceiling inside"
+    },
+    {
+      "src": "photos/marinella/2.jpg",
+      "tag": "Street",
+      "caption": "The blue E. Marinella awning on Riviera di Chiaia, beside the arched palace gateway"
+    },
+    {
+      "src": "photos/marinella/3.jpg",
+      "tag": "Interior",
+      "caption": "Inside the Marinella shop, with glass cabinets of silk ties and folded fabrics"
+    }
+  ],
+  "dante_descartes": [
+    {
+      "src": "photos/dante_descartes/1.jpg",
+      "tag": "Shopfront",
+      "caption": "The Piazza del Gesù Nuovo shop, with book-lined doors and tables out on the pavement"
+    },
+    {
+      "src": "photos/dante_descartes/2.jpg",
+      "tag": "Sign",
+      "caption": "The 'Libreria Dante & Descartes, Libri perduti e ritrovati' sign above the window"
+    },
+    {
+      "src": "photos/dante_descartes/3.jpg",
+      "tag": "Interior",
+      "caption": "Floor-to-ceiling shelves and tables of books inside the shop"
+    }
   ]
 }

@@ -18,6 +18,10 @@ import {
   cafe,
   trattoria,
   legoStore,
+  gelateria,
+  marketStall,
+  enoteca,
+  thermalSpa,
   type Diorama,
 } from "./dioramaBuilders";
 import type { Cat } from "./spots";
@@ -644,6 +648,61 @@ function corricella(): Diorama {
   return { group: g, radius: 5.9, target: new THREE.Vector3(0, 0.7, 0) };
 }
 
+
+function galleriaUmberto(): Diorama {
+  const g = new THREE.Group();
+  g.add(plinth(4.4, 3.6));
+  // Octagonal mosaic arcade floor
+  g.add(cyl(1.45, 1.45, 0.04, 0xf2e7d3, 0, FLOOR + 0.02, 0, 8));
+  g.add(cyl(0.95, 0.95, 0.05, PAL.terracotta, 0, FLOOR + 0.028, 0, 8));
+  g.add(cyl(0.45, 0.45, 0.056, PAL.teal, 0, FLOOR + 0.032, 0, 8));
+  // Four grand arched gallery wings
+  for (const rot of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    const wing = archWall(1.7, 1.25, 0.22, 0.92, 0.72, PAL.plaster);
+    wing.rotation.y = rot;
+    wing.position.set(Math.sin(rot) * 1.12, FLOOR, Math.cos(rot) * 1.12);
+    g.add(wing);
+  }
+  // Ribbed iron-and-glass octagonal dome
+  const domeGlass = new THREE.Mesh(
+    new THREE.SphereGeometry(1.12, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xdff0f2, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.45 }),
+  );
+  domeGlass.position.set(0, FLOOR + 1.22, 0);
+  g.add(domeGlass);
+  for (let i = 0; i < 8; i++) {
+    const rib = archRing(1.14, 0.028, PAL.dark, 0, FLOOR + 1.22, 0);
+    rib.rotation.y = (i / 8) * Math.PI;
+    g.add(rib);
+  }
+  g.add(cyl(0.18, 0.24, 0.22, PAL.copper, 0, FLOOR + 2.38, 0, 12, { metal: 0.6 }));
+  return { group: g, radius: 5.8, target: new THREE.Vector3(0, 1.05, 0) };
+}
+
+function madreMuseum(): Diorama {
+  const g = new THREE.Group();
+  g.add(plinth(4.2, 3.3));
+  // Quiet stone palazzo courtyard
+  g.add(box(3.6, 0.04, 2.7, 0xd8cbb6, 0, FLOOR + 0.02, 0));
+  // Restored 19th-century yellow-ochre palazzo arches
+  const back = archWall(3.6, 1.65, 0.18, 1.0, 0.85, 0xe3c284);
+  back.position.set(0, FLOOR, -1.28);
+  g.add(back);
+  const side = archWall(2.6, 1.65, 0.18, 0.85, 0.8, 0xddb978);
+  side.rotation.y = Math.PI / 2;
+  side.position.set(-1.72, FLOOR, 0);
+  g.add(side);
+  // Bold contemporary geometric courtyard sculpture
+  g.add(box(0.52, 0.52, 0.52, PAL.terracotta, 0.2, FLOOR + 0.28, 0.15, { rough: 0.35 }));
+  g.add(cyl(0.24, 0.24, 0.72, PAL.teal, -0.55, FLOOR + 0.38, 0.35, 16, { rough: 0.35 }));
+  // Rooftop terrace cornice & iconic red-copper NAPOLI sign blocks
+  g.add(box(3.7, 0.08, 0.34, PAL.stone, 0, FLOOR + 1.69, -1.28));
+  for (let i = 0; i < 6; i++) {
+    g.add(box(0.24, 0.34, 0.08, 0xc84b31, -0.95 + i * 0.38, FLOOR + 1.9, -1.24, { rough: 0.35 }));
+  }
+  return { group: g, radius: 5.5, target: new THREE.Vector3(0, 0.95, 0) };
+}
+
 const PIZZA = new Set(["michele", "sorbillo", "kalo", "starita", "concettina", "avpn"]);
 const CAFE = new Set(["mexico", "sansone", "diaz", "venti", "professore", "attanasio", "poppella", "esterina", "con_mollica"]);
 const TRATTORIA = new Set(["mattonella", "tandem", "damaria", "carmela", "caracale"]);
@@ -663,8 +722,14 @@ export function buildDiorama(spotId: string, cat: Cat): Diorama {
     case "molo_beverello": d = beverello(); break;
     case "corricella": d = corricella(); break;
     case "lego": d = legoStore(); break;
+    case "galleria_umberto": d = galleriaUmberto(); break;
+    case "madre": d = madreMuseum(); break;
     default:
       if (PIZZA.has(spotId) || cat === "Pizza") d = pizzeria(spotId);
+      else if (cat === "Gelato") d = gelateria(spotId);
+      else if (cat === "Markets") d = marketStall(spotId);
+      else if (cat === "Wine") d = enoteca(spotId);
+      else if (cat === "Spas") d = thermalSpa(spotId);
       else if (TRATTORIA.has(spotId)) d = trattoria(spotId);
       else if (CAFE.has(spotId) || cat === "Coffee" || cat === "Eats") d = cafe(spotId);
       else d = trattoria(spotId);

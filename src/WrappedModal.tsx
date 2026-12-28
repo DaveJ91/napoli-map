@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Share2, X } from "lucide-react";
 import { SPOTS } from "./spots";
 import { computeChampions, type SpotRecord, type WalkRoute, type Player } from "./coupleFeatures";
+import { computeCoupleProgress, type VitalsMap } from "./vitals";
 
 type Props = {
   visited: Record<string, boolean>;
   records: Record<string, SpotRecord>;
   routes: Partial<Record<Player, WalkRoute>>;
+  vitals?: VitalsMap;
   onClose: () => void;
   onError: (msg: string) => void;
 };
@@ -61,6 +63,7 @@ async function drawWrapped(
   visited: Record<string, boolean>,
   records: Record<string, SpotRecord>,
   routes: Partial<Record<Player, WalkRoute>>,
+  vitals: VitalsMap,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -158,11 +161,16 @@ async function drawWrapped(
   const visitedSpots = SPOTS.filter((s) => visited[s.id]);
   const pizzas = visitedSpots.filter((s) => s.cat === "Pizza").length;
   const coffees = visitedSpots.filter((s) => s.cat === "Coffee").length;
+  const prog = computeCoupleProgress(visited, records, {}, vitals);
+  const vitalsSummary =
+    prog.avgSleep != null || prog.avgStress != null
+      ? `Sleep ${prog.avgSleep ?? "-"} · Stress ${prog.avgStress ?? "-"}`
+      : coffees + " espresso stops";
   const stats: { label: string; value: string; small?: boolean }[] = [
-    { label: "Km walked", value: km > 0 ? km.toFixed(1) : "Log GPX to track km", small: km <= 0 },
+    { label: "Active calories", value: prog.totalActiveKcal > 0 ? prog.totalActiveKcal.toLocaleString() + " kcal" : (km > 0 ? km.toFixed(1) + " km" : "Log Garmin"), small: prog.totalActiveKcal <= 0 && km <= 0 },
     { label: "Spots visited", value: visitedSpots.length + " / " + SPOTS.length },
-    { label: "Pizzas", value: String(pizzas) },
-    { label: "Espresso stops", value: String(coffees) },
+    { label: "Pizzas & Gelato", value: String(pizzas + visitedSpots.filter((s) => s.cat === "Gelato").length) },
+    { label: prog.avgSleep != null ? "Avg Garmin vitals" : "Espresso stops", value: vitalsSummary, small: prog.avgSleep != null || prog.avgStress != null },
   ];
   const gx = 80;
   const gw = (W - 160 - 24) / 2;
@@ -274,7 +282,7 @@ async function drawWrapped(
   ctx.restore();
 }
 
-export default function WrappedModal({ visited, records, routes, onClose, onError }: Props) {
+export default function WrappedModal({ visited, records, routes, vitals = {}, onClose, onError }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -282,13 +290,13 @@ export default function WrappedModal({ visited, records, routes, onClose, onErro
     let alive = true;
     const c = canvasRef.current;
     if (!c) return;
-    drawWrapped(c, visited, records, routes).then(() => {
+    drawWrapped(c, visited, records, routes, vitals).then(() => {
       if (alive) setReady(true);
     });
     return () => {
       alive = false;
     };
-  }, [visited, records, routes]);
+  }, [visited, records, routes, vitals]);
 
   const toBlob = () =>
     new Promise<Blob | null>((resolve) => {

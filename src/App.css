@@ -5456,3 +5456,880 @@ button {
 .app:not(.is-wide-zoom) .pin.label-collide:not(:hover):not(.show-label) .pin-label {
   opacity: 0;
 }
+
+
+/* ==========================================================================
+   PASS 8: Mobile UI/UX Polish Spec + Game/Vitals + Runs/Tours + Ordering Guide + Stories + Signature Menus
+   ========================================================================== */
+
+/* P0-1: Defensive hide for Netlify free-tier badge */
+iframe#nl-badge-frame,
+iframe[name="nl-badge-frame"] {
+  display: none !important;
+}
+
+/* Zoom < 12.5 hides neighbourhood watermarks cleanly */
+.app.is-area-hidden .area-label {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* P0-5: Responsive header subtitle (never truncates on mobile) */
+.brand-sub-mobile {
+  display: none;
+}
+@media (max-width: 759px) {
+  .brand-sub-desktop {
+    display: none;
+  }
+  .brand-sub-mobile {
+    display: inline;
+  }
+}
+
+/* P0-2: Fix .spot-row badge overlap on long names */
+.spot-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.row-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.row-name {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.row-meta {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 38px;
+}
+.row-meta:empty {
+  display: none;
+}
+.badge-sm,
+.day-badge-sm,
+.time-chip-sm {
+  font-size: 12px !important;
+}
+
+/* P0-3: Remove ALL-CAPS on UI pills, labels & kickers */
+.tag,
+.stamp-mini,
+.gallery-tag,
+.champ-kicker,
+.booking-field span,
+.gps-pill-kicker,
+.pin-field > span,
+.filters-label,
+.log-field > span,
+.guide-kicker {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* P1-8 & P2-11: Interactive bottom-sheet grips & scroll containment */
+.card {
+  max-height: 100dvh;
+  overscroll-behavior: contain;
+}
+.spot-list,
+.journal,
+.cheat-body {
+  overscroll-behavior: contain;
+}
+.card-grip,
+.drawer-grip {
+  touch-action: none;
+  cursor: grab;
+  padding: 10px 0 8px;
+}
+.drawer.is-peek {
+  height: 45dvh !important;
+  max-height: 45dvh !important;
+}
+
+/* P1-9 & P2-11: Pin contrast, pulse ONLY on selected pin, classy stamp settle */
+.pin::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 44px;
+  height: 48px;
+  transform: translateX(-50%);
+}
+.pin:not(.is-selected) .ground-ring {
+  animation: none !important;
+  opacity: 0 !important;
+}
+.pin.pin-just-stamped .pin-svg {
+  animation: pinStampSettle 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes pinStampSettle {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.24) translateY(-4px); }
+  70% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+/* P1-10: Refined museum-grade warm-parchment neumorphism (calmer shadows, zero heavy grain) */
+.app::before,
+.app::after {
+  background-image: none !important;
+}
+
+/* P0-4 & P2-11: Mobile tap targets >= 44px + hide duplicate right-rail GPS */
+@media (max-width: 759px) {
+  .controls .ctl-gps {
+    display: none !important;
+  }
+  .explore-btn,
+  .dock-btn,
+  .drawer-tool,
+  .hero-switch-opt,
+  .player-pill,
+  .qtag,
+  .btn-lock,
+  .btn-polaroid {
+    min-height: 44px;
+  }
+  .ctl-atmo,
+  .ctl-gps,
+  .card-close,
+  .gallery-nav {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .score-row {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .score-btn {
+    min-width: 32px;
+    height: 44px !important;
+  }
+  .drawer-head .tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* Scenic Running Route SVG Polylines */
+.day-route path[class^="run-route-"][class$="-casing"] {
+  fill: none;
+  stroke: rgba(251, 247, 240, 0.92);
+  stroke-width: 7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.day-route path[class^="run-route-"][class$="-line"] {
+  fill: none;
+  stroke: #2c6a70;
+  stroke-width: 3.6px;
+  stroke-dasharray: 8 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Journal 3-way sub-tabs (Game & Vitals | Journal & Log | Runs & Tours) */
+.journal-subtabs {
+  margin-bottom: 14px;
+}
+
+/* Game & Garmin Vitality Panel */
+.game-panel,
+.runs-tours-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.game-card {
+  background: #f7f1e5;
+  border: 1px solid rgba(158, 119, 79, 0.24);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: 4px 4px 10px rgba(84, 58, 34, 0.08), -3px -3px 8px rgba(255, 252, 246, 0.85);
+}
+.game-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-family: var(--serif, "Fraunces", Georgia, serif);
+  font-size: 16px;
+  color: #3b2618;
+}
+.rank-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.rank-label {
+  font-size: 12px;
+  color: #7c5b40;
+  font-weight: 600;
+}
+.rank-name {
+  margin: 2px 0 0 !important;
+  font-size: 19px !important;
+  color: #a85326 !important;
+}
+.rank-xp {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: #6b503c;
+}
+.rank-xp strong {
+  font-size: 16px;
+  color: #2c6a70;
+}
+.rank-stats-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: #5c4332;
+}
+.vital-head,
+.runs-head,
+.race-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.vital-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6e523d;
+}
+.vital-days {
+  margin-bottom: 12px;
+}
+.vital-ring-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.kcal-ring {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  flex: 0 0 108px;
+}
+.kcal-ring svg {
+  transform: rotate(-90deg);
+}
+.kcal-ring-bg {
+  fill: none;
+  stroke: rgba(158, 119, 79, 0.22);
+  stroke-width: 9;
+}
+.kcal-ring-fill {
+  fill: none;
+  stroke: #c76e3b;
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 320ms ease, stroke 240ms ease;
+}
+.kcal-ring.is-golden .kcal-ring-fill {
+  stroke: #d4962a;
+}
+.kcal-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.kcal-ring-center strong {
+  font-family: var(--serif, "Fraunces", Georgia, serif);
+  font-size: 20px;
+  color: #3b2618;
+  line-height: 1.1;
+}
+.kcal-ring-center span {
+  font-size: 11px;
+  color: #7c5b40;
+}
+.vital-ring-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vital-goal-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #4f3828;
+}
+.golden-slice-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f3c86b, #df9c38);
+  color: #3b220d;
+  font-size: 12.5px;
+  font-weight: 700;
+  width: fit-content;
+}
+.vibe-pill {
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(255, 252, 246, 0.72);
+  border: 1px solid rgba(158, 119, 79, 0.2);
+}
+.vibe-pill.is-peak {
+  background: rgba(44, 106, 112, 0.11);
+  border-color: rgba(44, 106, 112, 0.34);
+  color: #1f5055;
+}
+.vibe-pill.is-dolce {
+  background: rgba(199, 110, 59, 0.11);
+  border-color: rgba(199, 110, 59, 0.34);
+  color: #7d3c19;
+}
+.garmin-vision-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.btn-vision {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(44, 106, 112, 0.35);
+  background: #2c6a70;
+  color: #fbf7f0;
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  padding: 0 12px;
+}
+.btn-vision:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.btn-key-toggle {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #fbf7f0;
+  color: #4f3828;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 11px;
+  cursor: pointer;
+}
+.btn-key-toggle.is-active {
+  background: #efe3cf;
+}
+.grok-settings-box {
+  background: #fbf7f0;
+  border: 1px solid rgba(158, 119, 79, 0.28);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.vital-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4f3828;
+}
+.vital-field input,
+.vital-steps-input input,
+.vital-slider-head input[type="number"] {
+  border-radius: 10px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #fffdf8;
+  color: #3b2618;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.grok-settings-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  color: #6b503c;
+}
+.vital-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vital-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vital-slider-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4f3828;
+}
+.vital-slider-head strong,
+.vital-slider-head input[type="number"] {
+  margin-left: auto;
+}
+.vital-slider-head input[type="number"] {
+  width: 86px;
+  padding: 4px 8px;
+  text-align: right;
+}
+.vital-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: #c76e3b;
+}
+.vital-bottom-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.vital-steps-input {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5c4332;
+}
+.btn-save-vital {
+  min-height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: #c76e3b;
+  color: #fffaf2;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+/* David vs Ale Race */
+.race-leader {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a85326;
+}
+.race-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.race-col {
+  background: #fbf7f0;
+  border-radius: 12px;
+  padding: 10px;
+  border: 1px solid rgba(158, 119, 79, 0.2);
+}
+.race-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.race-player img {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+.race-slice {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #f3c86b;
+  color: #3b220d;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.race-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #5c4332;
+}
+.race-winners {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #5c4332;
+}
+
+/* Engraved Wooden & Copper Badge Shelf */
+.badge-shelf {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.engraved-badge {
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid rgba(110, 75, 50, 0.26);
+  background: #efe5d4;
+  opacity: 0.62;
+}
+.engraved-badge.is-unlocked {
+  opacity: 1;
+  box-shadow: inset 1px 1px 2px rgba(255, 252, 246, 0.7), 2px 3px 7px rgba(84, 58, 34, 0.12);
+}
+.engraved-badge.is-unlocked.is-copper {
+  background: linear-gradient(145deg, #df9965, #b86a3d);
+  color: #fffaf2;
+  border-color: #9e542a;
+}
+.engraved-badge.is-unlocked.is-wood {
+  background: linear-gradient(145deg, #c9a275, #9a6e42);
+  color: #fffaf2;
+  border-color: #7c542e;
+}
+.engraved-title {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.engraved-hint {
+  font-size: 11px;
+  opacity: 0.88;
+}
+
+/* Runs & Tours Panel */
+.run-route-list,
+.tour-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.run-route-item,
+.tour-item {
+  background: #fbf7f0;
+  border: 1px solid rgba(158, 119, 79, 0.22);
+  border-radius: 13px;
+  padding: 10px 12px;
+}
+.run-route-item.is-active {
+  border-color: #2c6a70;
+  box-shadow: 0 0 0 1px rgba(44, 106, 112, 0.25);
+}
+.run-route-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.run-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  flex: 0 0 11px;
+}
+.run-route-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.run-route-copy strong {
+  font-size: 13.5px;
+  color: #3b2618;
+}
+.run-route-meta {
+  font-size: 12px;
+  color: #6b503c;
+}
+.run-route-desc,
+.tour-desc {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #553d2d;
+}
+.tour-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.tour-rain-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(44, 106, 112, 0.12);
+  color: #23585e;
+}
+.tour-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #7c5b40;
+}
+.tour-foot,
+.escape-quick-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.tour-meet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #5c4332;
+}
+.tour-fly-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #f3e8d5;
+  color: #3b2618;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Italian Ordering Guide (CheatSheet) */
+.ordering-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ordering-tip {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: #6b503c;
+  background: rgba(199, 110, 59, 0.08);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.ordering-row {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ordering-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.phrase-phonetic {
+  font-size: 12px;
+  color: #2c6a70;
+  font-style: italic;
+}
+.speak-btn {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #fbf7f0;
+  color: #a85326;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.speak-btn.is-speaking {
+  background: #2c6a70;
+  color: #fbf7f0;
+  border-color: #2c6a70;
+}
+
+/* Signature Menu on Spot Card */
+.sig-menu {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f5ede0;
+  border: 1px solid rgba(158, 119, 79, 0.22);
+}
+.sig-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.sig-menu-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-family: var(--serif, "Fraunces", Georgia, serif);
+  color: #3b2618;
+}
+.sig-menu-toggle {
+  border: none;
+  background: transparent;
+  color: #2c6a70;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.sig-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sig-menu-item {
+  border-top: 1px solid rgba(158, 119, 79, 0.16);
+  padding-top: 7px;
+}
+.sig-menu-item:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.sig-menu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.sig-menu-name {
+  font-size: 13px;
+  color: #3b2618;
+}
+.sig-menu-price {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #a85326;
+  white-space: nowrap;
+}
+.sig-menu-note {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #634936;
+}
+
+/* Opt-in Naples Story Pins & Story Card */
+.story-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1.5px solid #fbf7f0;
+  background: #4e3422;
+  color: #f8e5ba;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(42, 24, 12, 0.28);
+  cursor: pointer;
+}
+.story-pin-dot {
+  color: #f3c86b;
+}
+.story-card-body {
+  padding: 18px 20px 22px;
+}
+.story-era {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a85326;
+  margin-bottom: 4px;
+}
+.story-hood {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 10px;
+  font-size: 13px;
+  color: #6b503c;
+}
+.story-hook {
+  margin: 0 0 10px;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: #3b2618;
+}
+.story-text {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #4a3425;
+}
+.story-tryit {
+  background: rgba(44, 106, 112, 0.1);
+  border: 1px solid rgba(44, 106, 112, 0.28);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #214e53;
+}
+.story-tryit strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.story-tryit p {
+  margin: 0;
+}

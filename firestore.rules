@@ -27,13 +27,37 @@ service cloud.firestore {
       allow read: if docId == 'quests';
       allow write: if docId == 'quests'
         && request.resource.data.keys().hasOnly([
-          'pedamentina', 'maradona', 'espresso', 'ricciaFrolla', 'lego', 'updatedAt'
+          'pedamentina', 'maradona', 'espresso', 'ricciaFrolla', 'lego',
+          'lungomare_sunrise_5k', 'beat_the_funicular', 'capodimonte_woodland_run', 'break_out_of_naples_english',
+          'updatedAt'
         ])
         && (!('pedamentina' in request.resource.data) || request.resource.data.pedamentina is bool)
         && (!('maradona' in request.resource.data) || request.resource.data.maradona is bool)
         && (!('espresso' in request.resource.data) || request.resource.data.espresso is bool)
         && (!('ricciaFrolla' in request.resource.data) || request.resource.data.ricciaFrolla is bool)
-        && (!('lego' in request.resource.data) || request.resource.data.lego is bool);
+        && (!('lego' in request.resource.data) || request.resource.data.lego is bool)
+        && (!('lungomare_sunrise_5k' in request.resource.data) || request.resource.data.lungomare_sunrise_5k is bool)
+        && (!('beat_the_funicular' in request.resource.data) || request.resource.data.beat_the_funicular is bool)
+        && (!('capodimonte_woodland_run' in request.resource.data) || request.resource.data.capodimonte_woodland_run is bool)
+        && (!('break_out_of_naples_english' in request.resource.data) || request.resource.data.break_out_of_naples_english is bool);
+    }
+
+    match /trips/napoli-2027/vitals/{vitalId} {
+      allow read: if true;
+      allow delete: if vitalId.size() <= 32;
+      allow create, update: if vitalId.size() <= 32
+        && request.resource.data.keys().hasOnly([
+          'day', 'player', 'activeCalories', 'sleepScore', 'stressLevel', 'steps', 'updatedAt'
+        ])
+        && request.resource.data.day in ['fri', 'sat', 'sun', 'mon']
+        && request.resource.data.player in ['david', 'ale']
+        && request.resource.data.activeCalories is number
+        && request.resource.data.activeCalories >= 0 && request.resource.data.activeCalories <= 10000
+        && request.resource.data.sleepScore is number
+        && request.resource.data.sleepScore >= 0 && request.resource.data.sleepScore <= 100
+        && request.resource.data.stressLevel is number
+        && request.resource.data.stressLevel >= 0 && request.resource.data.stressLevel <= 100
+        && (!('steps' in request.resource.data) || (request.resource.data.steps is number && request.resource.data.steps >= 0 && request.resource.data.steps <= 100000));
     }
 
     match /trips/napoli-2027/routes/{playerId} {
@@ -72,7 +96,7 @@ service cloud.firestore {
         && request.resource.data.title is string
         && request.resource.data.title.size() >= 1
         && request.resource.data.title.size() <= 80
-        && request.resource.data.category in ['pizza', 'coffee', 'eats', 'sight']
+        && request.resource.data.category in ['pizza', 'coffee', 'gelato', 'eats', 'markets', 'wine', 'spas', 'sight']
         && request.resource.data.lat is number
         && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
         && request.resource.data.lng is number
@@ -94,7 +118,7 @@ service cloud.firestore {
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 100
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 320))
-        && (!('category' in request.resource.data) || request.resource.data.category in ['pizza', 'coffee', 'eats', 'sight', 'other'])
+        && (!('category' in request.resource.data) || request.resource.data.category in ['pizza', 'coffee', 'gelato', 'eats', 'markets', 'wine', 'spas', 'sight', 'other'])
         && (!('rating' in request.resource.data) || (request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 10))
         && (!('loggedBy' in request.resource.data) || request.resource.data.loggedBy in ['david', 'ale']);
     }

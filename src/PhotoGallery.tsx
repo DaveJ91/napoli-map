@@ -76,10 +76,8 @@ export default function PhotoGallery({ spotId, spotName, cat }: Props) {
             </button>
           ))}
         </div>
-        <span className={"gallery-tag" + (onDiorama ? " is-diorama" : "")}>{onDiorama ? "3D diorama" : active.tag}</span>
-        <span className="gallery-count" aria-live="polite">
-          {index + 1} / {total}
-        </span>
+        {!onDiorama && active?.tag && <span className="gallery-tag">{active.tag}</span>}
+        
         {!onDiorama && <span className="gallery-expand" aria-hidden="true">
           <Expand size={13} strokeWidth={2} />
         </span>}
@@ -94,6 +92,7 @@ export default function PhotoGallery({ spotId, spotName, cat }: Props) {
           </>
         )}
       </div>
+      {photos.length > 0 && (
       <div className="hero-switch" role="tablist" aria-label="Diorama or photos" data-hero-switch>
         <button type="button" role="tab" aria-selected={onDiorama} className={"hero-switch-opt" + (onDiorama ? " is-active" : "")} data-hero-diorama onClick={() => goTo(0)}>
           3D Diorama
@@ -102,6 +101,7 @@ export default function PhotoGallery({ spotId, spotName, cat }: Props) {
           Photos ({photos.length})
         </button>
       </div>
+      )}
       <div className="gallery-meta">
         <p className="gallery-caption">{onDiorama ? "Laser-cut wooden cutaway of " + spotName : active.caption}</p>
         {total > 1 && (

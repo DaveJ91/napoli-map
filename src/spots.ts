@@ -2,7 +2,7 @@
 // Source: /workspace/napoli-map/preview-app/page_source.tsx (SPOTS) and build2.py (geocoded lat/lng).
 // Coordinates are verified OpenStreetMap geocodes; do not alter.
 
-export type Cat = "Pizza" | "Coffee" | "Eats" | "Sights";
+export type Cat = "Pizza" | "Coffee" | "Gelato" | "Eats" | "Markets" | "Wine" | "Spas" | "Sights";
 
 export type TripDay = "fri" | "sat" | "sun" | "mon";
 
@@ -30,6 +30,12 @@ export type Spot = {
   regional?: boolean;
   /** Friend recommendation quote shown on the spot card. */
   friendShoutout?: string;
+  /** Only shown on the map when Rainy mode is active (keeps sunny map uncluttered). */
+  rainyOnly?: boolean;
+  /** Running/park hub shown when the Runs & Parks overlay is toggled on. */
+  runPark?: boolean;
+  /** Curated gallery/shop shown when the Galleries & Shops toggle is on. */
+  shopGallery?: boolean;
 };
 
 export const SPOTS: Spot[] = [
@@ -455,10 +461,322 @@ export const SPOTS: Spot[] = [
     "lat": 40.8455537,
     "lng": 14.2480722,
     "friendShoutout": "Dominik's panini pick"
+  },
+  {
+    "id": "gay_odin",
+    "name": "Gay-Odin",
+    "cat": "Gelato",
+    "address": "Via Benedetto Croce 61",
+    "area": "Spaccanapoli",
+    "tip": "Historic 1894 Neapolitan chocolate house. Order cioccolato foresta and dark chocolate gelato.",
+    "maps": "Gay-Odin Via Benedetto Croce 61 Napoli",
+    "lat": 40.8482,
+    "lng": 14.253
+  },
+  {
+    "id": "casa_infante",
+    "name": "Casa Infante",
+    "cat": "Gelato",
+    "address": "Via Benedetto Croce 47",
+    "area": "Spaccanapoli",
+    "tip": "100% natural artisan gelato: Sorrento lemon, Vesuvius apricot, babà, sfogliatella, and bright vegan sorbets.",
+    "maps": "Casa Infante Via Benedetto Croce 47 Napoli",
+    "lat": 40.8484,
+    "lng": 14.2525
+  },
+  {
+    "id": "mennella",
+    "name": "Mennella Il Gelato",
+    "cat": "Gelato",
+    "address": "Via Toledo / Piazza Dante",
+    "area": "Centro Storico",
+    "tip": "1969 local institution making buffalo-milk gelato, Bronte pistachio, Giffoni hazelnut, and thick whipped panna.",
+    "maps": "Mennella Il Gelato Piazza Dante Napoli",
+    "lat": 40.8489,
+    "lng": 14.2504
+  },
+  {
+    "id": "bilancione",
+    "name": "Gelateria Bilancione",
+    "cat": "Gelato",
+    "address": "Via Posillipo 238",
+    "area": "Posillipo",
+    "tip": "1977 hilltop classic with sweeping Bay of Naples and Vesuvius views. Great reward after a Posillipo run.",
+    "maps": "Gelateria Bilancione Via Posillipo 238 Napoli",
+    "lat": 40.8109,
+    "lng": 14.2055
+  },
+  {
+    "id": "pignasecca",
+    "name": "Mercato della Pignasecca",
+    "cat": "Markets",
+    "address": "Via Pignasecca",
+    "area": "Quartieri Spagnoli",
+    "tip": "Lively street market for fresh fruit, mangoes, and winter citrus. Best before 10:00, bring small cash.",
+    "caveat": "Mon to Sat 08:00 to 14:00",
+    "maps": "Mercato della Pignasecca Napoli",
+    "lat": 40.8473,
+    "lng": 14.2471
+  },
+  {
+    "id": "antignano",
+    "name": "Mercato di Antignano",
+    "cat": "Markets",
+    "address": "Via Antignano",
+    "area": "Vomero",
+    "tip": "Clean hilltop Vomero market with generous fruit stalls for ripe mangoes, blood oranges, and local produce.",
+    "caveat": "Mon to Sat 07:00 to 14:00",
+    "maps": "Mercato di Antignano Via Antignano Napoli",
+    "lat": 40.8472,
+    "lng": 14.229
+  },
+  {
+    "id": "porta_nolana",
+    "name": "Mercato di Porta Nolana",
+    "cat": "Markets",
+    "address": "Piazza Nolana",
+    "area": "Porta Nolana",
+    "tip": "Old-school neighbourhood produce and fish market open Sunday morning too. Great for fruit and street energy.",
+    "caveat": "Mon to Sat 07:00 to 14:00, Sun 08:00 to 14:00",
+    "maps": "Mercato di Porta Nolana Piazza Nolana Napoli",
+    "lat": 40.8511,
+    "lng": 14.2673
+  },
+  {
+    "id": "upnea",
+    "name": "Salumeria UPnea",
+    "cat": "Wine",
+    "address": "Via San Giovanni Maggiore Pignatelli 34",
+    "area": "Centro Storico",
+    "tip": "Smoked buffalo mozzarella, Campanian salumi, prosciutto, and generous local wine tasting boards.",
+    "maps": "Salumeria UPnea Via San Giovanni Maggiore Pignatelli 34 Napoli",
+    "lat": 40.8468,
+    "lng": 14.2557
+  },
+  {
+    "id": "enoteca_belledonne",
+    "name": "Enoteca Belledonne",
+    "cat": "Wine",
+    "address": "Vico Belledonne a Chiaia 18",
+    "area": "Chiaia",
+    "tip": "Historic 1960s Chiaia enoteca run by the Scognamillo brothers. Italian and Spanish cured meats, Altamura crostoni, and Campanian pours.",
+    "caveat": "Wine bar Fri to Sat 16:30 to 01:00, Sun 18:30 to 00:00",
+    "maps": "Enoteca Belledonne Vico Belledonne a Chiaia 18 Napoli",
+    "lat": 40.8351273,
+    "lng": 14.2394275
+  },
+  {
+    "id": "oak_napoli",
+    "name": "OAK Wine and Craft Beer Bar",
+    "cat": "Wine",
+    "address": "Vico della Quercia 10",
+    "area": "Centro Storico",
+    "tip": "Lively little wooden-counter wine and craft beer bar two steps off Via Toledo with natural pours and salumi boards.",
+    "caveat": "Daily from 15:00 (Fri to Sat until midnight)",
+    "maps": "OAK Vico della Quercia 10 Napoli",
+    "lat": 40.8471357,
+    "lng": 14.250357
+  },
+  {
+    "id": "vineria_bandita",
+    "name": "Vineria Bandita",
+    "cat": "Wine",
+    "address": "Via Michele Kerbaker 57",
+    "area": "Vomero",
+    "tip": "Intimate Vomero natural-wine bar pouring small-producer artisanal bottles alongside cheese and prosciutto.",
+    "caveat": "Closed Mon; open Fri to Sun 18:00 to 00:30",
+    "maps": "Vineria Bandita Via Michele Kerbaker 57 Napoli",
+    "lat": 40.844468,
+    "lng": 14.232614
+  },
+  {
+    "id": "jamon",
+    "name": "Jamon",
+    "cat": "Wine",
+    "address": "Piazza San Domenico Maggiore",
+    "area": "Centro Storico",
+    "tip": "Tiny piazza gem for curated Italian wines, hand-carved prosciutto, and aged Campanian cheeses.",
+    "maps": "Jamon Piazza San Domenico Maggiore Napoli",
+    "lat": 40.8486,
+    "lng": 14.2546
+  },
+  {
+    "id": "wine_ammor",
+    "name": "Wine & Ammor",
+    "cat": "Wine",
+    "address": "Vico Lungo del Gelso 45",
+    "area": "Quartieri Spagnoli",
+    "tip": "Preserved 1820 herbalist shop pouring Campanian wines with Parma ham and fresh buffalo mozzarella.",
+    "maps": "Wine & Ammor Vico Lungo del Gelso 45 Napoli",
+    "lat": 40.8407,
+    "lng": 14.2468
+  },
+  {
+    "id": "pausilya",
+    "name": "Pausilya Therme di Donn'Anna",
+    "cat": "Spas",
+    "address": "Via Posillipo 19",
+    "area": "Posillipo",
+    "tip": "Sea-view mineral spring day spa beside Palazzo Donn'Anna. 2-hour sauna, steam, cold plunge, and thermal pools (€50).",
+    "caveat": "Advance booking recommended",
+    "maps": "Pausilya Therme di Donn'Anna Via Posillipo 19 Napoli",
+    "lat": 40.8208,
+    "lng": 14.2143,
+    "rainyBackup": true
+  },
+  {
+    "id": "terme_agnano",
+    "name": "Terme di Agnano & Stufe di San Germano",
+    "cat": "Spas",
+    "address": "Via Agnano agli Astroni 24",
+    "area": "Agnano",
+    "tip": "Six indoor/outdoor volcanic thermal pools (35 to 40°C), two Finnish saunas, and natural volcanic cave saunas. From €35.",
+    "caveat": "Closed Mon; open until 01:00 Fri to Sat; booking required",
+    "maps": "Terme di Agnano Via Agnano agli Astroni 24 Napoli",
+    "lat": 40.8318,
+    "lng": 14.1704,
+    "rainyBackup": true,
+    "regional": true
+  },
+  {
+    "id": "stufe_nerone",
+    "name": "Terme Stufe di Nerone",
+    "cat": "Spas",
+    "address": "Via Stufe di Nerone 37, Bacoli",
+    "area": "Campi Flegrei",
+    "tip": "80°C volcanic springs and 53°C natural rock steam caves. €40 day entry (€30 after 18:00), magical in January rain.",
+    "caveat": "Closed Wed; open until 23:00 weekdays / 20:00 weekends",
+    "maps": "Terme Stufe di Nerone Via Stufe di Nerone 37 Bacoli",
+    "lat": 40.8256,
+    "lng": 14.0846,
+    "rainyBackup": true,
+    "regional": true,
+    "dayTrip": true
+  },
+  {
+    "id": "villa_comunale_lungomare",
+    "name": "Villa Comunale & Lungomare 5K",
+    "cat": "Sights",
+    "address": "Via Francesco Caracciolo",
+    "area": "Lungomare",
+    "tip": "Flat, breezy seafront run with Vesuvius across the bay. 5.8 km out-and-back from Castel dell'Ovo to Mergellina.",
+    "caveat": "Villa Comunale open 07:00 to 21:00 in Jan",
+    "maps": "Villa Comunale Via Francesco Caracciolo Napoli",
+    "lat": 40.832699,
+    "lng": 14.2367967,
+    "runPark": true
+  },
+  {
+    "id": "capodimonte",
+    "name": "Real Bosco di Capodimonte",
+    "cat": "Sights",
+    "address": "Via Miano / Porta Grande",
+    "area": "Capodimonte",
+    "tip": "134 hectares of shaded royal woodland avenues for a quiet 5 to 8 km loop. About 10 minutes' walk from the AVPN pizza school.",
+    "caveat": "Bosco open daily 07:00 to 17:00 in Jan",
+    "maps": "Real Bosco di Capodimonte Napoli",
+    "lat": 40.8742505,
+    "lng": 14.2551127,
+    "runPark": true
+  },
+  {
+    "id": "virgiliano",
+    "name": "Parco Virgiliano",
+    "cat": "Sights",
+    "address": "Viale Publio Virgilio Marone",
+    "area": "Posillipo",
+    "tip": "Cliff-top panoramic park on Posillipo with views over Nisida, Procida, Ischia, Capri, and Vesuvius. Great sunset run finish.",
+    "caveat": "Open 07:00 to 21:00 in Jan",
+    "maps": "Parco Virgiliano Napoli",
+    "lat": 40.7985171,
+    "lng": 14.1795057,
+    "runPark": true,
+    "regional": true
+  },
+  {
+    "id": "escape_napoli",
+    "name": "Escape Napoli (English)",
+    "cat": "Sights",
+    "address": "Via Vittorio Emanuele III 51",
+    "area": "Piazza Municipio",
+    "tip": "English-language escape room (Enigma of Time) right by Piazza Municipio. Brilliant 60-minute rainy-day backup.",
+    "caveat": "Daily by advance reservation",
+    "maps": "Escape Napoli Via Vittorio Emanuele III 51 Napoli",
+    "lat": 40.8393775,
+    "lng": 14.251577,
+    "rainyBackup": true,
+    "rainyOnly": true
+  },
+  {
+    "id": "aenigma_escape_room",
+    "name": "AENIGMA Escape Room (English)",
+    "cat": "Sights",
+    "address": "Vico San Geronimo 1",
+    "area": "Centro Storico",
+    "tip": "English-language escape room off Via Mezzocannone (2097: Escape from Rikers Island). Open late Fri to Sun.",
+    "caveat": "Fri to Sun 12:00 to 02:00, booking required",
+    "maps": "AENIGMA Escape Room Vico San Geronimo 1 Napoli",
+    "lat": 40.8466,
+    "lng": 14.25565,
+    "rainyBackup": true,
+    "rainyOnly": true
+  },
+  {
+    "id": "madre",
+    "name": "MADRE, Museo d'Arte Contemporanea Donnaregina",
+    "cat": "Sights",
+    "address": "Via Luigi Settembrini 79",
+    "area": "Centro Storico, near Via dei Tribunali",
+    "tip": "Calm, spacious contemporary art inside a restored 19th-century palazzo, with a quiet courtyard, bold colour-drenched installations and a rooftop terrace with a big NAPOLI sign over the old town rooftops. A good rainy-day refuge.",
+    "caveat": "Open on all four trip days (Fri 15 to Mon 18 Jan 2027). Closed Tuesdays.",
+    "rainyBackup": true,
+    "maps": "MADRE, Museo d'Arte Contemporanea Donnaregina Via Luigi Settembrini 79, 80139 Napoli",
+    "lat": 40.8551228,
+    "lng": 14.2585862,
+    "shopGallery": true
+  },
+  {
+    "id": "galleria_umberto",
+    "name": "Galleria Umberto I",
+    "cat": "Sights",
+    "address": "Galleria Umberto I, between Via San Carlo and Via Toledo",
+    "area": "San Ferdinando, beside Teatro di San Carlo",
+    "tip": "A soaring Belle Époque arcade of glass and iron, opened in 1890, with a great glass dome over the crossing and a patterned marble floor. Cafés, bookshops and everyday shops sit under the galleries.",
+    "caveat": "Covered, so it is a lovely rainy-day stop, right between Piazza del Pleb",
+    "rainyBackup": true,
+    "maps": "Galleria Umberto I Galleria Umberto I, between Via San Carlo and Via Toledo, 80132 Napoli",
+    "lat": 40.838514,
+    "lng": 14.24924,
+    "shopGallery": true
+  },
+  {
+    "id": "marinella",
+    "name": "E. Marinella",
+    "cat": "Sights",
+    "address": "Riviera di Chiaia 287",
+    "area": "Chiaia waterfront",
+    "tip": "A tiny, legendary shop opened by Eugenio Marinella in 1914 as a 'little corner of England', still in its original Art Nouveau style, with marble doorway, blue awning and walls of hand-finished silk ties and pocket squares.",
+    "maps": "E. Marinella Riviera di Chiaia 287, 80121 Napoli",
+    "lat": 40.8331767,
+    "lng": 14.2408595,
+    "shopGallery": true
+  },
+  {
+    "id": "dante_descartes",
+    "name": "Libreria Dante & Descartes",
+    "cat": "Sights",
+    "address": "Piazza del Gesù Nuovo 14",
+    "area": "Piazza del Gesù Nuovo, by Santa Chiara",
+    "tip": "A beloved independent Neapolitan bookshop of new, used and rare books, run by bookseller and publisher Raimondo Di Maio, with tables of books spilling onto the pavement and shelves packed floor to ceiling. The sign reads 'Libri perduti e ritrovati', lost and found books.",
+    "caveat": "Closed Sun; Mon to Sat",
+    "maps": "Libreria Dante & Descartes Piazza del Gesù Nuovo 14, 80134 Napoli",
+    "lat": 40.846949,
+    "lng": 14.2522352,
+    "shopGallery": true
   }
 ];
 
-export const CATS: ("All" | Cat)[] = ["All", "Pizza", "Coffee", "Eats", "Sights"];
+export const CATS: ("All" | Cat)[] = ["All", "Pizza", "Coffee", "Gelato", "Eats", "Markets", "Wine", "Spas", "Sights"];
 
 export type Preset = {
   id: string;

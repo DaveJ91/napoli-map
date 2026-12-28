@@ -15,7 +15,12 @@ import {
   ChevronRight,
   Coffee,
   Compass,
+  Footprints,
+  IceCreamCone,
   Landmark,
+  Store,
+  Waves,
+  Wine,
   List,
   LocateFixed,
   MapPin,
@@ -54,7 +59,10 @@ import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL, overviewL
 import { createHeroStorefrontsLayer, type HeroStorefrontState } from "./heroStorefronts";
 import { pinSvg } from "./pinIcons";
 import RainCanvas from "./RainCanvas";
-import ConfettiBurst from "./ConfettiBurst";
+import { RUN_ROUTES } from "./runsAndTours";
+import SignatureMenu from "./SignatureMenu";
+import storiesData from "./stories.json";
+import { TRIP_VITALS_PATH, vitalDocId, type VitalEntry, type VitalsMap } from "./vitals";
 import SpotCouplePanel from "./SpotCouplePanel";
 import JournalTab from "./JournalTab";
 import CheatSheet from "./CheatSheet";
@@ -123,6 +131,19 @@ type Visited = Record<string, boolean>;
 /** Day reassignments that differ from the draft itinerary in spots.ts. */
 type DayOverrides = Record<string, TripDay>;
 type DayFilter = "all" | TripDay;
+type StoryPin = {
+  id: string;
+  title: string;
+  neighborhood: string;
+  lat: number;
+  lng: number;
+  era: string;
+  hook: string;
+  story: string;
+  tryIt: string;
+};
+const STORY_PINS = storiesData as StoryPin[];
+
 type DrawerTab = "directory" | "journal" | "bookings" | "days";
 type SyncState = "connecting" | "live" | "offline";
 
@@ -178,8 +199,16 @@ function catIcon(cat: Cat, size = 14) {
       return <Pizza size={size} strokeWidth={1.8} />;
     case "Coffee":
       return <Coffee size={size} strokeWidth={1.8} />;
+    case "Gelato":
+      return <IceCreamCone size={size} strokeWidth={1.8} />;
     case "Eats":
       return <UtensilsCrossed size={size} strokeWidth={1.8} />;
+    case "Markets":
+      return <Store size={size} strokeWidth={1.8} />;
+    case "Wine":
+      return <Wine size={size} strokeWidth={1.8} />;
+    case "Spas":
+      return <Waves size={size} strokeWidth={1.8} />;
     case "Sights":
       return <Landmark size={size} strokeWidth={1.8} />;
   }
@@ -312,7 +341,19 @@ export default function App() {
   const [online, setOnline] = useState<boolean>(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [offlineReady, setOfflineReady] = useState(false);
   const [showRoutes, setShowRoutes] = useState<boolean>(true);
-  const [confettiTrigger, setConfettiTrigger] = useState<number>(0);
+  const [vitals, setVitals] = useState<VitalsMap>({});
+  const [activeRunIds, setActiveRunIds] = useState<string[]>([]);
+  const [showRunParks, setShowRunParks] = useState(false);
+  const [showStories, setShowStories] = useState(false);
+  const [selectedStory, setSelectedStory] = useState<StoryPin | null>(null);
+  const [showShops, setShowShops] = useState(false);
+  const storyMarkersRef = useRef<Marker[]>([]);
+  const [journalSubTab, setJournalSubTab] = useState<"game" | "journal" | "runs">("game");
+  const [journalSubSignal, setJournalSubSignal] = useState(0);
+  const [drawerSnap, setDrawerSnap] = useState<"peek" | "full">("full");
+  const [cardDragY, setCardDragY] = useState(0);
+  const cardDragRef = useRef<number | null>(null);
+  const drawerDragRef = useRef<number | null>(null);
   const [sunsetInfo, setSunsetInfo] = useState(() => getNaplesSunsetLabel());
 
   const rainyRef = useRef(rainy);
@@ -554,6 +595,7 @@ export default function App() {
           "day-route-line",
           "ferry-route-casing",
           "ferry-route-line",
+          ...RUN_ROUTES.flatMap((r) => [`run-route-${r.id}-casing`, `run-route-${r.id}-line`]),
         ]) {
           const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
           path.setAttribute("class", cls);
@@ -680,7 +722,11 @@ export default function App() {
   useEffect(() => {
     markersRef.current.forEach(({ el }, id) => {
       const s = SPOTS.find((q) => q.id === id)!;
-      const hidden = filter !== "All" && s.cat !== filter;
+      const hiddenByCat = filter !== "All" && s.cat !== filter;
+      const hiddenByRainOnly = !!s.rainyOnly && !rainy && selected !== id;
+      const hiddenByRunPark = !!s.runPark && !showRunParks && selected !== id;
+      const hiddenByShop = !!s.shopGallery && !showShops && selected !== id;
+      const hidden = hiddenByCat || hiddenByRainOnly || hiddenByRunPark || hiddenByShop;
       el.classList.toggle("is-hidden", hidden);
       el.classList.toggle("is-selected", selected === id);
       el.classList.toggle("is-visited", !!visited[id]);
@@ -700,7 +746,7 @@ export default function App() {
       if (procida && stop) el.dataset.stop = String(stop.n);
       else if (procida) el.classList.add("is-day-dim");
     });
-  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy, procida]);
+  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy, procida, showRunParks, showShops]);
 
   // Sync selection, hover, day filter, lighting mood, and rainy state into the Three.js hero storefronts layer.
   useEffect(() => {
@@ -1314,12 +1360,139 @@ export default function App() {
     return unsub;
   }, []);
 
+  // Opt-in Naples Story Pins layer (OFF by default so sunny map stays calm)
+  useEffect(() => {
+    for (const m of storyMarkersRef.current) m.remove();
+    storyMarkersRef.current = [];
+    const map = mapRef.current;
+    if (!map || !ready || !showStories) return;
+    for (const st of STORY_PINS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "story-pin";
+      btn.setAttribute("aria-label", "Story: " + st.title);
+      btn.innerHTML =
+        '<span class="story-pin-dot" aria-hidden="true">✦</span>' +
+        '<span class="story-pin-label">' + st.title + "</span>";
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setSelected(null);
+        setSelectedCustom(null);
+        setSelectedStory(st);
+        map.flyTo({ center: [st.lng, st.lat], zoom: Math.max(map.getZoom(), 15.8), pitch: is3D ? 48 : 0, duration: 900, essential: true });
+      });
+      const marker = new Marker({ element: btn, anchor: "bottom" }).setLngLat([st.lng, st.lat]).addTo(map);
+      storyMarkersRef.current.push(marker);
+    }
+    return () => {
+      for (const m of storyMarkersRef.current) m.remove();
+      storyMarkersRef.current = [];
+    };
+  }, [showStories, ready, is3D]);
+
+  useEffect(() => {
+    const unsub = onSnapshot(
+      collection(db, ...TRIP_VITALS_PATH),
+      (snap) => {
+        const next: VitalsMap = {};
+        snap.forEach((d) => {
+          const v = d.data();
+          if (
+            isTripDay(v.day) &&
+            (v.player === "david" || v.player === "ale") &&
+            typeof v.activeCalories === "number" &&
+            typeof v.sleepScore === "number" &&
+            typeof v.stressLevel === "number"
+          ) {
+            next[d.id] = {
+              day: v.day,
+              player: v.player,
+              activeCalories: v.activeCalories,
+              sleepScore: v.sleepScore,
+              stressLevel: v.stressLevel,
+              steps: typeof v.steps === "number" ? v.steps : undefined,
+            };
+          }
+        });
+        setVitals(next);
+      },
+      () => undefined,
+    );
+    return unsub;
+  }, []);
+
+  const saveVital = (entry: VitalEntry) => {
+    const docId = vitalDocId(entry.day, entry.player);
+    setVitals((prev) => ({ ...prev, [docId]: entry }));
+    const payload: Record<string, unknown> = {
+      day: entry.day,
+      player: entry.player,
+      activeCalories: entry.activeCalories,
+      sleepScore: entry.sleepScore,
+      stressLevel: entry.stressLevel,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof entry.steps === "number") payload.steps = entry.steps;
+    setDoc(doc(db, ...TRIP_VITALS_PATH, docId), payload, { merge: true }).catch(() => setSync("offline"));
+    showToast(
+      entry.activeCalories >= 1000
+        ? `Golden Slice unlocked! ${entry.activeCalories} kcal saved.`
+        : `Saved ${entry.player === "david" ? "David" : "Ale"}'s Garmin vitals.`,
+    );
+  };
+
+  const toggleRun = (runId: string) => {
+    const wasOn = activeRunIds.includes(runId);
+    const next = wasOn ? activeRunIds.filter((id) => id !== runId) : [...activeRunIds, runId];
+    setActiveRunIds(next);
+    if (!wasOn) {
+      setShowRunParks(true);
+      const r = RUN_ROUTES.find((x) => x.id === runId);
+      const map = mapRef.current;
+      if (r && map && r.coords.length >= 2) {
+        const b = new LngLatBounds();
+        for (const [lng, lat] of r.coords) b.extend([lng, lat]);
+        map.fitBounds(b, {
+          padding: isMobile() ? { top: 120, bottom: 110, left: 40, right: 40 } : { top: 120, bottom: 90, left: 100, right: 120 },
+          pitch: is3D ? 44 : 0,
+          maxZoom: 15.2,
+          duration: 1200,
+          essential: true,
+        });
+        if (isMobile()) setDrawer(null);
+      }
+    }
+  };
+
+  const flyToLocation = (lng: number, lat: number, spotId?: string) => {
+    setDrawer(null);
+    if (spotId) {
+      const sp = SPOTS.find((q) => q.id === spotId);
+      if (sp?.runPark) setShowRunParks(true);
+      if (sp?.rainyOnly) setRainy(true);
+      selectSpot(spotId);
+      return;
+    }
+    const map = mapRef.current;
+    if (map) {
+      map.flyTo({ center: [lng, lat], zoom: 16.2, pitch: is3D ? 48 : 0, duration: 1200, essential: true });
+    }
+  };
+
   const toggleVisited = (id: string) => {
     const next = !visited[id];
     setVisited((prev) => ({ ...prev, [id]: next }));
-    if (id === "concettina" && next) {
-      setConfettiTrigger((n) => n + 1);
-      showToast("World Pizza Day Champion · Sun 17 Jan!");
+    if (next) {
+      const markerEl = markersRef.current.get(id)?.el;
+      if (markerEl) {
+        markerEl.classList.remove("pin-just-stamped");
+        void markerEl.offsetWidth;
+        markerEl.classList.add("pin-just-stamped");
+        window.setTimeout(() => markerEl.classList.remove("pin-just-stamped"), 650);
+      }
+      if (id === "concettina") {
+        showToast("World Pizza Day Champion · Sun 17 Jan!");
+      }
     }
     setDoc(doc(db, ...TRIP_SPOTS_PATH, id), { visited: next, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
       setSync("offline"),
@@ -1557,7 +1730,21 @@ export default function App() {
     for (const cls of ["ferry-route-casing", "ferry-route-line"]) {
       svg.querySelector("." + cls)?.setAttribute("d", ferryD);
     }
-  }, [routeKey, routes, showRoutes]);
+
+    for (const r of RUN_ROUTES) {
+      const on = activeRunIds.includes(r.id);
+      let dStr = "";
+      if (on && r.coords.length >= 2) {
+        const rpts = r.coords.map(([lng, lat]) => map.project([lng, lat]));
+        dStr = rpts.map((p, i) => (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ");
+      }
+      const casing = svg.querySelector(`.run-route-${r.id}-casing`);
+      const line = svg.querySelector(`.run-route-${r.id}-line`);
+      casing?.setAttribute("d", dStr);
+      line?.setAttribute("d", dStr);
+      if (line) (line as SVGPathElement).style.stroke = r.color;
+    }
+  }, [routeKey, routes, showRoutes, activeRunIds]);
   const drawRouteRef = useRef(drawRoute);
   drawRouteRef.current = drawRoute;
 
@@ -1670,6 +1857,7 @@ export default function App() {
         (selectedSpot ? " has-card" : "") +
         (drawer ? " has-drawer" : "") +
         (mapZoom < 14.5 ? " is-wide-zoom" : "") +
+        (mapZoom < 12.5 ? " is-area-hidden" : "") +
         (rainy ? " is-rainy" : "") +
         " is-mood-" +
         mood
@@ -1677,7 +1865,6 @@ export default function App() {
     >
       <div ref={mapNode} className="map" />
       <RainCanvas active={rainy} />
-      <ConfettiBurst trigger={confettiTrigger} />
       {mapError && <div className="map-error">{mapError}</div>}
 
       <div className={"load-curtain" + (curtainHidden ? " is-hidden" : "")} aria-hidden={curtainHidden}>
@@ -1704,7 +1891,10 @@ export default function App() {
           />
           <div className="brand-text">
             <h1>Napoli</h1>
-            <p>David &amp; Alejandra · Fri 15 to Mon 18 Jan 2027</p>
+            <p>
+              <span className="brand-sub-desktop">David &amp; Alejandra · Fri 15 to Mon 18 Jan 2027</span>
+              <span className="brand-sub-mobile">15–18 Jan 2027</span>
+            </p>
           </div>
           <div className="brand-actions">
             {weather && online && (
@@ -2125,7 +2315,7 @@ export default function App() {
       {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
       {guide && <GuideModal kind={guide} onClose={() => setGuide(null)} />}
       {wrappedOpen && (
-        <WrappedModal visited={visited} records={records} routes={routes} onClose={() => setWrappedOpen(false)} onError={showToast} />
+        <WrappedModal visited={visited} records={records} routes={routes} vitals={vitals} onClose={() => setWrappedOpen(false)} onError={showToast} />
       )}
 
       {toast && (
@@ -2134,9 +2324,59 @@ export default function App() {
         </div>
       )}
 
+      {selectedStory && !selectedSpot && (
+        <aside className="card story-card" aria-live="polite" aria-label={selectedStory.title} data-story-card={selectedStory.id}>
+          <div className="card-grip" aria-hidden="true" />
+          <button type="button" className="card-close" aria-label="Close story" onClick={() => setSelectedStory(null)}>
+            <X size={17} strokeWidth={2} />
+          </button>
+          <div className="story-card-body">
+            <span className="story-era">{selectedStory.era}</span>
+            <h2>{selectedStory.title}</h2>
+            <p className="story-hood"><MapPin size={13} strokeWidth={2} /> {selectedStory.neighborhood}</p>
+            <p className="story-hook">{selectedStory.hook}</p>
+            <p className="story-text">{selectedStory.story}</p>
+            <div className="story-tryit">
+              <strong>Try it together</strong>
+              <p>{selectedStory.tryIt}</p>
+            </div>
+          </div>
+        </aside>
+      )}
+
       {selectedSpot && (
-        <aside ref={cardRef} className="card" aria-live="polite" data-spot={selectedSpot.id}>
-          <div className="card-grip" />
+        <aside
+          ref={cardRef}
+          className="card"
+          aria-live="polite"
+          aria-label={selectedSpot.name}
+          data-spot={selectedSpot.id}
+          style={cardDragY > 0 ? { transform: `translateY(${cardDragY}px)`, transition: "none" } : undefined}
+        >
+          <div
+            className="card-grip"
+            aria-label="Drag down to close spot card"
+            onPointerDown={(e) => {
+              cardDragRef.current = e.clientY;
+              (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (cardDragRef.current == null) return;
+              const dy = Math.max(0, e.clientY - cardDragRef.current);
+              setCardDragY(dy);
+            }}
+            onPointerUp={(e) => {
+              if (cardDragRef.current == null) return;
+              const dy = e.clientY - cardDragRef.current;
+              cardDragRef.current = null;
+              setCardDragY(0);
+              if (dy > 80) setSelected(null);
+            }}
+            onPointerCancel={() => {
+              cardDragRef.current = null;
+              setCardDragY(0);
+            }}
+          />
           <button type="button" className="card-close" aria-label="Close card" onClick={() => setSelected(null)}>
             <X size={17} strokeWidth={2} />
           </button>
@@ -2195,6 +2435,7 @@ export default function App() {
             </p>
           )}
           <p className="card-tip">{selectedSpot.tip}</p>
+          <SignatureMenu spotId={selectedSpot.id} />
           {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id) && (
             <p className="card-days">
               <strong>Fri 15 to Mon 18 Jan:</strong> {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id)!.note}
@@ -2245,8 +2486,26 @@ export default function App() {
       {drawer && (
         <>
           <div className="scrim" onClick={() => setDrawer(null)} />
-          <section className="drawer" aria-label="Spot directory">
-            <div className="drawer-grip" aria-hidden="true" />
+          <section className={"drawer" + (drawerSnap === "peek" ? " is-peek" : "")} aria-label="Spot directory">
+            <div
+              className="drawer-grip"
+              aria-label="Drag to resize sheet"
+              onClick={() => setDrawerSnap((s) => (s === "peek" ? "full" : "peek"))}
+              onPointerDown={(e) => {
+                drawerDragRef.current = e.clientY;
+                (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+              }}
+              onPointerUp={(e) => {
+                if (drawerDragRef.current == null) return;
+                const dy = e.clientY - drawerDragRef.current;
+                drawerDragRef.current = null;
+                if (dy > 55) setDrawerSnap("peek");
+                else if (dy < -40) setDrawerSnap("full");
+              }}
+              onPointerCancel={() => {
+                drawerDragRef.current = null;
+              }}
+            />
             <div className="drawer-head">
               <div className="tabs" role="tablist">
                 {(
@@ -2295,6 +2554,20 @@ export default function App() {
                   <BookOpen size={14} strokeWidth={2} />
                   <span>Cheat Sheet</span>
                 </button>
+                <button
+                  type="button"
+                  className="drawer-tool"
+                  data-open-runs
+                  onClick={() => {
+                    setDrawer("journal");
+                    setJournalSubTab("runs");
+                    setJournalSubSignal((n) => n + 1);
+                  }}
+                  title="Running routes and tours"
+                >
+                  <Footprints size={14} strokeWidth={2} />
+                  <span>Runs &amp; Tours</span>
+                </button>
                 <button type="button" className="drawer-tool" data-open-wrapped onClick={() => setWrappedOpen(true)} title="Napoli Wrapped keepsake">
                   <Stamp size={14} strokeWidth={2} />
                   <span>Wrapped</span>
@@ -2310,17 +2583,6 @@ export default function App() {
               </button>
               {filtersOpen && (
                 <div className="filters-body">
-                  <div className="filters-group">
-                    <span className="filters-label">Category</span>
-                    <div className="pill-row" role="group" aria-label="Category filter">
-                      {CATS.map((c) => (
-                        <button key={c} type="button" className={"pill pill-sm" + (filter === c ? " is-active" : "")} aria-pressed={filter === c} onClick={() => setFilter(c)}>
-                          {c !== "All" && catIcon(c, 13)}
-                          <span>{c}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                   <div className="filters-group">
                     <span className="filters-label">Neighbourhood</span>
                     <div className="pill-row" role="group" aria-label="Neighbourhood">
@@ -2358,6 +2620,20 @@ export default function App() {
                       ))}
                     </div>
                   </div>
+                  <div className="filters-group">
+                    <span className="filters-label">Optional map layers</span>
+                    <div className="pill-row" role="group" aria-label="Optional map layers">
+                      <button type="button" className={"pill pill-sm" + (showStories ? " is-active" : "")} aria-pressed={showStories} data-toggle-stories onClick={() => setShowStories((v) => !v)}>
+                        ✦ Naples Stories (7)
+                      </button>
+                      <button type="button" className={"pill pill-sm" + (showShops ? " is-active" : "")} aria-pressed={showShops} data-toggle-shops onClick={() => setShowShops((v) => !v)}>
+                        Galleries &amp; Shops (4)
+                      </button>
+                      <button type="button" className={"pill pill-sm" + (showRunParks ? " is-active" : "")} aria-pressed={showRunParks} data-toggle-parks onClick={() => setShowRunParks((v) => !v)}>
+                        Runs &amp; Parks (3)
+                      </button>
+                    </div>
+                  </div>
                   <div className="filters-group filters-actions">
                     <button type="button" className="pill pill-sm" onClick={toggle3D}>{is3D ? "Switch to 2D" : "Switch to 3D"}</button>
                     <button type="button" className={"pill pill-sm" + (dropMode ? " is-active" : "")} onClick={() => { setDropMode((v) => !v); setDrawer(null); }}>+ Drop pin</button>
@@ -2380,15 +2656,21 @@ export default function App() {
                     <div className="bar-fill" style={{ width: `${(visitedCount / SPOTS.length) * 100}%` }} />
                   </div>
                 </div>
-                <div className="pill-row drawer-filters">
+                <div className="pill-row drawer-filters" role="group" aria-label="Category filter">
                   {CATS.map((c) => (
                     <button
                       key={c}
                       type="button"
                       className={"pill pill-sm" + (dirCat === c ? " is-active" : "")}
-                      onClick={() => setDirCat(c)}
+                      aria-pressed={dirCat === c}
+                      data-cat-pill={c.toLowerCase()}
+                      onClick={() => {
+                        setDirCat(c);
+                        setFilter(c);
+                      }}
                     >
-                      {c}
+                      {c !== "All" && catIcon(c, 13)}
+                      <span>{c}</span>
                     </button>
                   ))}
                 </div>
@@ -2418,10 +2700,12 @@ export default function App() {
                             {s.address} · {s.area}
                           </span>
                         </span>
-                        <span className="day-badge day-badge-sm">{dayBadge(plannedDay(s.id)).replace(" Jan", "")}</span>
-                        {s.time && plannedDay(s.id) && <span className="time-chip time-chip-sm">{s.time}</span>}
-                        {s.rainyBackup && <span className="badge badge-sm">Rainy backup</span>}
-                        {s.caveat && <span className="badge badge-sm">{s.caveat}</span>}
+                        <span className="row-meta">
+                          {plannedDay(s.id) && <span className="day-badge day-badge-sm">{dayBadge(plannedDay(s.id)).replace(" Jan", "")}</span>}
+                          {s.time && plannedDay(s.id) && <span className="time-chip time-chip-sm">{s.time}</span>}
+                          {s.rainyBackup && <span className="badge badge-sm">Rainy backup</span>}
+                          {s.caveat && <span className="badge badge-sm">{s.caveat}</span>}
+                        </span>
                         <ChevronRight size={16} className="row-chev" />
                       </button>
                     </li>
@@ -2451,6 +2735,16 @@ export default function App() {
                 onClearRoute={clearRoute}
                 onOpenSpot={openFromList}
                 onError={showToast}
+                visited={visited}
+                vitals={vitals}
+                onSaveVital={saveVital}
+                activeRunIds={activeRunIds}
+                onToggleRun={toggleRun}
+                showRunParks={showRunParks}
+                onToggleRunParks={() => setShowRunParks((v) => !v)}
+                onFlyTo={flyToLocation}
+                initialSubTab={journalSubTab}
+                subTabSignal={journalSubSignal}
                 loggedPlaces={Object.values(loggedPlaces).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))}
                 onSaveLogged={saveLoggedPlace}
                 onDeleteLogged={deleteLoggedPlace}

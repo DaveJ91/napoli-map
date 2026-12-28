@@ -1,4 +1,7 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import GamePanel from "./GamePanel";
+import RunsToursPanel from "./RunsToursPanel";
+import type { VitalEntry, VitalsMap } from "./vitals";
 import { Check, ChevronRight, Eye, EyeOff, Footprints, Trash2, Trophy, Upload } from "lucide-react";
 import { SPOTS } from "./spots";
 import LogPlaceForm from "./LogPlaceForm";
@@ -30,6 +33,16 @@ type Props = {
   onClearRoute: (p: Player) => void;
   onOpenSpot: (id: string) => void;
   onError: (msg: string) => void;
+  visited: Record<string, boolean>;
+  vitals: VitalsMap;
+  onSaveVital: (entry: VitalEntry) => void;
+  activeRunIds: string[];
+  onToggleRun: (id: string) => void;
+  showRunParks: boolean;
+  onToggleRunParks: () => void;
+  onFlyTo: (lng: number, lat: number, spotId?: string) => void;
+  initialSubTab?: "game" | "journal" | "runs";
+  subTabSignal?: number;
   loggedPlaces: LoggedPlace[];
   onSaveLogged: (p: { name: string; note?: string; category?: LoggedCategory; rating?: number }) => void;
   onDeleteLogged: (id: string) => void;
@@ -80,11 +93,28 @@ export default function JournalTab({
   onClearRoute,
   onOpenSpot,
   onError,
+  visited,
+  vitals,
+  onSaveVital,
+  activeRunIds,
+  onToggleRun,
+  showRunParks,
+  onToggleRunParks,
+  onFlyTo,
+  initialSubTab,
+  subTabSignal,
   loggedPlaces,
   onSaveLogged,
   onDeleteLogged,
   logFocusSignal,
 }: Props) {
+  const [subTab, setSubTab] = useState<"game" | "journal" | "runs">(initialSubTab ?? "game");
+  useEffect(() => {
+    if (initialSubTab) setSubTab(initialSubTab);
+  }, [initialSubTab, subTabSignal]);
+  useEffect(() => {
+    if (logFocusSignal && logFocusSignal > 0) setSubTab("journal");
+  }, [logFocusSignal]);
   const davidInputRef = useRef<HTMLInputElement>(null);
   const aleInputRef = useRef<HTMLInputElement>(null);
 
@@ -108,6 +138,40 @@ export default function JournalTab({
 
   return (
     <div className="journal">
+      <div className="seg journal-subtabs" role="tablist" aria-label="Journal sections">
+        <button type="button" role="tab" aria-selected={subTab === "game"} className={subTab === "game" ? "is-active" : ""} data-journal-subtab="game" onClick={() => setSubTab("game")}>
+          Game &amp; Vitals
+        </button>
+        <button type="button" role="tab" aria-selected={subTab === "journal"} className={subTab === "journal" ? "is-active" : ""} data-journal-subtab="journal" onClick={() => setSubTab("journal")}>
+          Journal &amp; Log
+        </button>
+        <button type="button" role="tab" aria-selected={subTab === "runs"} className={subTab === "runs" ? "is-active" : ""} data-journal-subtab="runs" onClick={() => setSubTab("runs")}>
+          Runs &amp; Tours
+        </button>
+      </div>
+      {subTab === "game" ? (
+        <GamePanel
+          player={player}
+          onPlayerChange={onPlayerChange}
+          visited={visited}
+          records={records}
+          quests={quests}
+          onToggleQuest={onToggleQuest}
+          vitals={vitals}
+          onSaveVital={onSaveVital}
+          onOpenSpot={onOpenSpot}
+          onToast={onError}
+        />
+      ) : subTab === "runs" ? (
+        <RunsToursPanel
+          activeRunIds={activeRunIds}
+          onToggleRun={onToggleRun}
+          showRunParks={showRunParks}
+          onToggleRunParks={onToggleRunParks}
+          onFlyTo={onFlyTo}
+        />
+      ) : (
+        <>
       <div className="player-bar journal-player-bar">
         <span className="player-label">Who&apos;s tapping?</span>
         <div className="player-switch" role="group" aria-label="Active player">
@@ -289,6 +353,8 @@ export default function JournalTab({
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }
