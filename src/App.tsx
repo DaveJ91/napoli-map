@@ -125,6 +125,15 @@ function loadDays(): DayOverrides {
   return {};
 }
 
+/** Procida "Island Detour", Ale's sunny-Sunday alternate plan. */
+const PROCIDA_IDS = ["molo_beverello", "corricella", "caracale"];
+const PROCIDA_STOPS: { id: string; n: number; time: string; label: string }[] = [
+  { id: "molo_beverello", n: 1, time: "09:00", label: "Hydrofoil from Molo Beverello" },
+  { id: "corricella", n: 2, time: "10:00", label: "Terra Murata & Marina Corricella" },
+  { id: "caracale", n: 3, time: "12:30", label: "Caracalé seafood lunch" },
+  { id: "molo_beverello", n: 4, time: "15:00", label: "Boat back to Naples" },
+];
+
 const DEFAULT_DAY: Record<string, TripDay | undefined> = Object.fromEntries(SPOTS.map((s) => [s.id, s.day]));
 
 function dayBadge(day: TripDay | undefined): string {
@@ -154,7 +163,7 @@ function zoomForSpan(map: MLMap, span: number, lat: number) {
 // the prototype's wide framing, so the view stays close enough for 3D buildings.
 function fitAllSpots(map: MLMap, animate: boolean, pitch: number, bearing: number) {
   const b = new LngLatBounds();
-  for (const s of SPOTS) if (!s.dayTrip) b.extend([s.lng, s.lat]);
+  for (const s of SPOTS) if (!s.dayTrip && !s.regional) b.extend([s.lng, s.lat]);
   const mobile = isMobile();
   map.fitBounds(b, {
     padding: mobile
@@ -222,6 +231,7 @@ export default function App() {
   const [dirCat, setDirCat] = useState<"All" | Cat>("All");
   const [gpsState, setGpsState] = useState<"off" | "locating" | "on">("off");
   const [toast, setToast] = useState<string | null>(null);
+  const [procida, setProcida] = useState(false);
   const [rainy, setRainy] = useState<boolean>(() => {
     try {
       return localStorage.getItem(WEATHER_STORE_KEY) === "rainy";
@@ -367,7 +377,7 @@ export default function App() {
     const map = mapRef.current;
     if (!map) return;
     const mobile = isMobile();
-    const targetZoom = s.dayTrip ? 13.5 : 17.2;
+    const targetZoom = s.id === "vesuvius" || s.id === "pompeii" ? 13.5 : 17.2;
     map.flyTo({
       center: [s.lng, s.lat],
       zoom: targetZoom,
@@ -488,6 +498,8 @@ export default function App() {
           "walk-route-ale",
           "day-route-casing",
           "day-route-line",
+          "ferry-route-casing",
+          "ferry-route-line",
         ]) {
           const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
           path.setAttribute("class", cls);
@@ -566,21 +578,30 @@ export default function App() {
       const stopNo = match ? stopsForDay(dayFilter).findIndex((s) => s.id === id) + 1 : 0;
       el.dataset.stop = stopNo ? String(stopNo) : "";
     });
-  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy]);
+    markersRef.current.forEach(({ el }, id) => {
+      const stop = PROCIDA_STOPS.find((p) => p.id === id);
+      el.classList.toggle("is-procida-stop", procida && !!stop);
+      if (procida && stop) el.dataset.stop = String(stop.n);
+      else if (procida) el.classList.add("is-day-dim");
+    });
+  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy, procida]);
 
   // Sync selection, hover, day filter, lighting mood, and rainy state into the Three.js hero storefronts layer.
   useEffect(() => {
-    const dayMatchIds =
-      dayFilter === "all" ? null : new Set(stopsForDay(dayFilter).map((s) => s.id));
+    const dayMatchIds = procida
+      ? new Set(PROCIDA_IDS)
+      : dayFilter === "all"
+        ? null
+        : new Set(stopsForDay(dayFilter).map((s) => s.id));
     heroLayerRef.current?.setState({
       selectedId: selected,
       hoveredId: hovered,
       rainy,
       mood,
-      dayFilter,
+      dayFilter: procida ? "procida" : dayFilter,
       dayMatchIds,
     });
-  }, [selected, hovered, rainy, mood, dayFilter, stopsForDay, ready]);
+  }, [selected, hovered, rainy, mood, dayFilter, stopsForDay, ready, procida]);
 
   // Lighting mood (Morning Espresso / Golden Hour / Evening Lanterns) + Rainy weather shift.
   useEffect(() => {
@@ -1063,6 +1084,69 @@ export default function App() {
     deleteDoc(doc(db, ...TRIP_ROUTES_PATH, who)).catch(() => setSync("offline"));
   };
 
+  const procidaRef = useRef(procida);
+  procidaRef.current = procida;
+
+  const frameProcida = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const b = new LngLatBounds();
+    for (const id of PROCIDA_IDS) {
+      const sp = SPOTS.find((q) => q.id === id);
+      if (sp) b.extend([sp.lng, sp.lat]);
+    }
+    const mobile = isMobile();
+    map.fitBounds(b, {
+      padding: mobile ? { top: 300, bottom: 120, left: 46, right: 96 } : { top: 250, bottom: 170, left: 120, right: 130 },
+      pitch: is3D ? 28 : 0,
+      bearing: 0,
+      maxZoom: 13,
+      duration: 1800,
+      essential: true,
+    });
+  }, [is3D]);
+
+  const toggleProcida = () => {
+    if (rainy) return;
+    const next = !procida;
+    setProcida(next);
+    setSelected(null);
+    if (next) {
+      setDayFilter("all");
+      setPreset("");
+      window.setTimeout(() => frameProcida(), 0);
+    } else {
+      const map = mapRef.current;
+      if (map) fitAllSpots(map, true, is3D ? PRESETS[0].pitch : 0, PRESETS[0].bearing);
+    }
+  };
+
+  // Rainy mode: the Procida detour is a sunny-Sunday plan only.
+  useEffect(() => {
+    if (rainy && procida) setProcida(false);
+  }, [rainy, procida]);
+
+  useEffect(() => {
+    drawRouteRef.current();
+  }, [procida]);
+
+  const jumpProcida = (id: string) => {
+    setSelected(id);
+    const sp = SPOTS.find((q) => q.id === id);
+    const map = mapRef.current;
+    if (!sp || !map) return;
+    map.flyTo({
+      center: [sp.lng, sp.lat],
+      zoom: 16.4,
+      pitch: 58,
+      bearing: -12,
+      duration: 1600,
+      curve: 1.3,
+      padding: isMobile() ? { top: 120, bottom: 330, left: 0, right: 0 } : { top: 110, bottom: 0, left: 0, right: 440 },
+      essential: true,
+    });
+  };
+
   // Route for the selected day. Drawn as an SVG overlay because MapLibre paints
   // 3D buildings over line layers, which would hide a GeoJSON route in the alleys.
   const routeStops = dayFilter === "all" ? [] : stopsForDay(dayFilter);
@@ -1090,6 +1174,37 @@ export default function App() {
       }
       svg.querySelector(`.walk-route-${who}-glow`)?.setAttribute("d", walkD);
       svg.querySelector(`.walk-route-${who}`)?.setAttribute("d", walkD);
+    }
+
+    // Procida detour: dashed sea-glass ferry curve from Molo Beverello out to Marina Corricella and Caracalé.
+    const molo = SPOTS.find((q) => q.id === "molo_beverello");
+    const corr = SPOTS.find((q) => q.id === "corricella");
+    const cara = SPOTS.find((q) => q.id === "caracale");
+    let ferryD = "";
+    if (procidaRef.current && molo && corr && cara) {
+      const a = map.project([molo.lng, molo.lat]);
+      const b = map.project([corr.lng, corr.lat]);
+      const c = map.project([cara.lng, cara.lat]);
+      // Bow the long crossing southwards over open water.
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      let nx = -dy / len;
+      let ny = dx / len;
+      if (ny < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const bow = len * 0.16;
+      ferryD =
+        "M" + a.x.toFixed(1) + " " + a.y.toFixed(1) +
+        "Q" + (mx + nx * bow).toFixed(1) + " " + (my + ny * bow).toFixed(1) + " " + b.x.toFixed(1) + " " + b.y.toFixed(1) +
+        "L" + c.x.toFixed(1) + " " + c.y.toFixed(1);
+    }
+    for (const cls of ["ferry-route-casing", "ferry-route-line"]) {
+      svg.querySelector("." + cls)?.setAttribute("d", ferryD);
     }
   }, [routeKey, routes, showRoutes]);
   const drawRouteRef = useRef(drawRoute);
@@ -1147,6 +1262,7 @@ export default function App() {
   }, [rainy]);
 
   const chooseDay = (d: DayFilter) => {
+    setProcida(false);
     setDayFilter(d);
     setSelected(null);
     setPreset("");
@@ -1321,11 +1437,49 @@ export default function App() {
               {d.pill}
             </button>
           ))}
+          <button
+            type="button"
+            className={"pill pill-day pill-procida" + (procida ? " is-active" : "")}
+            aria-pressed={procida}
+            disabled={rainy}
+            data-procida-toggle
+            title={rainy ? "Sunny Sunday only, hydrofoils skip rough seas" : "Sunny Sunday alternate: Procida island detour"}
+            onClick={toggleProcida}
+          >
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <path d="M1.5 11.2c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.3 1.2 1.6-1.2 3.3-1.2 1.6 1.2 3.2 1.2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              <path d="M3.4 8.6 4.6 4h6.8l1.2 4.6Z" fill="currentColor" opacity="0.9" />
+              <path d="M6.2 4V2.2h3.6V4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            </svg>
+            <span>Procida Detour</span>
+          </button>
         </div>
       </header>
 
-      {(rainy || dayFilter === "sat" || dayFilter === "sun") && (
+      {(rainy || procida || dayFilter === "sat" || dayFilter === "sun") && (
         <div className="status-banners">
+          {procida && (
+            <div className="procida-banner" role="status" data-procida-banner>
+              <div className="procida-banner-head">
+                <span className="procida-kicker">Procida detour · Sunny Sunday</span>
+                <span className="procida-fare">Hydrofoil €17.40 each way · 30 to 40 min</span>
+                <button type="button" className="procida-close" aria-label="Close Procida detour" onClick={toggleProcida}>
+                  <X size={14} strokeWidth={2.2} />
+                </button>
+              </div>
+              <div className="procida-steps">
+                {PROCIDA_STOPS.map((st, i) => (
+                  <span key={st.time} className="procida-step-wrap">
+                    {i > 0 && <span className="procida-arrow" aria-hidden="true">→</span>}
+                    <button type="button" className="procida-step" data-procida-step={st.time} title={st.label} onClick={() => jumpProcida(st.id)}>
+                      <span className="procida-time">{st.time}</span>
+                      <span className="procida-label">{st.label}</span>
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {rainy && (
             <div className="rain-banner" role="status">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -1473,6 +1627,14 @@ export default function App() {
               {selectedSpot.address} <span className="muted">· {selectedSpot.area}</span>
             </span>
           </p>
+          {selectedSpot.friendShoutout && (
+            <p className="friend-shoutout" data-shoutout>
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                <path d="M8 13.6S2 10.2 2 6.1A3.1 3.1 0 0 1 8 4.6a3.1 3.1 0 0 1 6 1.5c0 4.1-6 7.5-6 7.5Z" fill="currentColor" />
+              </svg>
+              <span>{selectedSpot.friendShoutout}</span>
+            </p>
+          )}
           <p className="card-tip">{selectedSpot.tip}</p>
           {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id) && (
             <p className="card-days">

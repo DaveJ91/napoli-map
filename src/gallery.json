@@ -457,5 +457,90 @@
       "tag": "Landmark",
       "caption": "Colourful LEGO window displays on the Via Scarlatti shopfront"
     }
+  ],
+  "molo_beverello": [
+    {
+      "src": "photos/molo_beverello/1.jpg",
+      "tag": "Hydrofoil",
+      "caption": "The Aldebaran hydrofoil alongside the quay at Molo Beverello"
+    },
+    {
+      "src": "photos/molo_beverello/2.jpg",
+      "tag": "Harbour",
+      "caption": "Hydrofoil at Molo Beverello with the old maritime station and Vesuvius behind"
+    },
+    {
+      "src": "photos/molo_beverello/3.jpg",
+      "tag": "Night",
+      "caption": "Molo Beverello and the port at night, with ferries and the lit hillside"
+    }
+  ],
+  "corricella": [
+    {
+      "src": "photos/corricella/1.jpg",
+      "tag": "Harbour",
+      "caption": "Pastel houses stacked above the fishing boats of Marina Corricella"
+    },
+    {
+      "src": "photos/corricella/2.jpg",
+      "tag": "Waterfront",
+      "caption": "Pink and yellow houses, boats and cafe tables along the Corricella quay"
+    },
+    {
+      "src": "photos/corricella/3.jpg",
+      "tag": "Terra Murata",
+      "caption": "The fortified walls of Terra Murata rising above the Corricella harbour"
+    }
+  ],
+  "caracale": [
+    {
+      "src": "photos/caracale/1.jpg",
+      "tag": "Terrace",
+      "caption": "Sunset table on the Caracalé terrace looking over the boats in Marina Corricella"
+    },
+    {
+      "src": "photos/caracale/2.jpg",
+      "tag": "Seafood",
+      "caption": "Spaghetti with mussels, clams and seafood at Caracalé"
+    },
+    {
+      "src": "photos/caracale/3.jpg",
+      "tag": "Food",
+      "caption": "Spaghetti with peppers, fish and parsley at Caracalé"
+    }
+  ],
+  "avpn": [
+    {
+      "src": "photos/avpn/1.jpg",
+      "tag": "Oven",
+      "caption": "AVPN pizzaiolo and a guest holding a Margherita beside the wood-fired oven"
+    },
+    {
+      "src": "photos/avpn/2.jpg",
+      "tag": "Class",
+      "caption": "Participants mixing dough at the Pizzaiolo Napoletano per un Giorno class"
+    },
+    {
+      "src": "photos/avpn/3.jpg",
+      "tag": "Lesson",
+      "caption": "An AVPN instructor guiding a guest through shaping the dough"
+    }
+  ],
+  "con_mollica": [
+    {
+      "src": "photos/con_mollica/1.jpg",
+      "tag": "Storefront",
+      "caption": "Queue outside the Con Mollica o Senza salumeria on Via Pignasecca"
+    },
+    {
+      "src": "photos/con_mollica/2.jpg",
+      "tag": "Panino",
+      "caption": "Donato holding a filled panino inside the Naples shop"
+    },
+    {
+      "src": "photos/con_mollica/3.jpg",
+      "tag": "Salumeria",
+      "caption": "Prosciutti and cured meats hanging inside the salumeria"
+    }
   ]
 }

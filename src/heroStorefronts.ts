@@ -139,10 +139,13 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     z: number,
     mat: THREE.Material,
     lowPoly = false,
+    rx = 0,
+    rz = 0,
   ): THREE.Mesh {
     const m = new THREE.Mesh(lowPoly ? cylLowGeo : cylGeo, mat);
     m.scale.set(rTop * 2, h, rTop * 2);
     m.position.set(x, y, z);
+    if (rx || rz) m.rotation.set(rx, 0, rz);
     parent.add(m);
     return m;
   }
@@ -852,6 +855,234 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         // Shuttered upper historic windows
         addShutteredWindow(model, -5.4, 14.0, 6.55, 2.6, 3.5, windowAmberMat, matShutter, matTrim);
         addShutteredWindow(model, 5.4, 14.0, 6.55, 2.6, 3.5, windowAmberMat, matShutter, matTrim);
+      } else if (spot.id === "molo_beverello") {
+        // ---- Molo Beverello (maritime stone quay, bollards & a white-and-teal hydrofoil alongside) ----
+        const matHullWhite = new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.42, metalness: 0.08 });
+        const matHullTeal = new THREE.MeshStandardMaterial({ color: 0x2f6d73, roughness: 0.45, metalness: 0.12 });
+        const matGlass = new THREE.MeshStandardMaterial({ color: 0x2b4a55, roughness: 0.18, metalness: 0.3 });
+        // Stone quay with a lighter coping edge and harbour water strip in front
+        addBox(model, 34, 1.6, 13, 0, 0.8, -3.5, matStoneCastle);
+        addBox(model, 34.6, 0.5, 1.2, 0, 1.75, 2.6, matTrim);
+        // Quay paving joints
+        for (const jx of [-12, -6, 0, 6, 12]) addBox(model, 0.18, 0.06, 11, jx, 1.62, -3.8, matStoneDark);
+        // Mooring bollards along the quay edge
+        for (const bx of [-13, -4.5, 4.5, 13]) {
+          addCyl(model, 0.55, 1.3, bx, 2.4, 1.9, matIron, true);
+          addSphere(model, 1.4, 0.7, 1.4, bx, 3.1, 1.9, matIron);
+        }
+        // Small ticket kiosk with a teal roof and glowing window
+        addBox(model, 6.2, 4.2, 4.4, -11.5, 3.7, -6.2, matParchment);
+        addBox(model, 7.0, 0.6, 5.2, -11.5, 6.1, -6.2, matHullTeal);
+        addBox(model, 3.6, 1.8, 0.2, -11.5, 4.1, -3.95, windowAmberMat);
+        // Hydrofoil hull: long white body with a teal waterline stripe, pointed bow
+        const hx = 3.5;
+        const hz = 9.2;
+        addBox(model, 22, 2.6, 5.2, hx, 1.6, hz, matHullWhite);
+        addBox(model, 22.2, 0.7, 5.35, hx, 0.55, hz, matHullTeal);
+        const bow = new THREE.Mesh(coneGeo, matHullWhite);
+        bow.scale.set(5.2, 6.2, 2.6);
+        bow.rotation.z = -Math.PI / 2;
+        bow.position.set(hx + 14.0, 1.6, hz);
+        model.add(bow);
+        const bowStripe = new THREE.Mesh(coneGeo, matHullTeal);
+        bowStripe.scale.set(5.35, 2.2, 0.7);
+        bowStripe.rotation.z = -Math.PI / 2;
+        bowStripe.position.set(hx + 12.2, 0.55, hz);
+        model.add(bowStripe);
+        // Passenger cabin with dark window band and teal roof
+        addBox(model, 15.5, 2.8, 4.4, hx - 1.2, 4.3, hz, matHullWhite);
+        addBox(model, 14.6, 1.3, 4.55, hx - 1.2, 4.45, hz, matGlass);
+        addBox(model, 16.2, 0.5, 4.8, hx - 1.2, 5.95, hz, matHullTeal);
+        // Bridge and mast
+        addBox(model, 4.2, 2.0, 3.4, hx + 4.6, 7.1, hz, matHullWhite);
+        addBox(model, 3.6, 1.0, 3.5, hx + 4.8, 7.2, hz, matGlass);
+        addCyl(model, 0.12, 3.2, hx - 3.5, 7.7, hz, matIron, true);
+        // Hydrofoil struts and foil beneath the hull
+        addBox(model, 0.35, 1.6, 0.35, hx + 6.5, -0.3, hz - 2.0, matHullTeal);
+        addBox(model, 0.35, 1.6, 0.35, hx + 6.5, -0.3, hz + 2.0, matHullTeal);
+        addBox(model, 1.2, 0.25, 6.4, hx + 6.5, -1.0, hz, matHullTeal);
+      } else if (spot.id === "corricella") {
+        // ---- Marina Corricella, Procida (stacked pastel harbour houses, arches & moored fishing boats) ----
+        const matPastelPink = new THREE.MeshStandardMaterial({ color: 0xe7a48f, roughness: 0.82, metalness: 0.03 });
+        const matPastelYellow = new THREE.MeshStandardMaterial({ color: 0xefd08a, roughness: 0.82, metalness: 0.03 });
+        const matPastelPeach = new THREE.MeshStandardMaterial({ color: 0xf0bf98, roughness: 0.82, metalness: 0.03 });
+        const matPastelCream = new THREE.MeshStandardMaterial({ color: 0xf6ecd8, roughness: 0.8, metalness: 0.03 });
+        const matPastelRose = new THREE.MeshStandardMaterial({ color: 0xd98c86, roughness: 0.82, metalness: 0.03 });
+        const matBoatBlue = new THREE.MeshStandardMaterial({ color: 0x3b6f9c, roughness: 0.6, metalness: 0.06 });
+        const matBoatRed = new THREE.MeshStandardMaterial({ color: 0xb8453a, roughness: 0.6, metalness: 0.06 });
+        // Harbour quay
+        addBox(model, 40, 1.4, 24, 0, 0.7, -2, matStoneCastle);
+        addBox(model, 40.4, 0.4, 1.0, 0, 1.5, 9.6, matTrim);
+        // Back row: Terra Murata fortified wall with crenellations
+        addBox(model, 38, 7.5, 3.2, 0, 5.1, -11.2, matStoneDark);
+        for (let cx = -17; cx <= 17; cx += 4.2) addBox(model, 2.0, 1.6, 3.3, cx, 9.6, -11.2, matStoneDark);
+        // Stacked houses, back tier then front tier
+        const houses: [number, number, number, number, THREE.Material][] = [
+          [-14.5, 9.5, 7.5, -6.6, matPastelYellow],
+          [-6.8, 12.0, 7.8, -6.8, matPastelPink],
+          [1.2, 10.5, 7.6, -6.6, matPastelCream],
+          [9.0, 13.0, 7.4, -6.8, matPastelPeach],
+          [16.0, 9.0, 6.2, -6.6, matPastelRose],
+          [-12.0, 7.6, 6.6, 1.6, matPastelPeach],
+          [-4.6, 8.6, 7.4, 1.8, matPastelCream],
+          [3.4, 7.2, 7.0, 1.6, matPastelPink],
+          [11.0, 8.2, 7.2, 1.8, matPastelYellow],
+        ];
+        for (const [hx, hh, hw, hz, hm] of houses) {
+          addBox(model, hw, hh, 6.4, hx, 1.4 + hh / 2, hz, hm);
+          addBox(model, hw + 0.5, 0.45, 6.9, hx, 1.4 + hh + 0.2, hz, matRoof);
+          // Windows with pale surrounds
+          const rows = hh > 9 ? [0.62, 0.3] : [0.55];
+          for (const rf of rows) {
+            for (const wx of [-hw * 0.24, hw * 0.24]) {
+              addBox(model, 1.5, 2.1, 0.2, hx + wx, 1.4 + hh * rf, hz + 3.25, matTrim);
+              addBox(model, 1.1, 1.7, 0.26, hx + wx, 1.4 + hh * rf, hz + 3.28, windowAmberMat);
+            }
+          }
+        }
+        // Arched ground-floor doorways on the front tier
+        for (const ax of [-12.0, -4.6, 3.4, 11.0]) {
+          addBox(model, 1.8, 2.8, 0.25, ax, 2.8, 4.85, matWood);
+          addCyl(model, 0.9, 0.26, ax, 4.2, 4.86, matWood, false, Math.PI / 2, 0);
+        }
+        // External staircase climbing between houses
+        for (let i = 0; i < 6; i++) addBox(model, 1.6, 0.5, 1.1, -8.4, 1.65 + i * 0.55, 5.4 - i * 0.9, matTrim);
+        // Tiny moored fishing boats along the quay
+        const boats: [number, number, THREE.Material][] = [
+          [-13.5, 12.6, matBoatBlue],
+          [-6.0, 13.2, matHullBoat()],
+          [1.5, 12.5, matBoatRed],
+          [9.0, 13.3, matBoatBlue],
+          [15.5, 12.6, matHullBoat()],
+        ];
+        for (const [bx, bz, bm] of boats) {
+          addBox(model, 5.2, 1.1, 1.9, bx, 0.55, bz, bm);
+          addBox(model, 3.4, 0.25, 1.3, bx, 1.15, bz, matParchment);
+          const bBow = new THREE.Mesh(coneGeo, bm);
+          bBow.scale.set(1.9, 2.0, 1.1);
+          bBow.rotation.z = -Math.PI / 2;
+          bBow.position.set(bx + 3.4, 0.55, bz);
+          model.add(bBow);
+        }
+        function matHullBoat() {
+          return matCreamAwning;
+        }
+      } else if (spot.id === "caracale") {
+        // ---- Ristorante Caracalé, Procida (waterfront stone terrace, timber pergola, festoon lights & harbour tables) ----
+        const matSeaWall = new THREE.MeshStandardMaterial({ color: 0xb9a488, roughness: 0.9, metalness: 0.04 });
+        // Terrace platform and low sea wall facing the harbour
+        addBox(model, 30, 1.6, 20, 0, 0.8, 0, matSeaWall);
+        addBox(model, 30.4, 1.2, 0.9, 0, 2.1, 9.6, matStoneCastle);
+        addBox(model, 30.6, 0.3, 1.2, 0, 2.8, 9.6, matTrim);
+        // Restaurant building behind the terrace
+        addBox(model, 22, 11, 7.5, 0, 7.1, -6.2, matApricot);
+        addPitchedRoof(model, 22, 7.5, 12.6, 2.6, matRoof, matTrim, matRoofDark);
+        addBox(model, 3.4, 5.6, 0.4, 0, 4.4, -2.35, doorwayGlowMat);
+        addShutteredWindow(model, -6.6, 5.0, -2.35, 3.0, 3.8, windowAmberMat, matShutter, matTrim);
+        addShutteredWindow(model, 6.6, 5.0, -2.35, 3.0, 3.8, windowAmberMat, matShutter, matTrim);
+        addShutteredWindow(model, -6.6, 9.8, -2.35, 2.4, 3.0, windowAmberMat, matShutter, matTrim);
+        addShutteredWindow(model, 0, 9.8, -2.35, 2.4, 3.0, windowAmberMat, matShutter, matTrim);
+        addShutteredWindow(model, 6.6, 9.8, -2.35, 2.4, 3.0, windowAmberMat, matShutter, matTrim);
+        // Copper name plaque
+        addBox(model, 8.4, 1.2, 0.3, 0, 7.6, -2.3, matCopper);
+        // Timber pergola over the terrace
+        for (const [px, pz] of [[-11, -1.6], [11, -1.6], [-11, 8.2], [11, 8.2], [0, 8.2], [0, -1.6]] as [number, number][]) {
+          addBox(model, 0.5, 7.2, 0.5, px, 5.2, pz, matWood);
+        }
+        addBox(model, 23.4, 0.45, 0.5, 0, 8.9, -1.6, matWood);
+        addBox(model, 23.4, 0.45, 0.5, 0, 8.9, 8.2, matWood);
+        for (let rx = -11; rx <= 11; rx += 2.2) addBox(model, 0.28, 0.3, 10.6, rx, 9.25, 3.3, matWood);
+        // Festoon lights draped under the pergola
+        addFestoonString(model, -10.6, 10.6, 8.55, 8.0, 9, matIron, festoonBulbMat);
+        addFestoonString(model, -10.6, 10.6, 8.55, -1.2, 9, matIron, festoonBulbMat);
+        // Harbour-side dining tables with candles
+        for (const [tx, tz] of [[-7.2, 2.0], [0, 2.0], [7.2, 2.0], [-7.2, 6.4], [0, 6.4], [7.2, 6.4]] as [number, number][]) {
+          addBistroTable(model, tx, 1.6, tz, matParchment, matIron, matCopper, accentMat);
+        }
+        // Potted lemon trees at the terrace corners
+        addPottedCitrusTree(model, -13.2, 1.6, 7.6, matTerracottaPot, matWood, matFoliage, matFoliageLight, matLemon);
+        addPottedCitrusTree(model, 13.2, 1.6, 7.6, matTerracottaPot, matWood, matFoliage, matFoliageLight, matLemon);
+      } else if (spot.id === "avpn") {
+        // ---- AVPN Scuola di Pizza (warm brick pizza-school facade, domed oven glow & copper AVPN plaque) ----
+        const matBrick = new THREE.MeshStandardMaterial({ color: 0xa85a3c, roughness: 0.86, metalness: 0.03 });
+        const matBrickDark = new THREE.MeshStandardMaterial({ color: 0x87452d, roughness: 0.88, metalness: 0.03 });
+        const matOvenGlow = sotterraneaGlowMat;
+        addBox(model, 24, 1.4, 20, 0, 0.7, 1.4, matPlinth);
+        addBox(model, 20, 16.5, 14, 0, 9.6, -0.8, matBrick);
+        // Brick courses
+        for (let by = 3.2; by < 17; by += 2.2) addBox(model, 20.1, 0.16, 14.1, 0, by, -0.8, matBrickDark);
+        addBox(model, 20.8, 0.9, 14.8, 0, 18.2, -0.8, matTrim);
+        addPitchedRoof(model, 20, 14, 18.6, 3.0, matRoof, matTrim, matRoofDark);
+        // Copper AVPN plaque above the entrance
+        addBox(model, 12.4, 2.2, 0.4, 0, 11.6, 6.3, matBronze);
+        addBox(model, 11.4, 1.6, 0.52, 0, 11.6, 6.38, matCopper);
+        addBox(model, 9.6, 0.32, 0.58, 0, 11.6, 6.44, brassPlaqueMat);
+        // Arched entrance with warm glow
+        addBox(model, 5.0, 6.6, 0.5, -4.8, 4.7, 6.25, matTrim);
+        addBox(model, 3.8, 5.8, 0.62, -4.8, 4.4, 6.32, doorwayGlowMat);
+        addCyl(model, 1.9, 0.64, -4.8, 7.3, 6.32, doorwayGlowMat, false, Math.PI / 2, 0);
+        addCyl(model, 2.5, 0.5, -4.8, 7.3, 6.26, matTrim, false, Math.PI / 2, 0);
+        // Domed wood-fired oven seen through the big front window
+        addBox(model, 8.6, 6.4, 0.45, 4.4, 4.8, 6.25, matTrim);
+        addBox(model, 7.6, 5.4, 0.55, 4.4, 4.7, 6.3, matBrickDark);
+        addCyl(model, 2.6, 0.4, 4.4, 3.6, 6.5, matStoneDark, false, Math.PI / 2, 0);
+        const ovenDome = new THREE.Mesh(domeGeo, matParchment);
+        ovenDome.scale.set(5.2, 4.6, 0.5);
+        ovenDome.position.set(4.4, 3.6, 6.5);
+        model.add(ovenDome);
+        addBox(model, 2.4, 1.7, 0.3, 4.4, 3.0, 6.78, matOvenGlow);
+        addCyl(model, 1.2, 0.3, 4.4, 3.85, 6.78, matOvenGlow, false, Math.PI / 2, 0);
+        // Upper windows
+        for (const ux of [-6.2, 0, 6.2]) addShutteredWindow(model, ux, 14.8, 6.25, 2.4, 3.4, windowAmberMat, matShutter, matTrim);
+        // Oven chimney with steam
+        addBox(model, 2.4, 5.6, 2.4, 6.2, 22.0, -3.2, matBrickDark);
+        addBox(model, 2.9, 0.6, 2.9, 6.2, 25.0, -3.2, matTrim);
+        addSteamStack(model, steams, 6.2, 25.8, -3.2, 3, 9.0, 1.5, steamMat);
+        addFirewoodStack(model, 8.6, 1.4, 7.4, matWood, matFirewood);
+        addPottedCitrusTree(model, -9.0, 1.4, 7.8, matTerracottaPot, matWood, matFoliage, matFoliageLight, matLemon);
+      } else if (spot.id === "con_mollica") {
+        // ---- Con Mollica o Senza (Pignasecca salumeria: tiled counter, hanging prosciutti & striped awning) ----
+        const matProsciutto = new THREE.MeshStandardMaterial({ color: 0xa8483a, roughness: 0.62, metalness: 0.04 });
+        const matProsciuttoFat = new THREE.MeshStandardMaterial({ color: 0xf1dcc4, roughness: 0.7, metalness: 0.02 });
+        const matTile = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.35, metalness: 0.04 });
+        const matTileBlue = new THREE.MeshStandardMaterial({ color: 0x3f7f8c, roughness: 0.38, metalness: 0.05 });
+        addBox(model, 22, 1.4, 19, 0, 0.7, 1.5, matPlinth);
+        addBox(model, 18.5, 17.5, 13.5, 0, 10.1, -0.8, matOchre);
+        addPitchedRoof(model, 18.5, 13.5, 18.8, 3.2, matRoof, matTrim, matRoofDark);
+        // Painted shop sign
+        addBox(model, 14.0, 1.8, 0.4, 0, 11.2, 6.05, matWood);
+        addBox(model, 13.0, 1.2, 0.5, 0, 11.2, 6.12, matCreamAwning);
+        // Striped awning
+        addStripedAwning(model, 17.0, 9.8, 6.1, 7, matCopper, matCreamAwning);
+        // Open shopfront with tiled back wall
+        addBox(model, 15.6, 7.4, 0.4, 0, 5.1, 6.0, matTile);
+        for (let ty = 2.2; ty < 8.6; ty += 1.3) addBox(model, 15.6, 0.12, 0.44, 0, ty, 6.02, matTileBlue);
+        for (let tx = -6.5; tx <= 6.5; tx += 1.3) addBox(model, 0.12, 7.4, 0.44, tx, 5.1, 6.02, matTileBlue);
+        addBox(model, 15.8, 7.6, 0.2, 0, 5.1, 5.95, doorwayGlowMat);
+        // Hanging prosciutti from a rail
+        addBox(model, 14.6, 0.18, 0.18, 0, 8.3, 6.5, matIron);
+        for (let i = 0; i < 7; i++) {
+          const px = -6.3 + i * 2.1;
+          const drop = i % 2 === 0 ? 0 : 0.5;
+          addCyl(model, 0.05, 0.6, px, 7.95 - drop, 6.55, matIron, true);
+          addSphere(model, 1.25, 2.5, 0.9, px, 6.5 - drop, 6.55, matProsciutto);
+          addSphere(model, 0.9, 0.7, 0.95, px, 5.55 - drop, 6.55, matProsciuttoFat);
+        }
+        // Tiled counter in front of the shop
+        addBox(model, 15.0, 2.4, 2.2, 0, 2.6, 7.6, matTile);
+        addBox(model, 15.4, 0.3, 2.6, 0, 3.95, 7.6, matMarble);
+        for (let tx = -6.6; tx <= 6.6; tx += 1.4) addBox(model, 0.1, 2.3, 0.06, tx, 2.6, 8.72, matTileBlue);
+        addBox(model, 15.0, 0.12, 0.06, 0, 2.6, 8.72, matTileBlue);
+        // Glass display of cheeses and bread on the counter
+        addBox(model, 6.0, 1.3, 1.4, -3.8, 4.75, 7.5, matGlassCase());
+        addBox(model, 3.2, 0.9, 1.0, 4.2, 4.55, 7.5, matParchment);
+        function matGlassCase() {
+          return new THREE.MeshStandardMaterial({ color: 0xd9eef0, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.55 });
+        }
+        // Chalkboard and crates of bread outside
+        addChalkboardMenu(model, -8.6, 1.4, 8.4, matWood, matChalkboard, matCreamAwning);
+        addBox(model, 2.2, 1.2, 1.6, 8.4, 2.0, 8.6, matWood);
+        addSphere(model, 1.8, 0.8, 1.2, 8.4, 2.8, 8.6, matApricot);
       } else if (spot.cat === "Pizza") {
         // ---- Pizzerias (Da Michele, Sorbillo, 50 Kalò, Starita, Concettina) ----
         const wallMat = pizzeriaPalette[pIdx++ % pizzeriaPalette.length];

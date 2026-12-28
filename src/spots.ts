@@ -26,6 +26,10 @@ export type Spot = {
   rainyBackup?: boolean;
   /** Outside the city (Vesuvius, Pompeii). Left out of the "All Napoli" framing. */
   dayTrip?: boolean;
+  /** Outside the "All Napoli" framing and drawn at regional scale (Vesuvius, Pompeii, Procida). */
+  regional?: boolean;
+  /** Friend recommendation quote shown on the spot card. */
+  friendShoutout?: string;
 };
 
 export const SPOTS: Spot[] = [
@@ -124,7 +128,8 @@ export const SPOTS: Spot[] = [
     "lat": 40.853221,
     "lng": 14.2689331,
     "day": "sat",
-    "time": "08:00"
+    "time": "08:00",
+    "friendShoutout": "Sara's pick: sfogliatella right by Stazione Centrale"
   },
   {
     "id": "poppella",
@@ -137,7 +142,8 @@ export const SPOTS: Spot[] = [
     "lat": 40.857393,
     "lng": 14.2535798,
     "day": "sun",
-    "time": "10:30"
+    "time": "10:30",
+    "friendShoutout": "Sara & Yithzak's pick: 'Never tasted anything like it'"
   },
   {
     "id": "esterina",
@@ -151,7 +157,8 @@ export const SPOTS: Spot[] = [
     "lng": 14.2564314,
     "day": "mon",
     "time": "14:15",
-    "caveat": "Closed Sundays"
+    "caveat": "Closed Sundays",
+    "friendShoutout": "Sara's pick for pizza fritta"
   },
   {
     "id": "michele",
@@ -165,7 +172,8 @@ export const SPOTS: Spot[] = [
     "lat": 40.8497493,
     "lng": 14.263352,
     "day": "fri",
-    "time": "21:30"
+    "time": "21:30",
+    "friendShoutout": "Backed by Sara"
   },
   {
     "id": "sorbillo",
@@ -177,7 +185,8 @@ export const SPOTS: Spot[] = [
     "starter": true,
     "maps": "Gino Sorbillo Via dei Tribunali 32 Napoli",
     "lat": 40.8503878,
-    "lng": 14.2553401
+    "lng": 14.2553401,
+    "friendShoutout": "Dominik's most memorable pizza in Naples"
   },
   {
     "id": "kalo",
@@ -192,7 +201,8 @@ export const SPOTS: Spot[] = [
     "lng": 14.2255084,
     "day": "sat",
     "time": "19:00",
-    "caveat": "Booked"
+    "caveat": "Booked",
+    "friendShoutout": "Backed by Sara"
   },
   {
     "id": "starita",
@@ -295,7 +305,8 @@ export const SPOTS: Spot[] = [
     "lat": 40.841403,
     "lng": 14.245246,
     "day": "sat",
-    "time": "15:00"
+    "time": "15:00",
+    "friendShoutout": "Yithzak's must-do photo stop"
   },
   {
     "id": "vesuvius",
@@ -337,7 +348,8 @@ export const SPOTS: Spot[] = [
     "lat": 40.8574315,
     "lng": 14.2523228,
     "day": "sun",
-    "time": "12:30"
+    "time": "12:30",
+    "friendShoutout": "Yithzak's #1 pizzeria (bonus points in a Napoli shirt)"
   },
   {
     "id": "carmela",
@@ -378,6 +390,71 @@ export const SPOTS: Spot[] = [
     "maps": "LEGO Certified Store Via Alessandro Scarlatti 110 Napoli",
     "lat": 40.8438658,
     "lng": 14.2302157
+  },
+  {
+    "id": "molo_beverello",
+    "name": "Molo Beverello",
+    "cat": "Sights",
+    "address": "Molo Beverello, Via Acton, 80133 Napoli",
+    "area": "Waterfront",
+    "tip": "Procida detour, sunny Sunday. 09:00 hydrofoil out to Procida and 15:00 boat back: €17.40 each way, 30 to 40 minutes across the bay.",
+    "caveat": "Procida detour",
+    "maps": "Molo Beverello Molo Beverello, Via Acton, 80133 Napoli",
+    "lat": 40.8373523,
+    "lng": 14.25475
+  },
+  {
+    "id": "corricella",
+    "name": "Marina Corricella & Terra Murata, Procida",
+    "cat": "Sights",
+    "address": "Marina Corricella, Terra Murata, 80079 Procida (NA)",
+    "area": "Procida",
+    "tip": "Procida detour, 10:00. Pastel harbour houses stacked above the fishing boats of Marina Corricella, with the fortified walls of Terra Murata just uphill.",
+    "caveat": "Procida detour",
+    "maps": "Marina Corricella & Terra Murata, Procida Marina Corricella, Terra Murata, 80079 Procida (NA)",
+    "lat": 40.7616227,
+    "lng": 14.0290472,
+    "dayTrip": true,
+    "regional": true
+  },
+  {
+    "id": "caracale",
+    "name": "Ristorante Caracalé, Procida",
+    "cat": "Eats",
+    "address": "Via Marina Corricella 62, 80079 Procida (NA)",
+    "area": "Procida",
+    "tip": "Procida detour, 12:30. Seafood lunch on the harbour terrace above Marina Corricella. Open weekends only in winter, so it suits a Sunday.",
+    "caveat": "Weekends only in winter",
+    "maps": "Ristorante Caracalé, Procida Via Marina Corricella 62, 80079 Procida (NA)",
+    "lat": 40.7617549,
+    "lng": 14.0304745,
+    "dayTrip": true,
+    "regional": true
+  },
+  {
+    "id": "avpn",
+    "name": "AVPN Scuola di Pizza",
+    "cat": "Pizza",
+    "address": "Via Capodimonte 19/a, 80131 Napoli",
+    "area": "Capodimonte",
+    "tip": "Optional stop. Official headquarters of the Associazione Verace Pizza Napoletana, home of the Pizzaiolo Napoletano per un Giorno pizza-making class.",
+    "caveat": "Optional stop",
+    "maps": "AVPN Scuola di Pizza Via Capodimonte 19/a, 80131 Napoli",
+    "lat": 40.8675337,
+    "lng": 14.2485397
+  },
+  {
+    "id": "con_mollica",
+    "name": "Con Mollica o Senza",
+    "cat": "Eats",
+    "address": "Via Pignasecca 29, 80134 Napoli",
+    "area": "Centro Storico",
+    "tip": "Optional stop. Donato De Caprio's famous Pignasecca salumeria and panini counter, piled with prosciutti and cured meats.",
+    "caveat": "Optional stop",
+    "maps": "Con Mollica o Senza Via Pignasecca 29, 80134 Napoli",
+    "lat": 40.8455537,
+    "lng": 14.2480722,
+    "friendShoutout": "Dominik's panini pick"
   }
 ];
 

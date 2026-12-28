@@ -3754,3 +3754,212 @@ button {
     display: none;
   }
 }
+
+/* ---------- Pass 5B: Procida island detour ---------- */
+.pill-procida {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-color: rgba(47, 109, 115, 0.45);
+  color: var(--teal-deep);
+}
+
+.pill-procida.is-active {
+  background: var(--teal);
+  border-color: var(--teal-deep);
+  color: #fbf7f0;
+}
+
+.pill-procida:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.ferry-route-casing {
+  stroke: #fbf7f0;
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.ferry-route-line {
+  stroke: #2f6d73;
+  stroke-width: 3.2;
+  stroke-linecap: butt;
+  stroke-dasharray: 9 7;
+  opacity: 0.98;
+}
+
+.pin.is-procida-stop .pin-body {
+  filter: drop-shadow(0 6px 10px rgba(47, 109, 115, 0.5));
+}
+
+.pin.is-procida-stop .pin-day-ring {
+  opacity: 1;
+  border-color: #4a8e94;
+}
+
+.procida-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 12px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 251, 244, 0.96), rgba(246, 239, 226, 0.94));
+  border: 1px solid rgba(47, 109, 115, 0.38);
+  box-shadow: 0 10px 28px rgba(59, 38, 24, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink);
+  max-width: min(720px, calc(100vw - 32px));
+  animation: picker-in-silk 260ms var(--ease-silk, ease) both;
+}
+
+.procida-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.procida-kicker {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--teal-deep);
+  white-space: nowrap;
+}
+
+.procida-fare {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.procida-close {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(251, 247, 240, 0.9);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.procida-steps {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.procida-step-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.procida-arrow {
+  color: #4a8e94;
+  font-size: 13px;
+}
+
+.procida-step {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 4px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(47, 109, 115, 0.28);
+  background: rgba(47, 109, 115, 0.07);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.procida-step:hover {
+  background: rgba(47, 109, 115, 0.14);
+}
+
+.procida-time {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.procida-label {
+  font-size: 11px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* ---------- Pass 5B: friend shoutouts ---------- */
+.friend-shoutout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin: 8px 0 2px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--copper-deep);
+  background: linear-gradient(180deg, rgba(255, 250, 242, 0.95), rgba(247, 236, 219, 0.92));
+  border: 1px solid rgba(199, 110, 59, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 253, 248, 0.8);
+}
+
+.friend-shoutout svg {
+  flex: 0 0 auto;
+  color: var(--copper);
+}
+
+@media (max-width: 759px) {
+  .procida-banner {
+    width: 100%;
+    padding: 8px 10px 9px;
+  }
+
+  .procida-kicker {
+    font-size: 15.5px;
+  }
+
+  .procida-fare {
+    font-size: 10.5px;
+  }
+
+  .procida-steps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+
+  .procida-step {
+    padding: 4px 7px;
+  }
+
+  .procida-label {
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 759px) {
+  /* Keep the Procida detour banner clear of the tall right-side controls on phones. */
+  .status-banners:has(.procida-banner) {
+    top: calc(236px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 10px;
+    right: 10px;
+  }
+}
