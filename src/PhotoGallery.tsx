@@ -13,6 +13,29 @@ export default function PhotoGallery({ spotId, spotName, cat }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
+  const [loadedSrcs, setLoadedSrcs] = useState<Record<string, boolean>>({});
+
+  // Proactively preload all photos for this spot while Slide 1 (3D Diorama) is shown
+  useEffect(() => {
+    let alive = true;
+    const preloads: HTMLImageElement[] = [];
+    for (const p of photos) {
+      const url = photoUrl(p.src);
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        if (alive) setLoadedSrcs((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+      };
+      img.src = url;
+      if (img.complete && img.naturalWidth > 0) {
+        setLoadedSrcs((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+      }
+      preloads.push(img);
+    }
+    return () => {
+      alive = false;
+    };
+  }, [spotId, photos]);
 
   // Reset when the selected spot changes.
   useEffect(() => {
@@ -72,7 +95,28 @@ export default function PhotoGallery({ spotId, spotName, cat }: Props) {
               aria-label={"Open photo " + (i + 2) + " of " + total + " fullscreen"}
               tabIndex={i + 1 === index ? 0 : -1}
             >
-              <img src={photoUrl(p.src)} alt={p.caption} loading={i === 0 ? "eager" : "lazy"} draggable={false} />
+              {(() => {
+              const u = photoUrl(p.src);
+              const isLoaded = !!loadedSrcs[u];
+              return (
+                <span className={"gallery-img-wrap" + (isLoaded ? " is-loaded" : "")}>
+                  <img
+                    src={u}
+                    alt={p.caption}
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority={index === i + 1 ? "high" : "auto"}
+                    draggable={false}
+                    ref={(el) => {
+                      if (el && el.complete && el.naturalWidth > 0 && !loadedSrcs[u]) {
+                        setLoadedSrcs((prev) => ({ ...prev, [u]: true }));
+                      }
+                    }}
+                    onLoad={() => setLoadedSrcs((prev) => (prev[u] ? prev : { ...prev, [u]: true }))}
+                  />
+                </span>
+              );
+            })()}
             </button>
           ))}
         </div>

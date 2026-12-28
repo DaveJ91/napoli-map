@@ -650,6 +650,16 @@
       "src": "photos/escape_napoli/1.jpg",
       "tag": "Enigma of Time",
       "caption": "Steampunk octopus clock and copper pipes inside the Enigma of Time room"
+    },
+    {
+      "src": "photos/escape_napoli/2.jpg",
+      "tag": "Sights",
+      "caption": "Escape Napoli (English)"
+    },
+    {
+      "src": "photos/escape_napoli/3.jpg",
+      "tag": "Sights",
+      "caption": "Escape Napoli (English)"
     }
   ],
   "aenigma_escape_room": [
@@ -747,6 +757,372 @@
       "src": "photos/dante_descartes/3.jpg",
       "tag": "Interior",
       "caption": "Floor-to-ceiling shelves and tables of books inside the shop"
+    }
+  ],
+  "toledo_station": [
+    {
+      "src": "photos/toledo_station/1.jpg",
+      "tag": "Crater de Luz",
+      "caption": "Blue mosaic Crater de Luz shaft inside Toledo Metro Art Station"
+    },
+    {
+      "src": "photos/toledo_station/2.jpg",
+      "tag": "Art Station",
+      "caption": "Mosaic corridors of Naples Line 1 Toledo station"
+    }
+  ],
+  "san_lorenzo_scavi": [
+    {
+      "src": "photos/san_lorenzo_scavi/1.jpg",
+      "tag": "Roman Street",
+      "caption": "1st-century Roman cobbled street beneath San Lorenzo Maggiore"
+    },
+    {
+      "src": "photos/san_lorenzo_scavi/2.jpg",
+      "tag": "Macellum",
+      "caption": "Ancient Roman market arches under Piazza San Gaetano"
+    }
+  ],
+  "piazza_bellini": [
+    {
+      "src": "photos/piazza_bellini/1.jpg",
+      "tag": "Greek Walls",
+      "caption": "Exposed ancient Greek city walls in Piazza Bellini"
+    },
+    {
+      "src": "photos/piazza_bellini/2.jpg",
+      "tag": "Aperitivo",
+      "caption": "Evening bars and cafes ringing Piazza Bellini"
+    }
+  ],
+  "casa_infante": [
+    {
+      "src": "photos/casa_infante/1.jpg",
+      "tag": "Gelato",
+      "caption": "Casa Infante"
+    },
+    {
+      "src": "photos/casa_infante/2.jpg",
+      "tag": "Gelato",
+      "caption": "Casa Infante"
+    },
+    {
+      "src": "photos/casa_infante/3.jpg",
+      "tag": "Gelato",
+      "caption": "Casa Infante"
+    }
+  ],
+  "mennella": [
+    {
+      "src": "photos/mennella/1.jpg",
+      "tag": "Gelato",
+      "caption": "Mennella Il Gelato"
+    },
+    {
+      "src": "photos/mennella/2.jpg",
+      "tag": "Gelato",
+      "caption": "Mennella Il Gelato"
+    },
+    {
+      "src": "photos/mennella/3.jpg",
+      "tag": "Gelato",
+      "caption": "Mennella Il Gelato"
+    }
+  ],
+  "bilancione": [
+    {
+      "src": "photos/bilancione/1.jpg",
+      "tag": "Gelato",
+      "caption": "Gelateria Bilancione"
+    },
+    {
+      "src": "photos/bilancione/2.jpg",
+      "tag": "Gelato",
+      "caption": "Gelateria Bilancione"
+    },
+    {
+      "src": "photos/bilancione/3.jpg",
+      "tag": "Gelato",
+      "caption": "Gelateria Bilancione"
+    }
+  ],
+  "pignasecca": [
+    {
+      "src": "photos/pignasecca/1.jpg",
+      "tag": "Markets",
+      "caption": "Mercato della Pignasecca"
+    },
+    {
+      "src": "photos/pignasecca/2.jpg",
+      "tag": "Markets",
+      "caption": "Mercato della Pignasecca"
+    },
+    {
+      "src": "photos/pignasecca/3.jpg",
+      "tag": "Markets",
+      "caption": "Mercato della Pignasecca"
+    }
+  ],
+  "antignano": [
+    {
+      "src": "photos/antignano/1.jpg",
+      "tag": "Markets",
+      "caption": "Mercato di Antignano"
+    },
+    {
+      "src": "photos/antignano/2.jpg",
+      "tag": "Markets",
+      "caption": "Mercato di Antignano"
+    },
+    {
+      "src": "photos/antignano/3.jpg",
+      "tag": "Markets",
+      "caption": "Mercato di Antignano"
+    }
+  ],
+  "porta_nolana": [
+    {
+      "src": "photos/porta_nolana/1.jpg",
+      "tag": "Markets",
+      "caption": "Mercato di Porta Nolana"
+    },
+    {
+      "src": "photos/porta_nolana/2.jpg",
+      "tag": "Markets",
+      "caption": "Mercato di Porta Nolana"
+    },
+    {
+      "src": "photos/porta_nolana/3.jpg",
+      "tag": "Markets",
+      "caption": "Mercato di Porta Nolana"
+    }
+  ],
+  "upnea": [
+    {
+      "src": "photos/upnea/1.jpg",
+      "tag": "Wine",
+      "caption": "Salumeria UPnea"
+    },
+    {
+      "src": "photos/upnea/2.jpg",
+      "tag": "Wine",
+      "caption": "Salumeria UPnea"
+    },
+    {
+      "src": "photos/upnea/3.jpg",
+      "tag": "Wine",
+      "caption": "Salumeria UPnea"
+    }
+  ],
+  "jamon": [
+    {
+      "src": "photos/jamon/1.jpg",
+      "tag": "Wine",
+      "caption": "Jamon"
+    },
+    {
+      "src": "photos/jamon/2.jpg",
+      "tag": "Wine",
+      "caption": "Jamon"
+    },
+    {
+      "src": "photos/jamon/3.jpg",
+      "tag": "Wine",
+      "caption": "Jamon"
+    }
+  ],
+  "wine_ammor": [
+    {
+      "src": "photos/wine_ammor/1.jpg",
+      "tag": "Wine",
+      "caption": "Wine & Ammor"
+    },
+    {
+      "src": "photos/wine_ammor/2.jpg",
+      "tag": "Wine",
+      "caption": "Wine & Ammor"
+    }
+  ],
+  "pausilya": [
+    {
+      "src": "photos/pausilya/1.jpg",
+      "tag": "Spas",
+      "caption": "Pausilya Therme di Donn'Anna"
+    },
+    {
+      "src": "photos/pausilya/2.jpg",
+      "tag": "Spas",
+      "caption": "Pausilya Therme di Donn'Anna"
+    },
+    {
+      "src": "photos/pausilya/3.jpg",
+      "tag": "Spas",
+      "caption": "Pausilya Therme di Donn'Anna"
+    }
+  ],
+  "terme_agnano": [
+    {
+      "src": "photos/terme_agnano/1.jpg",
+      "tag": "Spas",
+      "caption": "Terme di Agnano & Stufe di San Germano"
+    },
+    {
+      "src": "photos/terme_agnano/2.jpg",
+      "tag": "Spas",
+      "caption": "Terme di Agnano & Stufe di San Germano"
+    },
+    {
+      "src": "photos/terme_agnano/3.jpg",
+      "tag": "Spas",
+      "caption": "Terme di Agnano & Stufe di San Germano"
+    }
+  ],
+  "stufe_nerone": [
+    {
+      "src": "photos/stufe_nerone/1.jpg",
+      "tag": "Spas",
+      "caption": "Terme Stufe di Nerone"
+    },
+    {
+      "src": "photos/stufe_nerone/2.jpg",
+      "tag": "Spas",
+      "caption": "Terme Stufe di Nerone"
+    },
+    {
+      "src": "photos/stufe_nerone/3.jpg",
+      "tag": "Spas",
+      "caption": "Terme Stufe di Nerone"
+    }
+  ],
+  "volver_cafe": [
+    {
+      "src": "photos/volver_cafe/1.jpg",
+      "tag": "Coffee",
+      "caption": "Volver Café"
+    },
+    {
+      "src": "photos/volver_cafe/2.jpg",
+      "tag": "Coffee",
+      "caption": "Volver Café"
+    },
+    {
+      "src": "photos/volver_cafe/3.jpg",
+      "tag": "Coffee",
+      "caption": "Volver Café"
+    }
+  ],
+  "inkomics_cafe": [
+    {
+      "src": "photos/inkomics_cafe/1.jpg",
+      "tag": "Coffee",
+      "caption": "InKomics Café (Bar Fumetteria)"
+    },
+    {
+      "src": "photos/inkomics_cafe/2.jpg",
+      "tag": "Coffee",
+      "caption": "InKomics Café (Bar Fumetteria)"
+    },
+    {
+      "src": "photos/inkomics_cafe/3.jpg",
+      "tag": "Coffee",
+      "caption": "InKomics Café (Bar Fumetteria)"
+    }
+  ],
+  "friggitoria_vomero": [
+    {
+      "src": "photos/friggitoria_vomero/1.jpg",
+      "tag": "Eats",
+      "caption": "Friggitoria Vomero"
+    },
+    {
+      "src": "photos/friggitoria_vomero/2.jpg",
+      "tag": "Eats",
+      "caption": "Friggitoria Vomero"
+    },
+    {
+      "src": "photos/friggitoria_vomero/3.jpg",
+      "tag": "Eats",
+      "caption": "Friggitoria Vomero"
+    }
+  ],
+  "scaturchio": [
+    {
+      "src": "photos/scaturchio/1.jpg",
+      "tag": "Coffee",
+      "caption": "Pasticceria Scaturchio (since 1905)"
+    },
+    {
+      "src": "photos/scaturchio/2.jpg",
+      "tag": "Coffee",
+      "caption": "Pasticceria Scaturchio (since 1905)"
+    }
+  ],
+  "borgo_marinari": [
+    {
+      "src": "photos/borgo_marinari/1.jpg",
+      "tag": "Sights",
+      "caption": "Borgo Marinari"
+    },
+    {
+      "src": "photos/borgo_marinari/2.jpg",
+      "tag": "Sights",
+      "caption": "Borgo Marinari"
+    },
+    {
+      "src": "photos/borgo_marinari/3.jpg",
+      "tag": "Sights",
+      "caption": "Borgo Marinari"
+    }
+  ],
+  "gran_caffe_gambrinus": [
+    {
+      "src": "photos/gran_caffe_gambrinus/1.jpg",
+      "tag": "Coffee",
+      "caption": "Gran Caffè Gambrinus"
+    },
+    {
+      "src": "photos/gran_caffe_gambrinus/2.jpg",
+      "tag": "Coffee",
+      "caption": "Gran Caffè Gambrinus"
+    },
+    {
+      "src": "photos/gran_caffe_gambrinus/3.jpg",
+      "tag": "Coffee",
+      "caption": "Gran Caffè Gambrinus"
+    }
+  ],
+  "libreria_berisio": [
+    {
+      "src": "photos/libreria_berisio/1.jpg",
+      "tag": "Wine",
+      "caption": "Libreria Berisio"
+    },
+    {
+      "src": "photos/libreria_berisio/2.jpg",
+      "tag": "Wine",
+      "caption": "Libreria Berisio"
+    },
+    {
+      "src": "photos/libreria_berisio/3.jpg",
+      "tag": "Wine",
+      "caption": "Libreria Berisio"
+    }
+  ],
+  "galleria_borbonica": [
+    {
+      "src": "photos/galleria_borbonica/1.jpg",
+      "tag": "Sights",
+      "caption": "Galleria Borbonica (Bourbon Tunnel)"
+    },
+    {
+      "src": "photos/galleria_borbonica/2.jpg",
+      "tag": "Sights",
+      "caption": "Galleria Borbonica (Bourbon Tunnel)"
+    },
+    {
+      "src": "photos/galleria_borbonica/3.jpg",
+      "tag": "Sights",
+      "caption": "Galleria Borbonica (Bourbon Tunnel)"
     }
   ]
 }

@@ -63,6 +63,7 @@ import { RUN_ROUTES } from "./runsAndTours";
 import SignatureMenu from "./SignatureMenu";
 import storiesData from "./stories.json";
 import { TRIP_VITALS_PATH, vitalDocId, type VitalEntry, type VitalsMap } from "./vitals";
+import type { CipherKey, CipherState } from "./NapoliCipher";
 import SpotCouplePanel from "./SpotCouplePanel";
 import JournalTab from "./JournalTab";
 import CheatSheet from "./CheatSheet";
@@ -347,6 +348,9 @@ export default function App() {
   const [showStories, setShowStories] = useState(false);
   const [selectedStory, setSelectedStory] = useState<StoryPin | null>(null);
   const [showShops, setShowShops] = useState(false);
+  const [showNovelties, setShowNovelties] = useState(false);
+  const [showCosy, setShowCosy] = useState(false);
+  const [cipher, setCipher] = useState<CipherState>({});
   const storyMarkersRef = useRef<Marker[]>([]);
   const [journalSubTab, setJournalSubTab] = useState<"game" | "journal" | "runs">("game");
   const [journalSubSignal, setJournalSubSignal] = useState(0);
@@ -726,7 +730,9 @@ export default function App() {
       const hiddenByRainOnly = !!s.rainyOnly && !rainy && selected !== id;
       const hiddenByRunPark = !!s.runPark && !showRunParks && selected !== id;
       const hiddenByShop = !!s.shopGallery && !showShops && selected !== id;
-      const hidden = hiddenByCat || hiddenByRainOnly || hiddenByRunPark || hiddenByShop;
+      const hiddenByNovelty = !!s.novelty && !showNovelties && selected !== id;
+      const hiddenByCosyOnly = !!s.cosyOnly && !showCosy && !rainy && selected !== id;
+      const hidden = hiddenByCat || hiddenByRainOnly || hiddenByRunPark || hiddenByShop || hiddenByNovelty || hiddenByCosyOnly;
       el.classList.toggle("is-hidden", hidden);
       el.classList.toggle("is-selected", selected === id);
       el.classList.toggle("is-visited", !!visited[id]);
@@ -746,7 +752,7 @@ export default function App() {
       if (procida && stop) el.dataset.stop = String(stop.n);
       else if (procida) el.classList.add("is-day-dim");
     });
-  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy, procida, showRunParks, showShops]);
+  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy, procida, showRunParks, showShops, showNovelties, showCosy]);
 
   // Sync selection, hover, day filter, lighting mood, and rainy state into the Three.js hero storefronts layer.
   useEffect(() => {
@@ -1420,6 +1426,43 @@ export default function App() {
     );
     return unsub;
   }, []);
+
+  // Live sync for The Napoli Cipher (trips/napoli-2027/meta/cipher)
+  useEffect(() => {
+    const unsub = onSnapshot(
+      doc(db, "trips", "napoli-2027", "meta", "cipher"),
+      (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        setCipher({
+          c1: !!d.c1,
+          c2: !!d.c2,
+          c3: !!d.c3,
+          c4: !!d.c4,
+          c5: !!d.c5,
+          c6: !!d.c6,
+          secretNote: typeof d.secretNote === "string" ? d.secretNote : undefined,
+        });
+      },
+      () => undefined,
+    );
+    return unsub;
+  }, []);
+
+  const solveCipherClue = (key: CipherKey) => {
+    setCipher((prev) => ({ ...prev, [key]: true }));
+    setDoc(doc(db, "trips", "napoli-2027", "meta", "cipher"), { [key]: true, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
+      setSync("offline"),
+    );
+  };
+
+  const saveCipherSecretNote = (note: string) => {
+    setCipher((prev) => ({ ...prev, secretNote: note }));
+    setDoc(doc(db, "trips", "napoli-2027", "meta", "cipher"), { secretNote: note, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
+      setSync("offline"),
+    );
+    showToast("Secret note saved!");
+  };
 
   const saveVital = (entry: VitalEntry) => {
     const docId = vitalDocId(entry.day, entry.player);
@@ -2633,6 +2676,12 @@ export default function App() {
                       <button type="button" className={"pill pill-sm" + (showRunParks ? " is-active" : "")} aria-pressed={showRunParks} data-toggle-parks onClick={() => setShowRunParks((v) => !v)}>
                         Runs &amp; Parks (3)
                       </button>
+                      <button type="button" className={"pill pill-sm" + (showNovelties ? " is-active" : "")} aria-pressed={showNovelties} data-toggle-novelties onClick={() => setShowNovelties((v) => !v)}>
+                        Local Novelties (6)
+                      </button>
+                      <button type="button" className={"pill pill-sm" + (showCosy ? " is-active" : "")} aria-pressed={showCosy} data-toggle-cosy onClick={() => setShowCosy((v) => !v)}>
+                        Cosy January (6)
+                      </button>
                     </div>
                   </div>
                   <div className="filters-group filters-actions">
@@ -2741,6 +2790,9 @@ export default function App() {
                 visited={visited}
                 vitals={vitals}
                 onSaveVital={saveVital}
+                cipher={cipher}
+                onSolveClue={solveCipherClue}
+                onSaveSecretNote={saveCipherSecretNote}
                 activeRunIds={activeRunIds}
                 onToggleRun={toggleRun}
                 showRunParks={showRunParks}

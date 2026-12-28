@@ -36,6 +36,12 @@ export type Spot = {
   runPark?: boolean;
   /** Curated gallery/shop shown when the Galleries & Shops toggle is on. */
   shopGallery?: boolean;
+  /** Opt-in local novelty/pick shown when Local Novelties toggle is on. */
+  novelty?: boolean;
+  /** Cosy January winter refuge (tagged on existing or opt-in spots). */
+  cosyJanuary?: boolean;
+  /** Shown when Cosy January or Rainy mode is on (keeps sunny default map calm). */
+  cosyOnly?: boolean;
 };
 
 export const SPOTS: Spot[] = [
@@ -101,6 +107,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "mattonella",
+    "cosyJanuary": true,
     "name": "Osteria della Mattonella",
     "cat": "Eats",
     "address": "Via Giovanni Nicotera 13",
@@ -113,6 +120,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "tandem",
+    "cosyJanuary": true,
     "name": "Tandem",
     "cat": "Eats",
     "address": "Via Giovanni Paladino 51",
@@ -640,6 +648,7 @@ export const SPOTS: Spot[] = [
   },
   {
     "id": "stufe_nerone",
+    "cosyJanuary": true,
     "name": "Terme Stufe di Nerone",
     "cat": "Spas",
     "address": "Via Stufe di Nerone 37, Bacoli",
@@ -773,6 +782,156 @@ export const SPOTS: Spot[] = [
     "lat": 40.846949,
     "lng": 14.2522352,
     "shopGallery": true
+  },
+  {
+    "id": "volver_cafe",
+    "name": "Volver Café",
+    "cat": "Coffee",
+    "address": "Via Vincenzo Bellini 54",
+    "area": "Centro Storico",
+    "tip": "Cosy Centro Storico board-game & cocktail bar with a big game shelf, hot chocolate, and theme nights. Games mostly in Italian.",
+    "caveat": "Wed to Sun from 16:00 (closed Mon/Tue)",
+    "maps": "Volver Café Via Vincenzo Bellini 54 Napoli",
+    "lat": 40.8505822,
+    "lng": 14.2506357,
+    "rainyBackup": true,
+    "rainyOnly": true
+  },
+  {
+    "id": "inkomics_cafe",
+    "name": "InKomics Café (Bar Fumetteria)",
+    "cat": "Coffee",
+    "address": "Via Vincenzo Mosca 27",
+    "area": "Vomero / Arenella",
+    "tip": "Naples' first comic-book café: manga, graphic novels, board games, coffee, and cosy rainy-day tables.",
+    "caveat": "Mon to Sat 10:00 to 20:00",
+    "maps": "InKomics Café Via Vincenzo Mosca 27 Napoli",
+    "lat": 40.8498444,
+    "lng": 14.2335744,
+    "rainyBackup": true,
+    "rainyOnly": true
+  },
+  {
+    "id": "friggitoria_vomero",
+    "name": "Friggitoria Vomero",
+    "cat": "Eats",
+    "address": "Via Domenico Cimarosa 44",
+    "area": "Vomero",
+    "tip": "Beloved fry counter right by the Vomero funicular. Order frittatina di maccheroni, arancini, zeppole, and potato crocchè.",
+    "caveat": "Mon to Sat 09:30 to 14:30 & 17:00 to 22:00 (closed Sun)",
+    "maps": "Friggitoria Vomero Via Domenico Cimarosa 44 Napoli",
+    "lat": 40.8428218,
+    "lng": 14.2328223,
+    "novelty": true
+  },
+  {
+    "id": "scaturchio",
+    "name": "Pasticceria Scaturchio (since 1905)",
+    "cat": "Coffee",
+    "address": "Piazza San Domenico Maggiore 19",
+    "area": "Centro Storico",
+    "tip": "Historic 1905 pastry institution. Order the famous Ministeriale (chocolate-rum medallion), babà, and warm sfogliatella riccia.",
+    "caveat": "Daily 07:00 to 21:00",
+    "maps": "Pasticceria Scaturchio Piazza San Domenico Maggiore 19 Napoli",
+    "lat": 40.8482041,
+    "lng": 14.2549306,
+    "novelty": true
+  },
+  {
+    "id": "piazza_bellini",
+    "name": "Piazza Bellini",
+    "cat": "Wine",
+    "address": "Piazza Bellini",
+    "area": "Centro Storico",
+    "tip": "Artsy student piazza with exposed ancient Greek city walls and lively outdoor aperitivo bars where locals actually drink.",
+    "maps": "Piazza Bellini Napoli",
+    "lat": 40.8499402,
+    "lng": 14.2521762,
+    "novelty": true
+  },
+  {
+    "id": "toledo_station",
+    "name": "Toledo Metro Art Station",
+    "cat": "Sights",
+    "address": "Via Toledo",
+    "area": "Via Toledo",
+    "tip": "Line 1 art station featuring Bob Wilson and Karim Rashid's blue mosaic Crater de Luz shaft. €1.50 metro ticket, brilliant 10-min rainy-day gem.",
+    "maps": "Toledo Metro Station Via Toledo Napoli",
+    "lat": 40.8432,
+    "lng": 14.2487,
+    "rainyBackup": true,
+    "novelty": true
+  },
+  {
+    "id": "san_lorenzo_scavi",
+    "name": "San Lorenzo Maggiore Roman Market",
+    "cat": "Sights",
+    "address": "Piazza San Gaetano 316",
+    "area": "Centro Storico",
+    "tip": "1st-century Roman cobbled street with ancient shops and a bakery beneath a Gothic basilica. Daily 09:30 to 17:30, €9.",
+    "caveat": "Daily 09:30 to 17:30 (€9)",
+    "maps": "San Lorenzo Maggiore Piazza San Gaetano 316 Napoli",
+    "lat": 40.8509,
+    "lng": 14.2577,
+    "rainyBackup": true,
+    "novelty": true
+  },
+  {
+    "id": "borgo_marinari",
+    "name": "Borgo Marinari",
+    "cat": "Sights",
+    "address": "Borgo Marinari",
+    "area": "Waterfront",
+    "tip": "Tiny pastel fishing marina tucked behind Castel dell'Ovo. Ideal for a winter-sun aperitivo by the boats before sunset.",
+    "maps": "Borgo Marinari Napoli",
+    "lat": 40.8283639,
+    "lng": 14.2484808,
+    "novelty": true
+  },
+  {
+    "id": "gran_caffe_gambrinus",
+    "name": "Gran Caffè Gambrinus",
+    "cat": "Coffee",
+    "address": "Via Chiaia 1/2",
+    "area": "Piazza Trieste e Trento",
+    "tip": "Gilded 1860 Belle Epoque salons, mirrors, and chandeliers right off the windy seafront. Order thick cioccolata calda, caffè alla nocciola, or warm sfogliatella.",
+    "caveat": "Daily from 08:00; salon tables cost more than standing at the bar",
+    "maps": "Gran Caffè Gambrinus Via Chiaia 1 Napoli",
+    "lat": 40.8367224,
+    "lng": 14.2485101,
+    "rainyBackup": true,
+    "cosyJanuary": true,
+    "cosyOnly": true
+  },
+  {
+    "id": "libreria_berisio",
+    "name": "Libreria Berisio",
+    "cat": "Wine",
+    "address": "Via Port'Alba 28",
+    "area": "Centro Storico",
+    "tip": "Historic bookshop turned cosy evening book bar with floor-to-ceiling wooden shelves. Sip a glass of Campanian red or cocktail surrounded by old books.",
+    "caveat": "Evening bar from 18:00 (Fri to Sat until 02:00)",
+    "maps": "Libreria Berisio Via Port'Alba 28 Napoli",
+    "lat": 40.8493938,
+    "lng": 14.2513044,
+    "rainyBackup": true,
+    "cosyJanuary": true,
+    "cosyOnly": true
+  },
+  {
+    "id": "galleria_borbonica",
+    "name": "Galleria Borbonica (Bourbon Tunnel)",
+    "cat": "Sights",
+    "address": "Vico del Grottone 4",
+    "area": "San Ferdinando",
+    "tip": "19th-century Bourbon royal escape tunnels and WWII shelter with vintage cars underground. Fully sheltered from January rain and wind (€15 Standard).",
+    "caveat": "Fri to Sun 10:00, 12:00, 15:00, 17:00 (closed Mon; booking required)",
+    "maps": "Galleria Borbonica Vico del Grottone 4 Napoli",
+    "lat": 40.8354768,
+    "lng": 14.246277,
+    "rainyBackup": true,
+    "cosyJanuary": true,
+    "cosyOnly": true
   }
 ];
 

@@ -236,3 +236,49 @@ export const FITNESS_CHALLENGES: FitnessChallenge[] = [
     spotId: "escape_napoli",
   },
 ];
+
+export type SideQuest = {
+  id: "quest_caffe_sospeso" | "quest_cornicello" | "quest_board_game" | "quest_cioccolata_calda" | "quest_scarpetta";
+  title: string;
+  xp: number;
+  description: string;
+  spotId?: string;
+};
+
+export const LOCAL_SIDE_QUESTS: SideQuest[] = [
+  {
+    id: "quest_caffe_sospeso",
+    title: "Leave a Caffè Sospeso",
+    xp: 120,
+    description: "Pay for two espressos at a historic bar like Gambrinus or Mexico, drink one, and leave one suspended for a stranger.",
+    spotId: "mexico",
+  },
+  {
+    id: "quest_cornicello",
+    title: "Swap lucky Cornicelli",
+    xp: 120,
+    description: "Gift each other a red cornicello on Via San Gregorio Armeno. Superstition says it only works as a gift, never bought for yourself!",
+    spotId: "diaz",
+  },
+  {
+    id: "quest_board_game",
+    title: "Game night, Napoli style",
+    xp: 150,
+    description: "Play a cosy round together at Volver Café or InKomics Café.",
+    spotId: "volver_cafe",
+  },
+  {
+    id: "quest_cioccolata_calda",
+    title: "Winter Warm-Up",
+    xp: 100,
+    description: "Order thick cioccolata calda or caffè alla nocciola when it's chilly outside.",
+    spotId: "gran_caffe_gambrinus",
+  },
+  {
+    id: "quest_scarpetta",
+    title: "La Scarpetta",
+    xp: 120,
+    description: "Mop up every drop of slow-cooked Neapolitan ragù with crusty bread.",
+    spotId: "tandem",
+  },
+];

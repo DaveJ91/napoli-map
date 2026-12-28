@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Award, Camera, Check, Flame, KeyRound, Moon, ShieldCheck, Sparkles, Wind } from "lucide-react";
 import { playerAvatar, type Player, type QuestId, type QuestState, type SpotRecord } from "./coupleFeatures";
-import { FITNESS_CHALLENGES } from "./runsAndTours";
+import { FITNESS_CHALLENGES, LOCAL_SIDE_QUESTS } from "./runsAndTours";
+import NapoliCipher, { isCipherComplete, type CipherKey, type CipherState } from "./NapoliCipher";
 import { TRIP_DAYS, type TripDay } from "./spots";
 import {
   ACTIVE_KCAL_GOAL,
@@ -24,6 +25,9 @@ type Props = {
   onToggleQuest: (id: QuestId) => void;
   vitals: VitalsMap;
   onSaveVital: (entry: VitalEntry) => void;
+  cipher: CipherState;
+  onSolveClue: (key: CipherKey) => void;
+  onSaveSecretNote: (note: string) => void;
   onOpenSpot: (id: string) => void;
   onToast: (msg: string) => void;
 };
@@ -37,6 +41,9 @@ export default function GamePanel({
   onToggleQuest,
   vitals,
   onSaveVital,
+  cipher,
+  onSolveClue,
+  onSaveSecretNote,
   onOpenSpot,
   onToast,
 }: Props) {
@@ -59,7 +66,8 @@ export default function GamePanel({
     setSteps(entry?.steps != null ? String(entry.steps) : "");
   }, [day, player, vitals]);
 
-  const progress = computeCoupleProgress(visited, records, quests, vitals);
+  const cipherDone = isCipherComplete(cipher, visited);
+  const progress = computeCoupleProgress(visited, records, quests, vitals, cipherDone);
   const vibe = getVibeModifier({ sleepScore: sleep, stressLevel: stress });
   const ringPct = Math.min(1, Math.max(0, kcal / ACTIVE_KCAL_GOAL));
   const ringR = 44;
@@ -421,6 +429,48 @@ export default function GamePanel({
             </div>
           ))}
         </div>
+      </section>
+
+      {/* 4B. The Napoli Cipher (6-clue VESUVI-US puzzle hunt) */}
+      <NapoliCipher
+        cipher={cipher}
+        visited={visited}
+        onSolveClue={onSolveClue}
+        onSaveSecretNote={onSaveSecretNote}
+        onOpenSpot={onOpenSpot}
+        onToast={onToast}
+      />
+
+      {/* 4C. Local Side Quests & Cosy January Quests */}
+      <section className="game-card challenges-card">
+        <h3>Naples Side Quests</h3>
+        <ul className="quest-list">
+          {LOCAL_SIDE_QUESTS.map((q) => {
+            const done = !!quests[q.id];
+            return (
+              <li key={q.id} className={"quest-row" + (done ? " is-done" : "")}>
+                <button
+                  type="button"
+                  className="quest-check"
+                  aria-pressed={done}
+                  aria-label={(done ? "Unmark " : "Complete ") + q.title}
+                  onClick={() => onToggleQuest(q.id)}
+                >
+                  {done && <Check size={14} strokeWidth={2.5} />}
+                </button>
+                <div className="quest-copy">
+                  <span className="quest-title">{q.title} <em>+{q.xp} XP</em></span>
+                  <span className="quest-detail">{q.description}</span>
+                </div>
+                {q.spotId && (
+                  <button type="button" className="quest-go" onClick={() => onOpenSpot(q.spotId!)}>
+                    Map
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       {/* 5. Couple Fitness Challenges */}

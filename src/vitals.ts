@@ -85,7 +85,7 @@ export type BadgeInfo = {
   title: string;
   hint: string;
   unlocked: boolean;
-  material: "copper" | "wood";
+  material: "copper" | "wood" | "gold";
 };
 
 export type CoupleProgress = {
@@ -103,6 +103,7 @@ export function computeCoupleProgress(
   records: Record<string, SpotRecord>,
   quests: Quests & Record<string, boolean | undefined>,
   vitals: VitalsMap,
+  cipherSolvedAll = false,
 ): CoupleProgress {
   let totalXp = 0;
 
@@ -129,7 +130,13 @@ export function computeCoupleProgress(
     beat_the_funicular: 200,
     capodimonte_woodland_run: 150,
     break_out_of_naples_english: 180,
+    quest_caffe_sospeso: 120,
+    quest_cornicello: 120,
+    quest_board_game: 150,
+    quest_cioccolata_calda: 100,
+    quest_scarpetta: 120,
   };
+  if (cipherSolvedAll) totalXp += 300;
   for (const [k, xp] of Object.entries(questXpMap)) {
     if (quests[k]) totalXp += xp;
   }
@@ -227,6 +234,13 @@ export function computeCoupleProgress(
       hint: "Log a Garmin stress score under 25",
       unlocked: hasLowStress,
       material: "copper",
+    },
+    {
+      id: "vesuvius_cipher",
+      title: "Vesuvi-us Puzzle Master",
+      hint: "Crack all 6 riddles in The Napoli Cipher (+300 XP)",
+      unlocked: cipherSolvedAll,
+      material: "gold",
     },
   ];
 

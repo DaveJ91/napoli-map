@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import GamePanel from "./GamePanel";
 import RunsToursPanel from "./RunsToursPanel";
 import type { VitalEntry, VitalsMap } from "./vitals";
+import type { CipherKey, CipherState } from "./NapoliCipher";
 import { Check, ChevronRight, Eye, EyeOff, Footprints, Trash2, Trophy, Upload } from "lucide-react";
 import { SPOTS } from "./spots";
 import LogPlaceForm from "./LogPlaceForm";
@@ -36,6 +37,9 @@ type Props = {
   visited: Record<string, boolean>;
   vitals: VitalsMap;
   onSaveVital: (entry: VitalEntry) => void;
+  cipher: CipherState;
+  onSolveClue: (key: CipherKey) => void;
+  onSaveSecretNote: (note: string) => void;
   activeRunIds: string[];
   onToggleRun: (id: string) => void;
   showRunParks: boolean;
@@ -96,6 +100,9 @@ export default function JournalTab({
   visited,
   vitals,
   onSaveVital,
+  cipher,
+  onSolveClue,
+  onSaveSecretNote,
   activeRunIds,
   onToggleRun,
   showRunParks,
@@ -159,6 +166,9 @@ export default function JournalTab({
           onToggleQuest={onToggleQuest}
           vitals={vitals}
           onSaveVital={onSaveVital}
+          cipher={cipher}
+          onSolveClue={onSolveClue}
+          onSaveSecretNote={onSaveSecretNote}
           onOpenSpot={onOpenSpot}
           onToast={onError}
         />

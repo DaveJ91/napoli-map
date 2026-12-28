@@ -29,6 +29,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'pedamentina', 'maradona', 'espresso', 'ricciaFrolla', 'lego',
           'lungomare_sunrise_5k', 'beat_the_funicular', 'capodimonte_woodland_run', 'break_out_of_naples_english',
+          'quest_caffe_sospeso', 'quest_cornicello', 'quest_board_game', 'quest_cioccolata_calda', 'quest_scarpetta',
           'updatedAt'
         ])
         && (!('pedamentina' in request.resource.data) || request.resource.data.pedamentina is bool)
@@ -39,7 +40,26 @@ service cloud.firestore {
         && (!('lungomare_sunrise_5k' in request.resource.data) || request.resource.data.lungomare_sunrise_5k is bool)
         && (!('beat_the_funicular' in request.resource.data) || request.resource.data.beat_the_funicular is bool)
         && (!('capodimonte_woodland_run' in request.resource.data) || request.resource.data.capodimonte_woodland_run is bool)
-        && (!('break_out_of_naples_english' in request.resource.data) || request.resource.data.break_out_of_naples_english is bool);
+        && (!('break_out_of_naples_english' in request.resource.data) || request.resource.data.break_out_of_naples_english is bool)
+        && (!('quest_caffe_sospeso' in request.resource.data) || request.resource.data.quest_caffe_sospeso is bool)
+        && (!('quest_cornicello' in request.resource.data) || request.resource.data.quest_cornicello is bool)
+        && (!('quest_board_game' in request.resource.data) || request.resource.data.quest_board_game is bool)
+        && (!('quest_cioccolata_calda' in request.resource.data) || request.resource.data.quest_cioccolata_calda is bool)
+        && (!('quest_scarpetta' in request.resource.data) || request.resource.data.quest_scarpetta is bool);
+    }
+
+    match /trips/napoli-2027/meta/cipher {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'secretNote', 'updatedAt'
+        ])
+        && (!('c1' in request.resource.data) || request.resource.data.c1 is bool)
+        && (!('c2' in request.resource.data) || request.resource.data.c2 is bool)
+        && (!('c3' in request.resource.data) || request.resource.data.c3 is bool)
+        && (!('c4' in request.resource.data) || request.resource.data.c4 is bool)
+        && (!('c5' in request.resource.data) || request.resource.data.c5 is bool)
+        && (!('c6' in request.resource.data) || request.resource.data.c6 is bool)
+        && (!('secretNote' in request.resource.data) || (request.resource.data.secretNote is string && request.resource.data.secretNote.size() <= 400));
     }
 
     match /trips/napoli-2027/vitals/{vitalId} {
