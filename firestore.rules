@@ -61,6 +61,27 @@ service cloud.firestore {
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
     }
 
+    match /trips/napoli-2027/customPins/{pinId} {
+      allow read: if true;
+      allow delete: if pinId.size() <= 64;
+      allow create, update: if pinId.size() <= 64
+        && request.resource.data.keys().hasOnly([
+          'id', 'title', 'category', 'lat', 'lng', 'note', 'photo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == pinId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.category in ['pizza', 'coffee', 'eats', 'sight']
+        && request.resource.data.lat is number
+        && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number
+        && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 280))
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 180000))
+        && (!('createdBy' in request.resource.data) || request.resource.data.createdBy in ['david', 'ale']);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

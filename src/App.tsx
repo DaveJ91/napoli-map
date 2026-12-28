@@ -42,7 +42,7 @@ import {
   type Spot,
   type TripDay,
 } from "./spots";
-import { db, TRIP_BOOKINGS_PATH, TRIP_QUESTS_PATH, TRIP_ROUTES_PATH, TRIP_SPOTS_PATH } from "./firebase";
+import { db, TRIP_CUSTOM_PINS_PATH, TRIP_BOOKINGS_PATH, TRIP_QUESTS_PATH, TRIP_ROUTES_PATH, TRIP_SPOTS_PATH } from "./firebase";
 import PhotoGallery from "./PhotoGallery";
 import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL, overviewLayerColor } from "./mapStyle";
@@ -52,6 +52,25 @@ import RainCanvas from "./RainCanvas";
 import ConfettiBurst from "./ConfettiBurst";
 import SpotCouplePanel from "./SpotCouplePanel";
 import JournalTab from "./JournalTab";
+import CheatSheet from "./CheatSheet";
+import WrappedModal from "./WrappedModal";
+import CustomPinModal, { type CustomPinDraft } from "./CustomPinModal";
+import {
+  customPinMapsUrl,
+  customPinSvg,
+  fetchNaplesWeather,
+  formatDistance,
+  isClearWeather,
+  isCustomCategory,
+  isRainyWeather,
+  loadCustomPins,
+  nearestOf,
+  saveCustomPinsLocal,
+  walkMinutes,
+  weatherLabel,
+  type CustomPin,
+  type NaplesWeather,
+} from "./pass6";
 import BookingsTab, {
   BOOKINGS_STORE_KEY,
   bookedCount,
@@ -232,6 +251,18 @@ export default function App() {
   const [gpsState, setGpsState] = useState<"off" | "locating" | "on">("off");
   const [toast, setToast] = useState<string | null>(null);
   const [procida, setProcida] = useState(false);
+  const [gpsPos, setGpsPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [customPins, setCustomPins] = useState<Record<string, CustomPin>>(() => loadCustomPins());
+  const [dropMode, setDropMode] = useState(false);
+  const [pendingDrop, setPendingDrop] = useState<{ lat: number; lng: number } | null>(null);
+  const [selectedCustom, setSelectedCustom] = useState<string | null>(null);
+  const [weather, setWeather] = useState<NaplesWeather | null>(null);
+  const [weatherChipDismissed, setWeatherChipDismissed] = useState<string | null>(null);
+  const [cheatOpen, setCheatOpen] = useState(false);
+  const [wrappedOpen, setWrappedOpen] = useState(false);
+  const customMarkersRef = useRef<Map<string, Marker>>(new Map());
+  const dropModeRef = useRef(false);
+  dropModeRef.current = dropMode;
   const [rainy, setRainy] = useState<boolean>(() => {
     try {
       return localStorage.getItem(WEATHER_STORE_KEY) === "rainy";
@@ -548,7 +579,46 @@ export default function App() {
       markersRef.current.set(s.id, { marker, el });
     }
 
-    map.on("click", () => setSelected(null));
+    map.on("click", (e) => {
+      if (dropModeRef.current) {
+        setPendingDrop({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+        setDropMode(false);
+        return;
+      }
+      setSelected(null);
+      setSelectedCustom(null);
+    });
+
+    // Long-press (~550 ms) on the map canvas drops a spontaneous pin; drags and pans cancel it.
+    const canvas = map.getCanvas();
+    let pressTimer: number | null = null;
+    let pressStart: { x: number; y: number } | null = null;
+    const cancelPress = () => {
+      if (pressTimer !== null) window.clearTimeout(pressTimer);
+      pressTimer = null;
+      pressStart = null;
+    };
+    canvas.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      cancelPress();
+      pressStart = { x: ev.clientX, y: ev.clientY };
+      pressTimer = window.setTimeout(() => {
+        if (!pressStart) return;
+        const rect = canvas.getBoundingClientRect();
+        const ll = map.unproject([pressStart.x - rect.left, pressStart.y - rect.top]);
+        pressTimer = null;
+        pressStart = null;
+        setDropMode(false);
+        setPendingDrop({ lat: ll.lat, lng: ll.lng });
+      }, 550);
+    });
+    canvas.addEventListener("pointermove", (ev) => {
+      if (pressStart && Math.hypot(ev.clientX - pressStart.x, ev.clientY - pressStart.y) > 9) cancelPress();
+    });
+    canvas.addEventListener("pointerup", cancelPress);
+    canvas.addEventListener("pointercancel", cancelPress);
+    canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    map.on("movestart", cancelPress);
 
     return () => {
       window.clearTimeout(curtainFallback);
@@ -702,6 +772,7 @@ export default function App() {
       watchRef.current = null;
       gpsMarkerRef.current?.remove();
       gpsMarkerRef.current = null;
+      setGpsPos(null);
       setGpsState("off");
       return;
     }
@@ -725,6 +796,7 @@ export default function App() {
           gpsMarkerRef.current.setLngLat(ll);
         }
         setGpsState("on");
+        setGpsPos({ lat: ll[1], lng: ll[0] });
         if (first) {
           first = false;
           map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 16), duration: 1400, essential: true });
@@ -827,6 +899,170 @@ export default function App() {
       window.removeEventListener("offline", goOffline);
     };
   }, []);
+
+  // Live sync: spontaneous custom pins.
+  useEffect(() => {
+    const unsub = onSnapshot(
+      collection(db, ...TRIP_CUSTOM_PINS_PATH),
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (snap.metadata.fromCache && snap.empty) return;
+        const next: Record<string, CustomPin> = {};
+        snap.forEach((d) => {
+          const data = d.data();
+          if (typeof data.title !== "string" || typeof data.lat !== "number" || typeof data.lng !== "number") return;
+          next[d.id] = {
+            id: d.id,
+            title: data.title,
+            category: isCustomCategory(data.category) ? data.category : "eats",
+            lat: data.lat,
+            lng: data.lng,
+            note: typeof data.note === "string" && data.note ? data.note : undefined,
+            photo: typeof data.photo === "string" && data.photo ? data.photo : undefined,
+            createdBy: isPlayer(data.createdBy) ? data.createdBy : undefined,
+          };
+        });
+        setCustomPins(next);
+        saveCustomPinsLocal(next);
+      },
+      () => undefined,
+    );
+    return unsub;
+  }, []);
+
+  // Live Naples weather from Open-Meteo (free, no key). Hidden when offline or unavailable.
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      if (!navigator.onLine) {
+        setWeather(null);
+        return;
+      }
+      fetchNaplesWeather().then((w) => {
+        if (alive) setWeather(w);
+      });
+    };
+    load();
+    const id = window.setInterval(load, 15 * 60 * 1000);
+    window.addEventListener("online", load);
+    window.addEventListener("offline", load);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+      window.removeEventListener("online", load);
+      window.removeEventListener("offline", load);
+    };
+  }, []);
+
+  // Render custom pins as hammered-copper markers.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const markers = customMarkersRef.current;
+    const ids = new Set(Object.keys(customPins));
+    markers.forEach((m, id) => {
+      if (!ids.has(id)) {
+        m.remove();
+        markers.delete(id);
+      }
+    });
+    for (const pin of Object.values(customPins)) {
+      let marker = markers.get(pin.id);
+      if (!marker) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "pin pin-custom";
+        el.dataset.custom = pin.id;
+        el.innerHTML = '<span class="pin-ground"></span><span class="pin-shadow"></span><span class="pin-body">' + customPinSvg() + "</span>";
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          setSelected(null);
+          setSelectedCustom(pin.id);
+        });
+        marker = new Marker({ element: el, anchor: "bottom" }).setLngLat([pin.lng, pin.lat]).addTo(map);
+        markers.set(pin.id, marker);
+      } else {
+        marker.setLngLat([pin.lng, pin.lat]);
+      }
+      const el = marker.getElement();
+      el.setAttribute("aria-label", pin.title);
+      el.classList.toggle("is-selected", selectedCustom === pin.id);
+    }
+  }, [customPins, ready, selectedCustom]);
+
+  const saveCustomPin = (draft: CustomPinDraft) => {
+    if (!pendingDrop) return;
+    const id = "pin_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const pin: CustomPin = {
+      id,
+      title: draft.title,
+      category: draft.category,
+      lat: Math.round(pendingDrop.lat * 1e6) / 1e6,
+      lng: Math.round(pendingDrop.lng * 1e6) / 1e6,
+      note: draft.note || undefined,
+      photo: draft.photo,
+      createdBy: player,
+    };
+    setCustomPins((prev) => {
+      const next = { ...prev, [id]: pin };
+      saveCustomPinsLocal(next);
+      return next;
+    });
+    const payload: Record<string, unknown> = {
+      id,
+      title: pin.title,
+      category: pin.category,
+      lat: pin.lat,
+      lng: pin.lng,
+      createdBy: player,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (pin.note) payload.note = pin.note;
+    if (pin.photo) payload.photo = pin.photo;
+    setDoc(doc(db, ...TRIP_CUSTOM_PINS_PATH, id), payload).catch(() => setSync("offline"));
+    setPendingDrop(null);
+    setSelectedCustom(id);
+    showToast("Pin dropped: " + pin.title);
+  };
+
+  const deleteCustomPin = (id: string) => {
+    setCustomPins((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      saveCustomPinsLocal(next);
+      return next;
+    });
+    setSelectedCustom(null);
+    deleteDoc(doc(db, ...TRIP_CUSTOM_PINS_PATH, id)).catch(() => setSync("offline"));
+    showToast("Pin deleted");
+  };
+
+  // Nearest spots from the live GPS position.
+  const nearestInfo = useMemo(() => {
+    if (!gpsPos) return null;
+    const unvisited = SPOTS.filter((sp) => !visited[sp.id]);
+    const nearest = nearestOf(gpsPos, unvisited);
+    let nextDay: { item: Spot; metres: number } | null = null;
+    if (dayFilter !== "all" && !procida) {
+      const stop = stopsForDay(dayFilter).find((sp) => !visited[sp.id]);
+      if (stop) nextDay = { item: stop, metres: nearestOf(gpsPos, [stop])!.metres };
+    }
+    return { nearest, nextDay };
+  }, [gpsPos, visited, dayFilter, procida, stopsForDay]);
+
+  const flyToGpsTarget = (id: string) => {
+    setSelectedCustom(null);
+    selectSpot(id);
+  };
+
+  const weatherChip = (() => {
+    if (!weather) return null;
+    if (isRainyWeather(weather) && !rainy) return { id: "rain", text: "Raining in Naples now · Switch to Rainy Mode" };
+    if (isClearWeather(weather) && dayFilter === "sun" && !procida && !rainy)
+      return { id: "clear", text: "Clear skies in Naples · Try Procida Detour" };
+    return null;
+  })();
 
   // Offline status for the tiny drawer footer label.
   useEffect(() => {
@@ -1456,8 +1692,60 @@ export default function App() {
         </div>
       </header>
 
-      {(rainy || procida || dayFilter === "sat" || dayFilter === "sun") && (
+      {dropMode && (
+        <div className="drop-banner" role="status" data-drop-banner>
+          <MapPin size={14} strokeWidth={2} />
+          <span>Tap anywhere on the map to drop a pin</span>
+          <button type="button" className="drop-cancel" onClick={() => setDropMode(false)}>
+            Cancel
+          </button>
+        </div>
+      )}
+
+      {gpsState === "on" && gpsPos && nearestInfo && !selectedSpot && !selectedCustom && (
+        <div className="gps-pill" role="status" data-gps-pill>
+          <span className="gps-pill-dot" aria-hidden="true" />
+          {nearestInfo.nearest ? (
+            <button type="button" className="gps-pill-main" data-gps-nearest onClick={() => flyToGpsTarget(nearestInfo.nearest!.item.id)}>
+              <span className="gps-pill-kicker">Nearest spot right now</span>
+              <span className="gps-pill-name">
+                {nearestInfo.nearest.item.name}
+                <span className="gps-pill-eta">
+                  {" "}· {formatDistance(nearestInfo.nearest.metres)} · {walkMinutes(nearestInfo.nearest.metres)} min walk
+                </span>
+              </span>
+            </button>
+          ) : (
+            <span className="gps-pill-main">Every spot is stamped. Bravi!</span>
+          )}
+          {nearestInfo.nextDay && nearestInfo.nextDay.item.id !== nearestInfo.nearest?.item.id && (
+            <button type="button" className="gps-pill-next" data-gps-next onClick={() => flyToGpsTarget(nearestInfo.nextDay!.item.id)}>
+              Next on {TRIP_DAYS.find((d) => d.id === dayFilter)?.pill}: {nearestInfo.nextDay.item.name} · {walkMinutes(nearestInfo.nextDay.metres)} min walk
+            </button>
+          )}
+        </div>
+      )}
+
+      {(rainy || procida || dayFilter === "sat" || dayFilter === "sun" || (weatherChip && weatherChipDismissed !== weatherChip.id)) && (
         <div className="status-banners">
+          {weatherChip && weatherChipDismissed !== weatherChip.id && !dropMode && (
+            <div className="weather-chip" role="status" data-weather-chip={weatherChip.id}>
+              <button
+                type="button"
+                className="weather-chip-action"
+                onClick={() => {
+                  if (weatherChip.id === "rain") setRainy(true);
+                  else if (!rainy) toggleProcida();
+                  setWeatherChipDismissed(weatherChip.id);
+                }}
+              >
+                {weatherChip.text}
+              </button>
+              <button type="button" className="weather-chip-x" aria-label="Dismiss suggestion" onClick={() => setWeatherChipDismissed(weatherChip.id)}>
+                <X size={13} strokeWidth={2.2} />
+              </button>
+            </div>
+          )}
           {procida && (
             <div className="procida-banner" role="status" data-procida-banner>
               <div className="procida-banner-head">
@@ -1544,7 +1832,24 @@ export default function App() {
           </svg>
           <span>Rainy</span>
         </button>
+        {weather && online && (
+          <span className="weather-live" data-weather-live title="Live weather in Naples from Open-Meteo">
+            {Math.round(weather.temp)}°C · {weatherLabel(weather.code)}
+          </span>
+        )}
         </span>
+        <button
+          type="button"
+          className={"ctl ctl-drop" + (dropMode ? " is-active" : "")}
+          aria-pressed={dropMode}
+          aria-label="Drop a pin"
+          title="Drop a pin (or long-press the map)"
+          data-drop-pin
+          onClick={() => setDropMode((v) => !v)}
+        >
+          <MapPin size={17} strokeWidth={2} />
+          <Plus size={10} strokeWidth={3} className="ctl-drop-plus" />
+        </button>
         <button type="button" className="ctl ctl-mode" onClick={toggle3D} aria-label={is3D ? "Switch to 2D" : "Switch to 3D"}>
           {is3D ? "2D" : "3D"}
         </button>
@@ -1568,6 +1873,50 @@ export default function App() {
           <LocateFixed size={18} strokeWidth={1.9} />
         </button>
       </div>
+
+      {selectedCustom && customPins[selectedCustom] && (
+        <aside className="card custom-card" aria-live="polite" data-custom-card={selectedCustom}>
+          <div className="card-grip" />
+          <button type="button" className="card-close" aria-label="Close card" onClick={() => setSelectedCustom(null)}>
+            <X size={17} strokeWidth={2} />
+          </button>
+          {customPins[selectedCustom].photo && (
+            <img className="custom-card-photo" src={customPins[selectedCustom].photo} alt={customPins[selectedCustom].title} />
+          )}
+          <div className="card-kicker">
+            <span className="tag">
+              <MapPin size={12} strokeWidth={1.8} />
+              Dropped pin · {customPins[selectedCustom].category === "sight" ? "Sight" : customPins[selectedCustom].category[0].toUpperCase() + customPins[selectedCustom].category.slice(1)}
+            </span>
+            {customPins[selectedCustom].createdBy && (
+              <span className="badge">by {customPins[selectedCustom].createdBy === "david" ? "David" : "Ale"}</span>
+            )}
+          </div>
+          <h2>{customPins[selectedCustom].title}</h2>
+          <p className="card-address">
+            <MapPin size={14} strokeWidth={1.8} />
+            <span>
+              {customPins[selectedCustom].lat.toFixed(5)}, {customPins[selectedCustom].lng.toFixed(5)}
+            </span>
+          </p>
+          {customPins[selectedCustom].note && <p className="card-tip">{customPins[selectedCustom].note}</p>}
+          <div className="card-actions custom-card-actions">
+            <a className="btn" href={customPinMapsUrl(customPins[selectedCustom])} target="_blank" rel="noreferrer">
+              <Navigation size={15} strokeWidth={2} />
+              Open in Google Maps
+            </a>
+            <button type="button" className="btn btn-danger" data-custom-delete onClick={() => deleteCustomPin(selectedCustom)}>
+              Delete pin
+            </button>
+          </div>
+        </aside>
+      )}
+
+      {pendingDrop && <CustomPinModal lat={pendingDrop.lat} lng={pendingDrop.lng} onCancel={() => setPendingDrop(null)} onSave={saveCustomPin} onError={showToast} />}
+      {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
+      {wrappedOpen && (
+        <WrappedModal visited={visited} records={records} routes={routes} onClose={() => setWrappedOpen(false)} onError={showToast} />
+      )}
 
       {toast && (
         <div className="toast" role="status">
@@ -1719,6 +2068,16 @@ export default function App() {
                 <X size={17} strokeWidth={2} />
               </button>
             </div>
+              <div className="drawer-tools">
+                <button type="button" className="drawer-tool" data-open-cheatsheet onClick={() => setCheatOpen(true)} title="Pocket Neapolitan cheat sheet">
+                  <BookOpen size={14} strokeWidth={2} />
+                  <span>Cheat Sheet</span>
+                </button>
+                <button type="button" className="drawer-tool" data-open-wrapped onClick={() => setWrappedOpen(true)} title="Napoli Wrapped keepsake">
+                  <Stamp size={14} strokeWidth={2} />
+                  <span>Wrapped</span>
+                </button>
+              </div>
 
             {drawer === "directory" ? (
               <>
