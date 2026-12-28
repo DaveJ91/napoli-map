@@ -1,7 +1,7 @@
 /* Napoli 2027 offline service worker.
    Scope: /napoli-map/. Only same-origin GET requests are handled, so Firestore,
    Firebase, map tiles and fonts always go straight to the network. */
-const VERSION = "v13-1";
+const VERSION = "v14-1";
 const BASE = new URL(self.registration.scope).pathname; // "/napoli-map/"
 const SHELL_CACHE = "napoli-shell-" + VERSION;
 const ASSET_CACHE = "napoli-assets-" + VERSION;
@@ -95,43 +95,52 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("napoli-") && !KEEP.includes(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
-async function staleWhileRevalidate(request) {
+async function networkFirstNavigation(request) {
   const cache = await caches.open(SHELL_CACHE);
+  try {
+    const res = await fetch(request, { cache: "no-store" });
+    const ct = res.headers.get("content-type") || "";
+    if (res && res.status === 200 && ct.includes("text/html")) {
+      await cache.put(BASE, res.clone());
+      await cache.put(BASE + "index.html", res.clone());
+      const html = await res.clone().text();
+      cacheHashedAssets(await caches.open(ASSET_CACHE), html).catch(() => undefined);
+    }
+    if (res && res.ok) return res;
+  } catch {
+    /* offline: fall back to cached shell */
+  }
   const key = request.mode === "navigate" ? BASE : request;
   const cached = (await cache.match(key, { ignoreVary: true })) || (await cache.match(BASE + "index.html", { ignoreVary: true }));
-  const network = fetch(request)
-    .then(async (res) => {
-      if (res && res.ok) {
-        await cache.put(BASE, res.clone());
-        await cache.put(BASE + "index.html", res.clone());
-        // A new deploy ships new hashed bundles; cache them right away.
-        if (request.mode === "navigate" || new URL(request.url).pathname.endsWith("index.html")) {
-          const html = await res.clone().text();
-          cacheHashedAssets(await caches.open(ASSET_CACHE), html).catch(() => undefined);
-        }
-      }
-      return res;
-    })
-    .catch(() => undefined);
-  if (cached) {
-    network.catch(() => undefined);
-    return cached;
-  }
-  const fresh = await network;
-  return fresh || new Response("Offline", { status: 503, statusText: "Offline" });
+  return cached || new Response("Offline", { status: 503, statusText: "Offline" });
 }
 
-async function cacheFirst(request, cacheName) {
+function isValidAssetResponse(url, res) {
+  if (!res || res.status !== 200) return false;
+  const ct = (res.headers.get("content-type") || "").toLowerCase();
+  if (url.pathname.endsWith(".js") || url.pathname.endsWith(".mjs")) {
+    return ct.includes("javascript") && !ct.includes("text/html");
+  }
+  if (url.pathname.endsWith(".css")) {
+    return ct.includes("text/css") && !ct.includes("text/html");
+  }
+  return !ct.includes("text/html");
+}
+
+async function cacheFirst(request, cacheName, validateMime = false) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
   if (cached) return cached;
   const res = await fetch(request);
-  if (res && res.ok) cache.put(request, res.clone()).catch(() => undefined);
+  const url = new URL(request.url);
+  if (res && res.status === 200 && (!validateMime || isValidAssetResponse(url, res))) {
+    cache.put(request, res.clone()).catch(() => undefined);
+  }
   return res;
 }
 
@@ -143,8 +152,9 @@ self.addEventListener("fetch", (event) => {
   if (!sameOriginAsset(url)) return;
 
   const path = url.pathname;
-  if (request.mode === "navigate" || path === BASE || path === BASE + "index.html") {
-    event.respondWith(staleWhileRevalidate(request));
+  const acceptsHtml = (request.headers.get("accept") || "").includes("text/html");
+  if (request.mode === "navigate" || path === BASE || path === BASE + "index.html" || acceptsHtml) {
+    event.respondWith(networkFirstNavigation(request));
     return;
   }
   if (path.startsWith(BASE + "photos/")) {
@@ -159,7 +169,8 @@ self.addEventListener("fetch", (event) => {
     path === BASE + "favicon.svg" ||
     path === BASE + "manifest.webmanifest"
   ) {
-    event.respondWith(cacheFirst(request, path.startsWith(BASE + "assets/") ? ASSET_CACHE : SHELL_CACHE));
+    const isHashed = path.startsWith(BASE + "assets/");
+    event.respondWith(cacheFirst(request, isHashed ? ASSET_CACHE : SHELL_CACHE, isHashed));
   }
 });
 
