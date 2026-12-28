@@ -1434,6 +1434,7 @@ export default function App() {
         <>
           <div className="scrim" onClick={() => setDrawer(null)} />
           <section className="drawer" aria-label="Spot directory">
+            <div className="drawer-grip" aria-hidden="true" />
             <div className="drawer-head">
               <div className="tabs" role="tablist">
                 <button

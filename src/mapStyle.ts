@@ -93,6 +93,7 @@ const buildingColor: ExpressionSpecification = [
 
 export const napoliStyle: StyleSpecification = {
   version: 8,
+  transition: { duration: 480, delay: 0 },
   name: "Napoli Golden Hour",
   glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   sources: {
