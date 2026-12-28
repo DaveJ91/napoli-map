@@ -3348,10 +3348,46 @@ button {
 
   .weather-btn,
   .mood-btn,
-  .brand-btn,
   .btn,
   .tab {
     min-height: 44px;
+  }
+
+  .brand {
+    gap: 8px;
+    padding: 6px 8px 6px 10px;
+  }
+
+  .brand-text {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .brand h1 {
+    font-size: 24px;
+  }
+
+  .brand p {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-actions {
+    gap: 4px;
+    flex: 0 0 auto;
+  }
+
+  .brand-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .app.has-card .controls {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .card {
