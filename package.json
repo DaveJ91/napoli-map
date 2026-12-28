@@ -2,6 +2,7 @@
   "name": "napoli-map-app",
   "private": true,
   "version": "0.0.0",
+  "homepage": "https://davej91.github.io/napoli-map/",
   "type": "module",
   "scripts": {
     "dev": "vite",
