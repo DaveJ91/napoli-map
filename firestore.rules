@@ -5,8 +5,9 @@ service cloud.firestore {
     match /trips/napoli-2027/spots/{spotId} {
       allow read: if true;
       allow write: if spotId.size() <= 64
-        && request.resource.data.keys().hasOnly(['visited', 'updatedAt', 'note', 'rating'])
+        && request.resource.data.keys().hasOnly(['visited', 'updatedAt', 'note', 'rating', 'day'])
         && request.resource.data.visited is bool
+        && (!('day' in request.resource.data) || request.resource.data.day in ['fri', 'sat', 'sun', 'mon'])
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500))
         && (!('rating' in request.resource.data) || (request.resource.data.rating is number && request.resource.data.rating >= 0 && request.resource.data.rating <= 5));
     }

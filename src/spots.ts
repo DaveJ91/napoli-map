@@ -4,6 +4,8 @@
 
 export type Cat = "Pizza" | "Coffee" | "Eats" | "Sights";
 
+export type TripDay = "fri" | "sat" | "sun" | "mon";
+
 export type Spot = {
   id: string;
   name: string;
@@ -16,6 +18,8 @@ export type Spot = {
   maps: string;
   lat: number;
   lng: number;
+  /** Draft itinerary day. Easy to change once the final itinerary is set. */
+  day?: TripDay;
 };
 
 export const SPOTS: Spot[] = [
@@ -28,7 +32,8 @@ export const SPOTS: Spot[] = [
     "tip": "Classic Passalacqua counter shot. Say \"senza zucchero\" if you don't want it pre-sweetened.",
     "maps": "Caffè Mexico Piazza Dante 86 Napoli",
     "lat": 40.849374,
-    "lng": 14.2497145
+    "lng": 14.2497145,
+    "day": "sat"
   },
   {
     "id": "sansone",
@@ -40,7 +45,8 @@ export const SPOTS: Spot[] = [
     "caveat": "Closes 2 PM Sun",
     "maps": "Caffè Sansone Corso Vittorio Emanuele 610 Napoli",
     "lat": 40.839547,
-    "lng": 14.240248
+    "lng": 14.240248,
+    "day": "sun"
   },
   {
     "id": "diaz",
@@ -52,7 +58,8 @@ export const SPOTS: Spot[] = [
     "caveat": "Closed day differs by listing",
     "maps": "Diaz Microtorrefazione Via dei Tribunali 25 Napoli",
     "lat": 40.8502142,
-    "lng": 14.2548599
+    "lng": 14.2548599,
+    "day": "sat"
   },
   {
     "id": "venti",
@@ -64,7 +71,8 @@ export const SPOTS: Spot[] = [
     "caveat": "Closed day differs by listing",
     "maps": "Ventimetriquadri Via Gianlorenzo Bernini 64 Napoli",
     "lat": 40.8453234,
-    "lng": 14.2316852
+    "lng": 14.2316852,
+    "day": "mon"
   },
   {
     "id": "professore",
@@ -75,7 +83,8 @@ export const SPOTS: Spot[] = [
     "tip": "Famous for caffè alla nocciola, espresso with hazelnut crema.",
     "maps": "Il Vero Bar del Professore Piazza Trieste e Trento 46 Napoli",
     "lat": 40.83762,
-    "lng": 14.248517
+    "lng": 14.248517,
+    "day": "mon"
   },
   {
     "id": "mattonella",
@@ -87,7 +96,8 @@ export const SPOTS: Spot[] = [
     "caveat": "Sun lunch only",
     "maps": "Osteria della Mattonella Via Giovanni Nicotera 13 Napoli",
     "lat": 40.8366061,
-    "lng": 14.2440842
+    "lng": 14.2440842,
+    "day": "sun"
   },
   {
     "id": "tandem",
@@ -98,7 +108,8 @@ export const SPOTS: Spot[] = [
     "tip": "Slow-cooked ragù alla Napoletana, and the cuzzetiello: hollowed bread filled with ragù.",
     "maps": "Tandem Via Giovanni Paladino 51 Napoli",
     "lat": 40.8482364,
-    "lng": 14.2563281
+    "lng": 14.2563281,
+    "day": "sat"
   },
   {
     "id": "attanasio",
@@ -110,7 +121,8 @@ export const SPOTS: Spot[] = [
     "caveat": "Friday closure differs by listing",
     "maps": "Sfogliatelle Attanasio Vico Ferrovia 1 Napoli",
     "lat": 40.853221,
-    "lng": 14.2689331
+    "lng": 14.2689331,
+    "day": "mon"
   },
   {
     "id": "poppella",
@@ -121,7 +133,8 @@ export const SPOTS: Spot[] = [
     "tip": "Home of the Fiocco di Neve brioche.",
     "maps": "Pasticceria Poppella Via Santa Brigida 69 Napoli",
     "lat": 40.8390578,
-    "lng": 14.24905
+    "lng": 14.24905,
+    "day": "fri"
   },
   {
     "id": "esterina",
@@ -132,7 +145,8 @@ export const SPOTS: Spot[] = [
     "tip": "Classic pizza fritta. Other branches are on Piazza Trieste e Trento and Spaccanapoli.",
     "maps": "Sorbillo Zia Esterina Via dei Tribunali 49 Napoli",
     "lat": 40.8507541,
-    "lng": 14.2564314
+    "lng": 14.2564314,
+    "day": "sat"
   },
   {
     "id": "michele",
@@ -144,7 +158,8 @@ export const SPOTS: Spot[] = [
     "starter": true,
     "maps": "L'Antica Pizzeria da Michele Via Cesare Sersale 1 Napoli",
     "lat": 40.8497493,
-    "lng": 14.263352
+    "lng": 14.263352,
+    "day": "fri"
   },
   {
     "id": "sorbillo",
@@ -156,7 +171,8 @@ export const SPOTS: Spot[] = [
     "starter": true,
     "maps": "Gino Sorbillo Via dei Tribunali 32 Napoli",
     "lat": 40.8503878,
-    "lng": 14.2553401
+    "lng": 14.2553401,
+    "day": "sat"
   },
   {
     "id": "kalo",
@@ -168,7 +184,8 @@ export const SPOTS: Spot[] = [
     "starter": true,
     "maps": "50 Kalò Piazza Sannazaro 201 Napoli",
     "lat": 40.8283858,
-    "lng": 14.2200661
+    "lng": 14.2200661,
+    "day": "sun"
   },
   {
     "id": "starita",
@@ -181,7 +198,8 @@ export const SPOTS: Spot[] = [
     "starter": true,
     "maps": "Pizzeria Starita Via Materdei 28 Napoli",
     "lat": 40.8559192,
-    "lng": 14.2463847
+    "lng": 14.2463847,
+    "day": "sun"
   },
   {
     "id": "ovo",
@@ -192,7 +210,8 @@ export const SPOTS: Spot[] = [
     "tip": "Waterfront fortress on its rocky islet and causeway off the Lungomare.",
     "maps": "Castel dell'Ovo Napoli",
     "lat": 40.8277417,
-    "lng": 14.2480285
+    "lng": 14.2480285,
+    "day": "sun"
   },
   {
     "id": "elmo",
@@ -203,7 +222,8 @@ export const SPOTS: Spot[] = [
     "tip": "Star-shaped hilltop fortress with the sunset view over Spaccanapoli and Vesuvius.",
     "maps": "Castel Sant'Elmo Via Tito Angelini 22 Napoli",
     "lat": 40.8437067,
-    "lng": 14.2392516
+    "lng": 14.2392516,
+    "day": "sun"
   },
   {
     "id": "sansevero",
@@ -215,7 +235,8 @@ export const SPOTS: Spot[] = [
     "caveat": "Book ahead",
     "maps": "Cappella Sansevero Via Francesco de Sanctis 19 Napoli",
     "lat": 40.8492993,
-    "lng": 14.2549332
+    "lng": 14.2549332,
+    "day": "sat"
   },
   {
     "id": "sotterranea",
@@ -226,7 +247,8 @@ export const SPOTS: Spot[] = [
     "tip": "Underground Greek and Roman aqueducts beneath Centro Storico. Tours leave from the entrance on Piazza San Gaetano.",
     "maps": "Napoli Sotterranea Piazza San Gaetano Napoli",
     "lat": 40.8510787,
-    "lng": 14.256847
+    "lng": 14.256847,
+    "day": "sat"
   },
   {
     "id": "plebiscito",
@@ -237,7 +259,8 @@ export const SPOTS: Spot[] = [
     "tip": "The great square with the curved colonnade of San Francesco di Paola, beside the Royal Palace.",
     "maps": "Piazza del Plebiscito Napoli",
     "lat": 40.8358559,
-    "lng": 14.2485652
+    "lng": 14.2485652,
+    "day": "fri"
   }
 ];
 
@@ -303,6 +326,48 @@ export const PRESETS: Preset[] = [
     "bearing": -18
   }
 ];
+
+export const TRIP_DAYS: { id: TripDay; pill: string; badge: string }[] = [
+  { id: "fri", pill: "Fri 15", badge: "Fri 15 Jan" },
+  { id: "sat", pill: "Sat 16", badge: "Sat 16 Jan" },
+  { id: "sun", pill: "Sun 17", badge: "Sun 17 Jan" },
+  { id: "mon", pill: "Mon 18", badge: "Mon 18 Jan" },
+];
+
+/** Draft stop order for each day. Spots moved to a day later are added at the end. */
+export const DAY_STOP_ORDER: Record<TripDay, string[]> = {
+  "fri": [
+    "michele",
+    "poppella",
+    "plebiscito"
+  ],
+  "sat": [
+    "mexico",
+    "diaz",
+    "sansevero",
+    "sotterranea",
+    "sorbillo",
+    "tandem",
+    "esterina"
+  ],
+  "sun": [
+    "sansone",
+    "mattonella",
+    "ovo",
+    "kalo",
+    "elmo",
+    "starita"
+  ],
+  "mon": [
+    "attanasio",
+    "professore",
+    "venti"
+  ]
+};
+
+export function isTripDay(v: unknown): v is TripDay {
+  return v === "fri" || v === "sat" || v === "sun" || v === "mon";
+}
 
 export type OpeningNote = { spotId: string; name: string; note: string };
 

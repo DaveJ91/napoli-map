@@ -26,10 +26,23 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import { CATS, OPENING_NOTES, PRESETS, SPOTS, mapsUrl, type Cat, type Preset, type Spot } from "./spots";
+import {
+  CATS,
+  DAY_STOP_ORDER,
+  OPENING_NOTES,
+  PRESETS,
+  SPOTS,
+  TRIP_DAYS,
+  isTripDay,
+  mapsUrl,
+  type Cat,
+  type Preset,
+  type Spot,
+  type TripDay,
+} from "./spots";
 import { db, TRIP_SPOTS_PATH } from "./firebase";
 import PhotoGallery from "./PhotoGallery";
-import { collection, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { napoliStyle } from "./mapStyle";
 import "./App.css";
 
@@ -38,9 +51,13 @@ import "./App.css";
 setWorkerUrl(workerUrl);
 
 const STORE_KEY = "napoli-map:visited:v1";
+const DAY_STORE_KEY = "napoli-map:days:v1";
 const TILT_3D = 55;
 
 type Visited = Record<string, boolean>;
+/** Day reassignments that differ from the draft itinerary in spots.ts. */
+type DayOverrides = Record<string, TripDay>;
+type DayFilter = "all" | TripDay;
 type DrawerTab = "directory" | "days";
 type SyncState = "connecting" | "live" | "offline";
 
@@ -57,6 +74,28 @@ function loadVisited(): Visited {
     /* storage unavailable */
   }
   return {};
+}
+
+function loadDays(): DayOverrides {
+  try {
+    const raw = localStorage.getItem(DAY_STORE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object") {
+      const out: DayOverrides = {};
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) if (isTripDay(v)) out[k] = v;
+      return out;
+    }
+  } catch {
+    /* storage unavailable */
+  }
+  return {};
+}
+
+const DEFAULT_DAY: Record<string, TripDay | undefined> = Object.fromEntries(SPOTS.map((s) => [s.id, s.day]));
+
+function dayBadge(day: TripDay | undefined): string {
+  return TRIP_DAYS.find((d) => d.id === day)?.badge ?? "No day";
 }
 
 function catIcon(cat: Cat, size = 14) {
@@ -137,6 +176,9 @@ export default function App() {
   const [preset, setPreset] = useState<string>("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [visited, setVisited] = useState<Visited>(() => loadVisited());
+  const [dayOverrides, setDayOverrides] = useState<DayOverrides>(() => loadDays());
+  const [dayFilter, setDayFilter] = useState<DayFilter>("all");
+  const [dayPickerOpen, setDayPickerOpen] = useState(false);
   const [is3D, setIs3D] = useState(true);
   const [bearing, setBearing] = useState(0);
   const [drawer, setDrawer] = useState<DrawerTab | null>(null);
@@ -147,6 +189,7 @@ export default function App() {
 
   const selectedSpot = SPOTS.find((s) => s.id === selected) ?? null;
   const cardRef = useRef<HTMLElement | null>(null);
+  const routeRef = useRef<SVGSVGElement | null>(null);
   const appRef = useRef<HTMLDivElement | null>(null);
 
   // Track the bottom sheet height so mobile map controls can sit just above it.
@@ -167,6 +210,21 @@ export default function App() {
     window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 4200);
   }, []);
 
+  const dayOf = useCallback(
+    (id: string): TripDay | undefined => dayOverrides[id] ?? DEFAULT_DAY[id],
+    [dayOverrides],
+  );
+
+  // Stops for a day, in draft order, with spots moved onto the day appended.
+  const stopsForDay = useCallback(
+    (day: TripDay): Spot[] => {
+      const ordered = DAY_STOP_ORDER[day].map((id) => SPOTS.find((s) => s.id === id)).filter((s): s is Spot => !!s);
+      const extras = SPOTS.filter((s) => !DAY_STOP_ORDER[day].includes(s.id) && dayOf(s.id) === day);
+      return [...ordered.filter((s) => dayOf(s.id) === day), ...extras];
+    },
+    [dayOf],
+  );
+
   // Persist visited stamps.
   useEffect(() => {
     try {
@@ -175,6 +233,19 @@ export default function App() {
       /* ignore */
     }
   }, [visited]);
+
+  // Persist day reassignments on this phone.
+  useEffect(() => {
+    try {
+      localStorage.setItem(DAY_STORE_KEY, JSON.stringify(dayOverrides));
+    } catch {
+      /* ignore */
+    }
+  }, [dayOverrides]);
+
+  useEffect(() => {
+    setDayPickerOpen(false);
+  }, [selected]);
 
   const flyToSpot = useCallback((s: Spot) => {
     const map = mapRef.current;
@@ -237,6 +308,23 @@ export default function App() {
       map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
       fitAllSpots(map, false, all.pitch, all.bearing);
       addAreaLabels(map);
+      // Route overlay sits inside the map container, above the canvas but before the markers,
+      // so pins and labels stay on top of the dashed line.
+      if (!routeRef.current) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "day-route");
+        svg.setAttribute("aria-hidden", "true");
+        for (const cls of ["day-route-casing", "day-route-line"]) {
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("class", cls);
+          svg.appendChild(path);
+        }
+        const firstMarker = map.getContainer().querySelector(".maplibregl-marker");
+        if (firstMarker?.parentElement) firstMarker.parentElement.insertBefore(svg, firstMarker);
+        else map.getContainer().appendChild(svg);
+        routeRef.current = svg;
+        drawRouteRef.current();
+      }
     });
     map.on("rotate", () => setBearing(map.getBearing()));
     map.on("pitchend", () => setIs3D(map.getPitch() > 5));
@@ -254,6 +342,7 @@ export default function App() {
       el.dataset.cat = s.cat;
       el.setAttribute("aria-label", s.name);
       el.innerHTML =
+        '<span class="pin-day-ring"></span>' +
         '<span class="pin-ground"></span>' +
         '<span class="pin-shadow"></span>' +
         '<span class="pin-body"><svg class="pin-svg" viewBox="0 0 32 42" aria-hidden="true">' +
@@ -298,8 +387,14 @@ export default function App() {
       el.classList.toggle("is-selected", selected === id);
       el.classList.toggle("is-visited", !!visited[id]);
       el.classList.toggle("show-label", selected === id);
+      const onDay = dayFilter !== "all";
+      const match = onDay && dayOf(id) === dayFilter;
+      el.classList.toggle("is-day-match", match);
+      el.classList.toggle("is-day-dim", onDay && !match);
+      const stopNo = match ? stopsForDay(dayFilter).findIndex((s) => s.id === id) + 1 : 0;
+      el.dataset.stop = stopNo ? String(stopNo) : "";
     });
-  }, [filter, selected, visited, ready]);
+  }, [filter, selected, visited, ready, dayFilter, dayOf, stopsForDay]);
 
   const goPreset = (p: Preset) => {
     const map = mapRef.current;
@@ -393,10 +488,23 @@ export default function App() {
       { includeMetadataChanges: true },
       (snap) => {
         const remote: Visited = {};
+        const remoteDays: DayOverrides = {};
         const seen = new Set<string>();
         snap.forEach((d) => {
           seen.add(d.id);
           remote[d.id] = d.data().visited === true;
+          const rd = d.data().day;
+          if (isTripDay(rd) && rd !== DEFAULT_DAY[d.id]) remoteDays[d.id] = rd;
+        });
+        setDayOverrides((prev) => {
+          // Before the first server answer, keep day changes saved on this phone.
+          if (snap.metadata.fromCache && snap.empty) return prev;
+          const next: DayOverrides = { ...remoteDays };
+          // Offline local changes not yet on the server stay until the server answers.
+          if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
+            for (const [k, v] of Object.entries(prev)) if (!seen.has(k)) next[k] = v;
+          }
+          return next;
         });
         setVisited((prev) => {
           const next: Visited = { ...prev };
@@ -443,6 +551,90 @@ export default function App() {
     setDoc(doc(db, ...TRIP_SPOTS_PATH, id), { visited: next, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
       setSync("offline"),
     );
+  };
+
+  // Route for the selected day. Drawn as an SVG overlay because MapLibre paints
+  // 3D buildings over line layers, which would hide a GeoJSON route in the alleys.
+  const routeStops = dayFilter === "all" ? [] : stopsForDay(dayFilter);
+  const routeKey = routeStops.map((s) => s.id).join(",");
+  const drawRoute = useCallback(() => {
+    const map = mapRef.current;
+    const svg = routeRef.current;
+    if (!map || !svg) return;
+    const ids = routeKey ? routeKey.split(",") : [];
+    const pts = ids
+      .map((id) => SPOTS.find((s) => s.id === id))
+      .filter((s): s is Spot => !!s)
+      .map((s) => map.project([s.lng, s.lat]));
+    const d = pts.map((p, i) => (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ");
+    for (const path of Array.from(svg.querySelectorAll("path"))) path.setAttribute("d", pts.length > 1 ? d : "");
+  }, [routeKey]);
+  const drawRouteRef = useRef(drawRoute);
+  drawRouteRef.current = drawRoute;
+
+  useEffect(() => {
+    drawRoute();
+  }, [drawRoute, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const redraw = () => drawRouteRef.current();
+    map.on("render", redraw);
+    return () => {
+      map.off("render", redraw);
+    };
+  }, [ready]);
+
+  const frameDay = useCallback(
+    (day: TripDay) => {
+      const map = mapRef.current;
+      if (!map) return;
+      const stops = stopsForDay(day);
+      if (!stops.length) return;
+      const b = new LngLatBounds();
+      for (const s of stops) b.extend([s.lng, s.lat]);
+      const mobile = isMobile();
+      map.fitBounds(b, {
+        padding: mobile
+          ? { top: 230, bottom: 70, left: 40, right: 56 }
+          : { top: 210, bottom: 70, left: 80, right: 90 },
+        pitch: is3D ? 48 : 0,
+        maxZoom: 16.2,
+        duration: 1600,
+        essential: true,
+      });
+    },
+    [stopsForDay, is3D],
+  );
+
+  const chooseDay = (d: DayFilter) => {
+    setDayFilter(d);
+    setSelected(null);
+    setPreset("");
+    if (d === "all") {
+      const map = mapRef.current;
+      if (map) fitAllSpots(map, true, is3D ? PRESETS[0].pitch : 0, PRESETS[0].bearing);
+    } else {
+      frameDay(d);
+    }
+  };
+
+  // Reassign a spot's day. Picking the draft day clears the override on both phones.
+  const assignDay = (id: string, day: TripDay) => {
+    const isDefault = DEFAULT_DAY[id] === day;
+    setDayOverrides((prev) => {
+      const next = { ...prev };
+      if (isDefault) delete next[id];
+      else next[id] = day;
+      return next;
+    });
+    setDayPickerOpen(false);
+    setDoc(
+      doc(db, ...TRIP_SPOTS_PATH, id),
+      { visited: !!visited[id], day: isDefault ? deleteField() : day, updatedAt: serverTimestamp() },
+      { merge: true },
+    ).catch(() => setSync("offline"));
   };
 
   const dirSpots = useMemo(
@@ -527,6 +719,28 @@ export default function App() {
             </button>
           ))}
         </div>
+
+        <div className="pill-row days-row" role="group" aria-label="Itinerary day">
+          <button
+            type="button"
+            className={"pill pill-day" + (dayFilter === "all" ? " is-active" : "")}
+            aria-pressed={dayFilter === "all"}
+            onClick={() => chooseDay("all")}
+          >
+            All days
+          </button>
+          {TRIP_DAYS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              className={"pill pill-day" + (dayFilter === d.id ? " is-active" : "")}
+              aria-pressed={dayFilter === d.id}
+              onClick={() => chooseDay(d.id)}
+            >
+              {d.pill}
+            </button>
+          ))}
+        </div>
       </header>
 
       <div className="controls" aria-label="Map controls">
@@ -575,7 +789,31 @@ export default function App() {
             </span>
             {selectedSpot.caveat && <span className="badge">{selectedSpot.caveat}</span>}
             {visited[selectedSpot.id] && <span className="stamp-mini">Visited</span>}
+            <button
+              type="button"
+              className={"day-badge" + (dayPickerOpen ? " is-open" : "")}
+              aria-expanded={dayPickerOpen}
+              aria-label={"Itinerary day: " + dayBadge(dayOf(selectedSpot.id)) + ". Tap to change"}
+              onClick={() => setDayPickerOpen((v) => !v)}
+            >
+              {dayBadge(dayOf(selectedSpot.id))}
+            </button>
           </div>
+          {dayPickerOpen && (
+            <div className="day-picker" role="group" aria-label="Move this spot to a day">
+              {TRIP_DAYS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={"day-pick" + (dayOf(selectedSpot.id) === d.id ? " is-active" : "")}
+                  aria-pressed={dayOf(selectedSpot.id) === d.id}
+                  onClick={() => assignDay(selectedSpot.id, d.id)}
+                >
+                  {d.pill}
+                </button>
+              ))}
+            </div>
+          )}
           <h2>{selectedSpot.name}</h2>
           <p className="card-address">
             <MapPin size={14} strokeWidth={1.8} />
@@ -688,6 +926,7 @@ export default function App() {
                             {s.address} · {s.area}
                           </span>
                         </span>
+                        <span className="day-badge day-badge-sm">{dayBadge(dayOf(s.id)).replace(" Jan", "")}</span>
                         {s.caveat && <span className="badge badge-sm">{s.caveat}</span>}
                         <ChevronRight size={16} className="row-chev" />
                       </button>
