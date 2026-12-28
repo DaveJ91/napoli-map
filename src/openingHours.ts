@@ -84,8 +84,8 @@ const SPOT_SCHEDULES: Record<string, SpotSchedule> = {
   // Coffee & Pastry
   sansone: {
     windows: {
-      ...byDays(MON_SAT, [[m(7, 30), m(19, 30)]]),
-      0: [[m(8, 30), m(14)]],
+      ...byDays(MON_SAT, [[m(7), m(20)]]),
+      0: [[m(7), m(14)]],
     },
     closureWarning: "Closes 14:00 on Sundays",
   },

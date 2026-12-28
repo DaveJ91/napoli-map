@@ -1,4 +1,4 @@
-import { getSpotOpenStatus, getRightNowPicks } from "./openingHours";
+import { CENTRO_STORICO_CENTER, distanceMeters, getSpotOpenStatus, getRightNowPicks } from "./openingHours";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LngLatBounds,
@@ -371,10 +371,14 @@ export default function App() {
     return map;
   }, [nowTick]);
 
-  const rightNowData = useMemo(
-    () => getRightNowPicks(SPOTS, { userLngLat: gpsPos ? [gpsPos.lng, gpsPos.lat] : null, rainy, now: new Date(nowTick) }),
-    [gpsPos, rainy, nowTick]
-  );
+  const rightNowData = useMemo(() => {
+    const nearNaples =
+      gpsPos &&
+      distanceMeters(gpsPos.lat, gpsPos.lng, CENTRO_STORICO_CENTER[1], CENTRO_STORICO_CENTER[0]) <= 30_000
+        ? ([gpsPos.lng, gpsPos.lat] as [number, number])
+        : null;
+    return getRightNowPicks(SPOTS, { userLngLat: nearNaples, rainy, now: new Date(nowTick) });
+  }, [gpsPos, rainy, nowTick]);
   const [showRoutes, setShowRoutes] = useState<boolean>(true);
   const [vitals, setVitals] = useState<VitalsMap>({});
   const [activeRunIds, setActiveRunIds] = useState<string[]>([]);
@@ -460,7 +464,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(WEATHER_STORE_KEY, rainy ? "rainy" : "sunny");
+      if (!IS_GUEST) localStorage.setItem(WEATHER_STORE_KEY, rainy ? "rainy" : "sunny");
     } catch {
       /* ignore */
     }
@@ -468,7 +472,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(MOOD_STORE_KEY, mood);
+      if (!IS_GUEST) localStorage.setItem(MOOD_STORE_KEY, mood);
     } catch {
       /* ignore */
     }
@@ -476,7 +480,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(PLAYER_STORE_KEY, player);
+      if (!IS_GUEST) localStorage.setItem(PLAYER_STORE_KEY, player);
     } catch {
       /* ignore */
     }
@@ -500,7 +504,7 @@ export default function App() {
   // Persist visited stamps.
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(visited));
+      if (!IS_GUEST) localStorage.setItem(STORE_KEY, JSON.stringify(visited));
     } catch {
       /* ignore */
     }
@@ -509,7 +513,7 @@ export default function App() {
   // Persist day reassignments on this phone.
   useEffect(() => {
     try {
-      localStorage.setItem(DAY_STORE_KEY, JSON.stringify(dayOverrides));
+      if (!IS_GUEST) localStorage.setItem(DAY_STORE_KEY, JSON.stringify(dayOverrides));
     } catch {
       /* ignore */
     }
@@ -1429,7 +1433,7 @@ export default function App() {
         });
         setBookings(next);
         try {
-          localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(next));
+          if (!IS_GUEST) localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(next));
         } catch {
           /* storage unavailable */
         }
@@ -1447,7 +1451,7 @@ export default function App() {
       if (patch.note !== undefined) cur.note = patch.note || undefined;
       const next = { ...prev, [spotId]: cur };
       try {
-        localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(next));
+        if (!IS_GUEST) localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(next));
       } catch {
         /* storage unavailable */
       }
@@ -2895,7 +2899,7 @@ export default function App() {
                     title={!online ? "Working from cached trip data" : "App shell and viewed photos cached for offline use"}
                   >
                     {!online ? <WifiOff size={12} strokeWidth={2.1} /> : <span className="offline-dot" aria-hidden="true" />}
-                    <span>{!online ? "Offline mode" : "Ready offline"}</span>
+                    <span>{!online ? "Offline mode" : "Offline capable"}</span>
                   </span>
                 </div>
               )}
