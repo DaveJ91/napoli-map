@@ -508,10 +508,10 @@ button {
 .card {
   position: absolute;
   z-index: 6;
-  right: 66px;
+  right: 96px;
   bottom: 28px;
   width: 360px;
-  max-width: calc(100vw - 84px);
+  max-width: calc(100vw - 116px);
   padding: 18px 20px 18px;
   background: var(--parchment);
   background-image: linear-gradient(180deg, var(--parchment-light), var(--parchment));
@@ -2003,4 +2003,85 @@ button {
   .app.has-card .rain-banner {
     display: none;
   }
+}
+
+
+/* ---------- Couple cartoon avatar medallion ---------- */
+.brand-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+  border: 2px solid var(--copper);
+  box-shadow: 0 0 0 2px var(--parchment-light), 0 3px 8px rgba(59, 38, 24, 0.2);
+  background: var(--parchment);
+}
+
+@media (max-width: 759px) {
+  .brand-avatar {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* ---------- Warm parchment fade-in loading curtain ---------- */
+.load-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: #f4ece0;
+  opacity: 1;
+  transition: opacity 380ms ease;
+}
+
+.load-curtain.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.load-curtain-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.load-curtain-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid var(--copper);
+  box-shadow: 0 0 0 4px var(--parchment-light), 0 8px 24px rgba(59, 38, 24, 0.16);
+}
+
+.load-curtain-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Shaped miniature pins visited badge ---------- */
+.pin-check-badge {
+  display: none;
+}
+
+.pin.is-visited .pin-check-badge {
+  display: block;
+}
+
+.pin.is-visited .pin-check {
+  display: block;
+  stroke: #fffaf2;
+  stroke-width: 2;
+}
+
+.pin.is-visited .pin-shape {
+  filter: saturate(0.45) brightness(0.93);
 }

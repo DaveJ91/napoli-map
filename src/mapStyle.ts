@@ -96,11 +96,6 @@ export const napoliStyle: StyleSpecification = {
   name: "Napoli Golden Hour",
   glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   sources: {
-    overview: {
-      type: "geojson",
-      data: OVERVIEW_BUILDINGS_URL,
-      attribution: "",
-    },
     openmaptiles: {
       type: "vector",
       url: TILE_SOURCE_URL,
@@ -359,31 +354,6 @@ export const napoliStyle: StyleSpecification = {
       },
     },
 
-    // Overview 3D buildings below z14, from OSM footprints (vector tiles only carry
-    // individual buildings from z14). Slightly exaggerated height so the city reads
-    // as sculptural when zoomed out, easing back to true height by z14.
-    {
-      id: "building-3d-overview",
-      type: "fill-extrusion",
-      source: "overview",
-      minzoom: 11,
-      maxzoom: 14,
-      paint: {
-        "fill-extrusion-base": 0,
-        "fill-extrusion-height": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          11.5,
-          ["*", overviewHeight, 1.7],
-          14,
-          overviewHeight,
-        ],
-        "fill-extrusion-color": overviewColor,
-        "fill-extrusion-opacity": 0.92,
-        "fill-extrusion-vertical-gradient": true,
-      },
-    },
     // 3D buildings from z14: individual buildings with OpenFreeMap render_height.
     {
       id: "building-3d",
@@ -480,3 +450,31 @@ export const napoliStyle: StyleSpecification = {
     },
   ],
 };
+
+export const overviewLayerColor = overviewColor;
+
+export function createOverviewLayerSpec(rainColor?: string) {
+  return {
+    id: "building-3d-overview",
+    type: "fill-extrusion" as const,
+    source: "overview",
+    minzoom: 11,
+    maxzoom: 14,
+    paint: {
+      "fill-extrusion-base": 0,
+      "fill-extrusion-height": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        11.5,
+        ["*", overviewHeight, 1.7],
+        14,
+        overviewHeight,
+      ] as ExpressionSpecification,
+      "fill-extrusion-color": (rainColor ?? overviewColor) as ExpressionSpecification | string,
+      "fill-extrusion-opacity": 0,
+      "fill-extrusion-opacity-transition": { duration: 400, delay: 0 },
+      "fill-extrusion-vertical-gradient": true,
+    },
+  };
+}

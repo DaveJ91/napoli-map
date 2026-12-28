@@ -43,7 +43,8 @@ import {
 import { db, TRIP_SPOTS_PATH } from "./firebase";
 import PhotoGallery from "./PhotoGallery";
 import { collection, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
-import { napoliStyle } from "./mapStyle";
+import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL, overviewLayerColor } from "./mapStyle";
+import { createHeroStorefrontsLayer, type HeroStorefrontState } from "./heroStorefronts";
 import { pinSvg } from "./pinIcons";
 import RainCanvas from "./RainCanvas";
 import "./App.css";
@@ -175,7 +176,10 @@ export default function App() {
   const gpsMarkerRef = useRef<Marker | null>(null);
   const watchRef = useRef<number | null>(null);
 
+  const heroLayerRef = useRef<{ setState: (next: Partial<HeroStorefrontState>) => void } | null>(null);
   const [ready, setReady] = useState(false);
+  const [curtainHidden, setCurtainHidden] = useState(false);
+  const [hovered, setHovered] = useState<string | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"All" | Cat>("All");
   const [preset, setPreset] = useState<string>("all");
@@ -199,6 +203,8 @@ export default function App() {
     }
   });
 
+  const rainyRef = useRef(rainy);
+  rainyRef.current = rainy;
   const selectedSpot = SPOTS.find((s) => s.id === selected) ?? null;
   const cardRef = useRef<HTMLElement | null>(null);
   const routeRef = useRef<SVGSVGElement | null>(null);
@@ -286,13 +292,16 @@ export default function App() {
     const map = mapRef.current;
     if (!map) return;
     const mobile = isMobile();
+    const targetZoom = s.dayTrip ? 13.5 : 17.2;
     map.flyTo({
       center: [s.lng, s.lat],
-      zoom: Math.max(map.getZoom(), 16.6),
-      pitch: map.getPitch() < 5 ? 0 : Math.max(map.getPitch(), 50),
-      duration: 1400,
-      curve: 1.3,
-      padding: mobile ? { top: 120, bottom: 330, left: 0, right: 0 } : { top: 110, bottom: 0, left: 0, right: 380 },
+      zoom: targetZoom,
+      pitch: 60,
+      bearing: -12,
+      duration: 1100,
+      curve: 1.25,
+      easing: (t) => 1 - Math.pow(1 - t, 3),
+      padding: mobile ? { top: 120, bottom: 330, left: 0, right: 0 } : { top: 110, bottom: 0, left: 0, right: 440 },
       essential: true,
     });
   }, []);
@@ -338,11 +347,54 @@ export default function App() {
     mapRef.current = map;
     (window as unknown as { __napoliMap?: MLMap }).__napoliMap = map;
 
+    // Fallback timer so slow networks never leave the loading curtain stuck.
+    const curtainFallback = window.setTimeout(() => setCurtainHidden(true), 2200);
+    let overviewTimer: number | null = null;
+    let overviewRaf = 0;
+
     map.on("load", () => {
       setReady(true);
       map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
       fitAllSpots(map, false, all.pitch, all.bearing);
       addAreaLabels(map);
+
+      // Add bespoke Three.js 3D hero storefronts layer right beneath street labels.
+      try {
+        const hero = createHeroStorefrontsLayer(SPOTS);
+        heroLayerRef.current = hero;
+        const beforeLabel = map.getLayer("road-label-minor") ? "road-label-minor" : undefined;
+        map.addLayer(hero.layer, beforeLabel);
+      } catch (err) {
+        console.warn("Hero storefronts layer unavailable:", err);
+      }
+
+      // Dismiss warm-parchment curtain once the first full frame is idle.
+      map.once("idle", () => {
+        window.clearTimeout(curtainFallback);
+        setCurtainHidden(true);
+      });
+
+      // Defer loading overview 3D buildings until after first paint, then fade smoothly in.
+      overviewRaf = window.requestAnimationFrame(() => {
+        overviewTimer = window.setTimeout(() => {
+          if (!mapRef.current || map.getSource("overview")) return;
+          map.addSource("overview", {
+            type: "geojson",
+            data: OVERVIEW_BUILDINGS_URL,
+            attribution: "",
+          });
+          const before3d = map.getLayer("building-3d") ? "building-3d" : undefined;
+          map.addLayer(
+            createOverviewLayerSpec(rainyRef.current ? RAIN_BUILDING : undefined) as never,
+            before3d,
+          );
+          window.requestAnimationFrame(() => {
+            if (mapRef.current && map.getLayer("building-3d-overview")) {
+              map.setPaintProperty("building-3d-overview", "fill-extrusion-opacity", 0.92);
+            }
+          });
+        }, 120);
+      });
       // Route overlay sits inside the map container, above the canvas but before the markers,
       // so pins and labels stay on top of the dashed line.
       if (!routeRef.current) {
@@ -391,6 +443,8 @@ export default function App() {
         ev.stopPropagation();
         selectRef.current(s.id);
       });
+      el.addEventListener("mouseenter", () => setHovered(s.id));
+      el.addEventListener("mouseleave", () => setHovered((cur) => (cur === s.id ? null : cur)));
       const marker = new Marker({ element: el, anchor: "bottom" }).setLngLat([s.lng, s.lat]).addTo(map);
       markersRef.current.set(s.id, { marker, el });
     }
@@ -398,6 +452,10 @@ export default function App() {
     map.on("click", () => setSelected(null));
 
     return () => {
+      window.clearTimeout(curtainFallback);
+      if (overviewTimer !== null) window.clearTimeout(overviewTimer);
+      if (overviewRaf) window.cancelAnimationFrame(overviewRaf);
+      heroLayerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -423,6 +481,19 @@ export default function App() {
     });
   }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy]);
 
+  // Sync selection, hover, day filter, and rainy mood into the Three.js hero storefronts layer.
+  useEffect(() => {
+    const dayMatchIds =
+      dayFilter === "all" ? null : new Set(stopsForDay(dayFilter).map((s) => s.id));
+    heroLayerRef.current?.setState({
+      selectedId: selected,
+      hoveredId: hovered,
+      rainy,
+      dayFilter,
+      dayMatchIds,
+    });
+  }, [selected, hovered, rainy, dayFilter, stopsForDay, ready]);
+
   // Rainy mood: cooler, overcast light, damp driftwood ground and a sea-glass bay.
   useEffect(() => {
     const map = mapRef.current;
@@ -441,9 +512,8 @@ export default function App() {
       setPaint("background", "background-color", "#EADFCC");
       setPaint("water", "fill-color", "#2C6A70");
       const st = napoliStyle.layers.find((l) => l.id === "building-3d");
-      const so = napoliStyle.layers.find((l) => l.id === "building-3d-overview");
       if (st && "paint" in st) setPaint("building-3d", "fill-extrusion-color", st.paint?.["fill-extrusion-color" as never]);
-      if (so && "paint" in so) setPaint("building-3d-overview", "fill-extrusion-color", so.paint?.["fill-extrusion-color" as never]);
+      setPaint("building-3d-overview", "fill-extrusion-color", overviewLayerColor);
     }
   }, [rainy, ready]);
 
@@ -722,8 +792,28 @@ export default function App() {
       <RainCanvas active={rainy} />
       {mapError && <div className="map-error">{mapError}</div>}
 
+      <div className={"load-curtain" + (curtainHidden ? " is-hidden" : "")} aria-hidden={curtainHidden}>
+        <div className="load-curtain-inner">
+          <img
+            className="load-curtain-avatar"
+            src={import.meta.env.BASE_URL + "avatars/couple.jpg"}
+            alt=""
+            width={72}
+            height={72}
+          />
+          <span className="load-curtain-title">Napoli</span>
+        </div>
+      </div>
+
       <header className="topbar">
         <div className="brand">
+          <img
+            className="brand-avatar"
+            src={import.meta.env.BASE_URL + "avatars/couple.jpg"}
+            alt="David and Alejandra"
+            width={44}
+            height={44}
+          />
           <div className="brand-text">
             <h1>Napoli</h1>
             <p>David &amp; Alejandra · Fri 15 to Mon 18 Jan 2027</p>
