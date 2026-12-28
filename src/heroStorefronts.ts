@@ -62,6 +62,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   let sunLight: THREE.DirectionalLight | null = null;
   let fillLight: THREE.DirectionalLight | null = null;
   let hemiLight: THREE.HemisphereLight | null = null;
+  let ambientLight: THREE.AmbientLight | null = null;
 
   // Shared emissive materials so Rainy Mode updates in O(1) with zero allocations
   let windowAmberMat: THREE.MeshStandardMaterial | null = null;
@@ -226,16 +227,19 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     scene = new THREE.Scene();
     camera = new THREE.Camera();
 
-    // Warm golden-hour Neapolitan lighting
-    hemiLight = new THREE.HemisphereLight(0xfff4e0, 0x8f6b4a, 0.92);
+    // Bright, warm golden-hour Neapolitan lighting (key aimed onto South-facing -Z hero facades)
+    ambientLight = new THREE.AmbientLight(0xfff3df, 1.05);
+    scene.add(ambientLight);
+
+    hemiLight = new THREE.HemisphereLight(0xfff7e8, 0xc79f74, 1.15);
     scene.add(hemiLight);
 
-    sunLight = new THREE.DirectionalLight(0xffd79a, 1.25);
-    sunLight.position.set(-140, 220, -120);
+    sunLight = new THREE.DirectionalLight(0xffe1b0, 1.75);
+    sunLight.position.set(-90, 210, -260);
     scene.add(sunLight);
 
-    fillLight = new THREE.DirectionalLight(0xc8ddd8, 0.48);
-    fillLight.position.set(160, 120, 140);
+    fillLight = new THREE.DirectionalLight(0xf6ead6, 0.85);
+    fillLight.position.set(180, 150, 160);
     scene.add(fillLight);
 
     // Shared architectural materials (Driftwood / Warm Parchment / Hammered Copper / Sea-Glass Teal)
@@ -257,8 +261,8 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     const matCreamAwning = new THREE.MeshStandardMaterial({ color: 0xfbf4e6, roughness: 0.78, metalness: 0.02 });
     const matStoneCastle = new THREE.MeshStandardMaterial({ color: 0xc8b292, roughness: 0.88, metalness: 0.04 });
     const matStoneDark = new THREE.MeshStandardMaterial({ color: 0x9b8466, roughness: 0.9, metalness: 0.04 });
-    const matLegoYellow = new THREE.MeshStandardMaterial({ color: 0xf6c927, roughness: 0.38, metalness: 0.06 });
-    const matLegoRed = new THREE.MeshStandardMaterial({ color: 0xd12b2b, roughness: 0.36, metalness: 0.08 });
+    const matLegoYellow = new THREE.MeshStandardMaterial({ color: 0xffd633, emissive: 0x6b5200, emissiveIntensity: 0.25, roughness: 0.55, metalness: 0.02 });
+    const matLegoRed = new THREE.MeshStandardMaterial({ color: 0xe32b2b, emissive: 0x520808, emissiveIntensity: 0.22, roughness: 0.5, metalness: 0.03 });
     const matLegoBlue = new THREE.MeshStandardMaterial({ color: 0x2675b8, roughness: 0.38, metalness: 0.08, emissive: 0x164a78, emissiveIntensity: 0.45 });
     const matLegoGreen = new THREE.MeshStandardMaterial({ color: 0x2d9458, roughness: 0.38, metalness: 0.08, emissive: 0x185732, emissiveIntensity: 0.42 });
     const matMuralSky = new THREE.MeshStandardMaterial({ color: 0x67b7e8, roughness: 0.65, metalness: 0.05 });
@@ -589,38 +593,42 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   }
 
   function applyRainyMood() {
-    if (!hemiLight || !sunLight || !fillLight || !windowAmberMat || !doorwayGlowMat || !lanternMat || !sotterraneaGlowMat || !vesuviusConeMat) {
+    if (!ambientLight || !hemiLight || !sunLight || !fillLight || !windowAmberMat || !doorwayGlowMat || !lanternMat || !sotterraneaGlowMat || !vesuviusConeMat) {
       return;
     }
     if (state.rainy) {
-      // Cooler overcast ambient, while shopfront windows & lanterns glow extra warm and cosy!
-      hemiLight.color.setHex(0xc8dae6);
-      hemiLight.groundColor.setHex(0x6e6052);
-      hemiLight.intensity = 0.78;
-      sunLight.color.setHex(0xd4e2ec);
-      sunLight.intensity = 0.72;
-      fillLight.intensity = 0.55;
+      // Cooler overcast ambient (still clearly readable), while shopfront windows & lanterns glow extra warm and cosy!
+      ambientLight.color.setHex(0xcfdce4);
+      ambientLight.intensity = 0.92;
+      hemiLight.color.setHex(0xdbe8f0);
+      hemiLight.groundColor.setHex(0x8f8274);
+      hemiLight.intensity = 0.95;
+      sunLight.color.setHex(0xd8e6f0);
+      sunLight.intensity = 1.1;
+      fillLight.intensity = 0.72;
 
-      windowAmberMat.color.setHex(0xffe09e);
-      windowAmberMat.emissive.setHex(0xff9b26);
-      windowAmberMat.emissiveIntensity = 1.45;
+      windowAmberMat.color.setHex(0xffe6a8);
+      windowAmberMat.emissive.setHex(0xffa428);
+      windowAmberMat.emissiveIntensity = 1.85;
 
-      doorwayGlowMat.color.setHex(0xffe9b5);
-      doorwayGlowMat.emissive.setHex(0xff8c1a);
-      doorwayGlowMat.emissiveIntensity = 1.65;
+      doorwayGlowMat.color.setHex(0xfff0c2);
+      doorwayGlowMat.emissive.setHex(0xff941a);
+      doorwayGlowMat.emissiveIntensity = 2.1;
 
-      lanternMat.emissive.setHex(0xffae33);
-      lanternMat.emissiveIntensity = 2.1;
+      lanternMat.emissive.setHex(0xffbc3b);
+      lanternMat.emissiveIntensity = 2.4;
 
-      sotterraneaGlowMat.emissiveIntensity = 2.15;
+      sotterraneaGlowMat.emissiveIntensity = 2.4;
       vesuviusConeMat.color.setHex(0x7c746c);
     } else {
-      hemiLight.color.setHex(0xfff4e0);
-      hemiLight.groundColor.setHex(0x8f6b4a);
-      hemiLight.intensity = 0.92;
-      sunLight.color.setHex(0xffd79a);
-      sunLight.intensity = 1.25;
-      fillLight.intensity = 0.48;
+      ambientLight.color.setHex(0xfff3df);
+      ambientLight.intensity = 1.05;
+      hemiLight.color.setHex(0xfff7e8);
+      hemiLight.groundColor.setHex(0xc79f74);
+      hemiLight.intensity = 1.15;
+      sunLight.color.setHex(0xffe1b0);
+      sunLight.intensity = 1.75;
+      fillLight.intensity = 0.85;
 
       windowAmberMat.color.setHex(0xffd28a);
       windowAmberMat.emissive.setHex(0xffa43b);
@@ -663,8 +671,8 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       const reduced = !!reducedMotionQuery?.matches;
       const cityLod = smoothstep(13.2, 14.9, zoom);
       const dayTripLod = smoothstep(9.2, 10.6, zoom);
-      // Slight miniature architectural boost at close street zoom so awnings & tables read crisply
-      const cityZoomScale = cityLod * (1.0 + 0.18 * smoothstep(15.5, 17.5, zoom));
+      // Miniature architectural diorama scale at close street zoom so facades, awnings & tables stand proud of OSM blocks
+      const cityZoomScale = cityLod * (1.28 + 0.34 * smoothstep(15.2, 17.2, zoom));
       // Regional landmark scale for Vesuvius & Pompeii eases down as you zoom closer
       const dayTripScale = dayTripLod * (1.0 + 1.15 * (1 - smoothstep(10.5, 13.8, zoom)));
 
