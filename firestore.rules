@@ -70,7 +70,7 @@ service cloud.firestore {
       allow delete: if vitalId.size() <= 32;
       allow create, update: if vitalId.size() <= 32
         && request.resource.data.keys().hasOnly([
-          'day', 'player', 'activeCalories', 'sleepScore', 'stressLevel', 'steps', 'updatedAt'
+          'day', 'player', 'activeCalories', 'sleepScore', 'stressLevel', 'steps', 'proteinGrams', 'updatedAt'
         ])
         && request.resource.data.day in ['fri', 'sat', 'sun', 'mon']
         && request.resource.data.player in ['david', 'ale']
@@ -80,7 +80,8 @@ service cloud.firestore {
         && request.resource.data.sleepScore >= 0 && request.resource.data.sleepScore <= 100
         && request.resource.data.stressLevel is number
         && request.resource.data.stressLevel >= 0 && request.resource.data.stressLevel <= 100
-        && (!('steps' in request.resource.data) || (request.resource.data.steps is number && request.resource.data.steps >= 0 && request.resource.data.steps <= 100000));
+        && (!('steps' in request.resource.data) || (request.resource.data.steps is number && request.resource.data.steps >= 0 && request.resource.data.steps <= 100000))
+        && (!('proteinGrams' in request.resource.data) || (request.resource.data.proteinGrams is number && request.resource.data.proteinGrams >= 0 && request.resource.data.proteinGrams <= 500));
     }
 
     match /trips/napoli-2027/routes/{playerId} {

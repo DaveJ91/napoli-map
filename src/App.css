@@ -6964,3 +6964,97 @@ iframe[name="nl-badge-frame"] {
   color: #2C6A70 !important;
   box-shadow: inset 2px 2px 5px rgba(158, 119, 79, 0.2), inset -2px -2px 5px rgba(255, 252, 245, 0.82);
 }
+
+/* Pass 17: Signature Menu protein pills, one-tap + Log & 140g Daily Protein tracker */
+.sig-menu-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+}
+.sig-menu-protein {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--well, #F4ECE0);
+  border: 1px solid rgba(44, 106, 112, 0.22);
+  color: #2C6A70;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sig-menu-log {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(199, 110, 59, 0.34);
+  background: #FBF7F0;
+  color: #8F4A22;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+}
+.sig-menu-log:active {
+  transform: scale(0.96);
+}
+.sig-menu-log.is-logged {
+  background: rgba(44, 106, 112, 0.12);
+  border-color: rgba(44, 106, 112, 0.36);
+  color: #2C6A70;
+}
+.protein-intro {
+  margin: 0 15px 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5C4332;
+}
+.vital-protein-box {
+  margin: 12px 0;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--well, #F4ECE0);
+  box-shadow: inset 2px 2px 5px rgba(158, 119, 79, 0.18), inset -2px -2px 5px rgba(255, 252, 245, 0.8);
+}
+.vital-protein-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3B2618;
+  margin-bottom: 6px;
+}
+.vital-protein-head strong {
+  color: #2C6A70;
+}
+.vital-protein-bar {
+  height: 7px;
+  margin-bottom: 9px;
+}
+.vital-protein-fill {
+  background: linear-gradient(90deg, #2C6A70, #4A8B8F) !important;
+}
+.vital-protein-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vital-protein-input {
+  width: 64px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 119, 79, 0.3);
+  background: #FBF7F0;
+  color: #3B2618;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}

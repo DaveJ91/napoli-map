@@ -1,7 +1,7 @@
 /* Napoli 2027 offline service worker.
    Scope: /napoli-map/. Only same-origin GET requests are handled, so Firestore,
    Firebase, map tiles and fonts always go straight to the network. */
-const VERSION = "v16-1";
+const VERSION = "v17-1";
 const BASE = new URL(self.registration.scope).pathname; // "/napoli-map/"
 const SHELL_CACHE = "napoli-shell-" + VERSION;
 const ASSET_CACHE = "napoli-assets-" + VERSION;

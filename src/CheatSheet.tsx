@@ -196,10 +196,12 @@ function CheatSheet({ onClose }: { onClose: () => void }) {
                   data-protein-toggle
                   onClick={() => setProteinOpen((v) => !v)}
                 >
-                  <span>Protein in Naples (6 high-protein picks)</span>
+                  <span>Protein in Naples (140g daily target · 6 picks)</span>
                   <ChevronDown size={16} strokeWidth={2} className="protein-chev" />
                 </button>
                 {proteinOpen && (
+                  <>
+                  <p className="protein-intro">Hitting a 140g daily protein target in Naples is easy with bufala, octopus, and lean salumeria picks:</p>
                   <ul className="protein-list">
                     {PROTEIN_ITEMS.map((p) => (
                       <li key={p.item} className="protein-row">
@@ -211,6 +213,7 @@ function CheatSheet({ onClose }: { onClose: () => void }) {
                       </li>
                     ))}
                   </ul>
+                  </>
                 )}
               </section>
             </div>

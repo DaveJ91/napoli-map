@@ -33,32 +33,44 @@
       {
         "name": "Espresso al banco",
         "note": "The classic short, dense Neapolitan espresso this 1953 bar is famous for, poured from the Passalacqua Mexico blend. Ask for it \"amaro\" (no sugar) or it may arrive pre-sweetened, \"zuccherato\".",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Cappuccino",
         "note": "One of the two best-sellers regulars name, a foamy breakfast cappuccino to go with a warm pastry.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 6,
+        "protein": "~6g protein"
       },
       {
         "name": "Caffè macchiato",
         "note": "Espresso stained with a spoonful of hot milk foam, the gentler way into a strong Neapolitan roast.",
-        "tag": "Drink"
+        "tag": "Drink",
+        "proteinGrams": 1,
+        "protein": "~1g protein"
       },
       {
         "name": "Granita al caffè",
         "note": "Icy coffee granita, a refreshing cold coffee hit even in a January afternoon.",
-        "tag": "Drink"
+        "tag": "Drink",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Sfogliatella or graffa",
         "note": "The pastry counter runs to Neapolitan classics and viennoiserie, so pair the espresso with a sfogliatella or a sugar-dusted graffa.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       },
       {
         "name": "Cioccolata calda",
         "note": "Thick Italian hot chocolate, singled out as excellent, a cosy pick for Ale on a cold or rainy day.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 6,
+        "protein": "~6g protein"
       }
     ],
     "sources": [
@@ -75,22 +87,30 @@
       {
         "name": "Espresso Sansone blend",
         "note": "Vincenzo Sansone's own medium-roast blend, 70% Arabica and 30% Robusta, built as a bridge between specialty clarity and the classic Neapolitan cup.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Single-origin espresso",
         "note": "A rotating single origin pulled as espresso, often an India Plantation A chosen for body and sweetness, with brighter origins such as Ethiopia Sidamo on rotation.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Filter coffee",
         "note": "Hand-brewed filter coffee, the cup Sansone uses to show how different a lighter, cleaner extraction can taste.",
-        "tag": "Drink"
+        "tag": "Drink",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Beans for moka, AeroPress, French press or cuccuma",
         "note": "Take home 250 g bags ground for your own method, with brewing advice from the roaster himself.",
-        "tag": "To Take Home"
+        "tag": "To Take Home",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       }
     ],
     "priceNote": "In a March 2023 interview the owner said the espresso was €1.20 and that he planned to raise it, so treat that as a dated figure.",
@@ -108,35 +128,47 @@
         "name": "Espresso napoletano",
         "note": "The brothers' mission is a better classic Neapolitan espresso, roasted in small batches on their own drum roaster.",
         "price": "€1.20 at the counter, €1.80 at a table",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Caffè specialty",
         "note": "Single-origin and specialty coffees, a brighter, more aromatic contrast to the traditional cup.",
         "price": "€1.80",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Caffè alla napoletana or filter",
         "note": "Beyond espresso they brew moka, filter and the old Neapolitan cuccumella drip pot.",
-        "tag": "Drink"
+        "tag": "Drink",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Cappuccino with latte art",
         "note": "Luigi Grieco has specialised in latte art, so the cappuccino arrives with a proper pattern.",
-        "tag": "Drink"
+        "tag": "Drink",
+        "proteinGrams": 6,
+        "protein": "~6g protein"
       },
       {
         "name": "Tiramisù or delizia al limone",
         "note": "Spoon desserts made to sit beside the coffee.",
         "price": "€5",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       },
       {
         "name": "Sfogliatella, babà or brioche",
         "note": "Local pastries from the counter.",
         "price": "€1.50 to €3",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       }
     ],
     "priceNote": "Prices are from CiboToday, 6 May 2024, and may have risen since.",
@@ -153,32 +185,44 @@
       {
         "name": "Flat white",
         "note": "The drink reviewers single out most, silky microfoam over specialty espresso, in a tiny 20 square metre café.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 6,
+        "protein": "~6g protein"
       },
       {
         "name": "Cappuccino",
         "note": "A carefully made cappuccino with specialty beans, including Ditta Artigianale coffees and rotating single origins.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 6,
+        "protein": "~6g protein"
       },
       {
         "name": "Salted caramel latte",
         "note": "A sweet latte praised by brunch regulars, with plant milks available.",
-        "tag": "Drink"
+        "tag": "Drink",
+        "proteinGrams": 6,
+        "protein": "~6g protein"
       },
       {
         "name": "Specialty espresso",
         "note": "Espresso from rotating specialty blends and single origins, a world away from the dark, sugared Neapolitan norm.",
-        "tag": "Drink"
+        "tag": "Drink",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Negroni or espresso martini",
         "note": "European-style café that also pours cocktails made properly, handy for an early evening stop.",
-        "tag": "Drink"
+        "tag": "Drink",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "English breakfast or bruschetta",
         "note": "International brunch plates; reviewers rate the bruschetta above the avocado toast.",
-        "tag": "Brunch"
+        "tag": "Brunch",
+        "proteinGrams": 24,
+        "protein": "~24g protein"
       }
     ],
     "sources": [
@@ -195,32 +239,44 @@
       {
         "name": "Caffè Nocciolato",
         "note": "Espresso from the Professore blend topped with coffee cream and hazelnut cream. The most loved drink in the house, tasted by VIPs and visitors from everywhere.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Espresso Del Professore",
         "note": "An extra-dose espresso finished with the Professore's special 100% Arabica coffee cream.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Caffè Cialdino",
         "note": "The Professore espresso served inside a crisp wafer cup coated in fine chocolate, so you drink it and then eat the cup.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Kinder Coffee",
         "note": "Cold shaken coffee with a puff of cream, dark chocolate cream and a handmade shortcrust biscuit.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Caffè Croccantino",
         "note": "Cold shaken coffee over cream and hazelnut cream, showered with chopped hazelnuts and a shortcrust biscuit.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Caffè del Nonno",
         "note": "Cold coffee mousse dusted with a rain of coffee beans.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       }
     ],
     "sources": [
@@ -235,32 +291,44 @@
       {
         "name": "Pasta alla genovese",
         "note": "Ziti or penne in the slow onion and beef ragù of Naples, described by reviewers as textbook.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Mezzi rigatoni al ragù",
         "note": "Rigatoni in a dense tomato ragù simmered for hours until the meat melts into the sauce.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Pasta e patate con provola",
         "note": "Velvety pasta and potato with melted provola, the ultimate Neapolitan winter comfort bowl.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 18,
+        "protein": "~18g protein"
       },
       {
         "name": "Polpette al ragù",
         "note": "Neapolitan meatballs in ragù, the classic 'first second course' of a Sunday lunch.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 28,
+        "protein": "~28g protein"
       },
       {
         "name": "Parmigiana di melanzane",
         "note": "The baked aubergine parmigiana locals come back for, best in season.",
-        "tag": "Side"
+        "tag": "Side",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
       },
       {
         "name": "Friarielli or zucchine alla scapece",
         "note": "Sautéed bitter greens or fried courgettes in mint and vinegar, perfect alongside the meatballs.",
-        "tag": "Side"
+        "tag": "Side",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       }
     ],
     "priceNote": "Older reviews (2020 to 2022) put a full meal around €20 to €25 a person; current dish prices were not verified.",
@@ -278,32 +346,44 @@
       {
         "name": "Cuzzetiello",
         "note": "A hollowed loaf of bread filled with slow-cooked ragù, the street-food-at-a-table speciality with its own takeaway corner.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Ziti al ragù",
         "note": "Broken ziti under the dark red Neapolitan ragù that has simmered for hours.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Ziti alla genovese",
         "note": "Pasta with the golden onion and beef genovese, caramelised until sweet.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Eliconi con ragù e provola",
         "note": "Pasta twists with ragù and melted smoked provola.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Polpette al ragù",
         "note": "Meatballs sitting in ragù like they came straight from nonna's pot.",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 28,
+        "protein": "~28g protein"
       },
       {
         "name": "Ragù vegano",
         "note": "A vegan ragù with seitan for anyone skipping meat.",
-        "tag": "Vegan"
+        "tag": "Vegan",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       }
     ],
     "sources": [
@@ -319,27 +399,37 @@
       {
         "name": "Sfogliatella riccia",
         "note": "The queen of the counter: shatteringly crisp layered pastry, served hot, filled with ricotta, semolina and candied citrus.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       },
       {
         "name": "Sfogliatella frolla",
         "note": "The shortcrust sister, softer and more biscuity around the same fragrant ricotta filling. Order one of each for the riccia vs frolla taste test.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       },
       {
         "name": "Babà al rum",
         "note": "A spongy rum-soaked babà, praised by regulars as one of the best in Naples.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 5,
+        "protein": "~5g protein"
       },
       {
         "name": "Pastiera napoletana",
         "note": "The ricotta and cooked-wheat tart scented with orange blossom, sold by the slice.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       },
       {
         "name": "Taralli napoletani",
         "note": "Peppery, almond-studded savoury rings, sold in 500 g packs to take home.",
-        "tag": "Savoury"
+        "tag": "Savoury",
+        "proteinGrams": 9,
+        "protein": "~9g protein"
       }
     ],
     "priceNote": "A 2026 street-food guide puts a sfogliatella at Attanasio around €2 to €3. Closed Mondays.",
@@ -358,32 +448,44 @@
       {
         "name": "Fiocco di neve",
         "note": "The pastry born here: a little ball of brioche packed with a chilled cream of sheep's ricotta, milk cream and a secret ingredient. Eat it walking, in three bites.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Fiocco di neve al pistacchio",
         "note": "The pistachio version of the famous fiocco, one of the variants regulars recommend.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Fiocco di neve al cioccolato",
         "note": "Chocolate-dipped fiocco, sometimes made as a 'Bacio' version with hazelnuts.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Sfogliatella frolla",
         "note": "An oversized shortcrust sfogliatella with a generous, creamy ricotta and semolina filling.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       },
       {
         "name": "Babà classico",
         "note": "A burnished, rum-scented babà that reviewers have called one of the best in the city.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 5,
+        "protein": "~5g protein"
       },
       {
         "name": "Calice di San Gennaro or Bombetta di Totò",
         "note": "Playful signature creations named after Naples icons, listed among the house products.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       }
     ],
     "sources": [
@@ -401,37 +503,49 @@
         "name": "Pizza fritta completa ai ciccioli",
         "note": "Fried pizza dough stuffed with pork cicoli, buffalo-milk ricotta, smoked provola, tomato and coarsely ground black pepper.",
         "price": "€6",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Cappello di Pulcinella",
         "note": "Veal meatballs, buffalo ricotta, buffalo provola, organic tomato and cracked black pepper.",
         "price": "€4",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Museo Madre",
         "note": "Mortadella, cicoli, provola, ricotta and pepper, a cheeky special named after the contemporary art museum.",
         "price": "€3.50",
-        "tag": "Special"
+        "tag": "Special",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Pizza fritta completa al cotto",
         "note": "Cooked ham, buffalo-milk ricotta, smoked provola, Italian tomato and black pepper.",
         "price": "€6",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Pizza fritta scarola",
         "note": "Provola, escarole, olives and capers, the vegetarian fried option.",
         "price": "€6",
-        "tag": "Vegetarian"
+        "tag": "Vegetarian",
+        "proteinGrams": 18,
+        "protein": "~18g protein"
       },
       {
         "name": "Fritta con Nutella",
         "note": "Fried pizza filled with Nutella, a sweet finish.",
         "price": "€3.50",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 18,
+        "protein": "~18g protein"
       }
     ],
     "priceNote": "Prices as listed on the menu aggregator page for the Via dei Tribunali shop; confirm at the counter.",
@@ -449,25 +563,33 @@
         "name": "Margherita",
         "note": "The legendary one: tomato, fior di latte, basil and oil on a soft, wide Neapolitan base, from the family pizzeria founded in 1870.",
         "price": "€6.50",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Marinara",
         "note": "Tomato, garlic, oregano and oil, no cheese, the purest test of dough and tomato.",
         "price": "€6.50",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
       },
       {
         "name": "Cosacca",
         "note": "The cheese-free cousin of the Margherita, tomato with pecorino and basil.",
         "price": "€6.50",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Marita",
         "note": "Half Margherita, half Marinara, so you can settle the debate on one plate.",
         "price": "€6.50",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
       }
     ],
     "priceNote": "Official Naples menu dated 1 July 2026: four pizzas, all €6.50, plus €1 cover. Take a numbered ticket at the door.",
@@ -486,37 +608,49 @@
         "name": "Margherita",
         "note": "Italian tomato, fior di latte blended with Matese buffalo milk, olive oil and fresh basil, on a big, soft, fragrant base.",
         "price": "€7",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Marinara",
         "note": "The simple classic, and the cheapest pizza on the menu.",
         "price": "€5.50",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
       },
       {
         "name": "Marisa",
         "note": "Spicy 'nduja from Spilinga, fior di latte and tomato, finished with shavings of Cilento goat cacioricotta.",
         "price": "€8.90",
-        "tag": "Special"
+        "tag": "Special",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Margherita Gino Sorbillo",
         "note": "The Margherita finished with grated cacioricotta.",
         "price": "€7.50",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Pizza fritta di Zia Esterina Sorbillo",
         "note": "The family's fried pizza, on the menu here too.",
         "price": "€7",
-        "tag": "Street Food"
+        "tag": "Street Food",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Gennaro (Pizza Massimo Bottura)",
         "note": "Yellow cherry tomatoes, provola and cacioricotta.",
         "price": "€9.50",
-        "tag": "Special"
+        "tag": "Special",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       }
     ],
     "priceNote": "Prices from Scatti di Gusto, August 2025; a July 2026 check confirmed Margherita €7 and Marinara €5.50. Closed Sundays.",
@@ -534,33 +668,45 @@
         "name": "Margherita",
         "note": "Ciro Salvo's benchmark Margherita, from a pizzaiolo ranked among Italy's best.",
         "price": "€7",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Cosacca",
         "note": "Tomato with Parmigiano Reggiano and Pecorino Moliterno, savoury and deep.",
         "price": "€6",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "L'Antica Margherita Slow Food",
         "note": "Ancient tomato varieties and Conciato Romano, both Slow Food Presidia, with buffalo mozzarella.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "La mia Provola e Pepe",
         "note": "San Marzano tomato, provola, Fiore Sardo and Tellicherry black pepper. Few ingredients, total clarity.",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Lasagna di maiale nero casertano",
         "note": "A rich new pizza with Caserta black-pig sausage ragù, ricotta and provola.",
-        "tag": "Special"
+        "tag": "Special",
+        "proteinGrams": 32,
+        "protein": "~32g protein"
       },
       {
         "name": "Panino dessert con creme Gay-Odin",
         "note": "A soft roll from Ciro Salvo's own recipe filled with Gay-Odin chocolate creams, in three flavours.",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 5,
+        "protein": "~5g protein"
       }
     ],
     "priceNote": "Prices from Luciano Pignataro, 15 February 2026: Cosacca €6, Margherita €7, the dearest pizza no more than €12. The Piazza della Repubblica branch is booking only.",
@@ -577,37 +723,49 @@
         "name": "Montanara Starita",
         "note": "Double cooked, fried then finished in the oven, with Neapolitan ragù, smoked provola, Pecorino Romano and basil.",
         "price": "€8.50",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Marinara Starita",
         "note": "Tomato, cherry tomatoes, Pecorino Romano, garlic, oregano, pepper and basil.",
         "price": "€8.50",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
       },
       {
         "name": "Margherita",
         "note": "Tomato, Campanian fior di latte and basil.",
         "price": "€7",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Montanarina",
         "note": "A little fried pizzetta with Neapolitan ragù and Pecorino Romano, perfect to share while you wait.",
         "price": "€1.50",
-        "tag": "Starter"
+        "tag": "Starter",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Frittatina di pasta",
         "note": "Fried pasta timbale with béchamel, ham and provola.",
         "price": "€2.50",
-        "tag": "Starter"
+        "tag": "Starter",
+        "proteinGrams": 12,
+        "protein": "~12g protein"
       },
       {
         "name": "Corna di Maradona",
         "note": "Rolled and fried pizza dough stuffed with ricotta, Neapolitan cicoli and black pepper.",
         "price": "€9",
-        "tag": "Special"
+        "tag": "Special",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       }
     ],
     "priceNote": "Prices from the official Starita Napoli menu PDF (January 2025). Sunday dinner only from 7 PM per the app's opening notes.",
@@ -624,37 +782,49 @@
         "name": "Genovese",
         "note": "Pasta in the slow onion ragù with pork and beef.",
         "price": "€14",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Spaghetti alle vongole veraci",
         "note": "Spaghetti with true clams, a Neapolitan seaside classic.",
         "price": "€11",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 24,
+        "protein": "~24g protein"
       },
       {
         "name": "Pasta e patate con provola",
         "note": "Pasta and potatoes with melted provola.",
         "price": "€9",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 18,
+        "protein": "~18g protein"
       },
       {
         "name": "Polpette al ragù",
         "note": "Two meatballs in ragù.",
         "price": "€7",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 28,
+        "protein": "~28g protein"
       },
       {
         "name": "Parmigiana di melanzane",
         "note": "Aubergine parmigiana as a side.",
         "price": "€6",
-        "tag": "Side"
+        "tag": "Side",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
       },
       {
         "name": "Tiramisù",
         "note": "The most reviewed dessert on the menu.",
         "price": "€6",
-        "tag": "Sweet"
+        "tag": "Sweet",
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       }
     ],
     "priceNote": "Prices from the Da Maria menu on TheFork, last updated 23 July 2026.",
@@ -672,37 +842,49 @@
         "name": "Pizza fritta",
         "note": "Cicoli, buffalo fuscella ricotta, pepper, smoked provola and tomato. Crisp, dry and huge, served cut in three. The standout at the 2026 championship tasting.",
         "price": "€18",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Margherita",
         "note": "Tomato, fior di latte, olive oil and basil.",
         "price": "€12",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Marinara",
         "note": "Tomato, olive oil, oregano and garlic, the cheapest pizza on the menu.",
         "price": "€10",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
       },
       {
         "name": "Concettina",
         "note": "A three-flavour pizza: ricotta, provola and cicoli on one side, black pig sausage, provola and friarielli on the other, San Marzano and buffalo mozzarella in the middle.",
         "price": "€18",
-        "tag": "Special"
+        "tag": "Special",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Sott' e 'ngopp",
         "note": "The famous fried pizza made for dipping into tomato, built for sharing.",
         "price": "€10",
-        "tag": "To Share"
+        "tag": "To Share",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Frittatina con genovese",
         "note": "A small fried pasta timbale with onion, beef, pork, smoked provola, served with a shot glass of genovese sauce.",
         "price": "€5",
-        "tag": "Starter"
+        "tag": "Starter",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       }
     ],
     "priceNote": "Prices from Scatti di Gusto, April 2026 (Margherita €12, Marinara €10, pizza fritta €18); Concettina and Sott' e 'ngopp prices from the 2025 menu report.",
@@ -721,37 +903,49 @@
         "name": "Paccheri alla Carmela",
         "note": "The house speciality: paccheri with yellow cherry tomatoes, mussels and pecorino.",
         "price": "€12",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 18,
+        "protein": "~18g protein"
       },
       {
         "name": "Genovese",
         "note": "The traditional onion and beef sauce on pasta.",
         "price": "€8",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Ragù",
         "note": "Neapolitan meat ragù with ricotta and parmesan.",
         "price": "€8",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Spaghetti alle vongole",
         "note": "Spaghetti with clams.",
         "price": "€12",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 24,
+        "protein": "~24g protein"
       },
       {
         "name": "Scarpariello",
         "note": "Cherry tomatoes, grana, pecorino and basil.",
         "price": "€8",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
       },
       {
         "name": "Salsiccia e friarielli",
         "note": "Sausage with Neapolitan bitter greens.",
         "price": "€7",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       }
     ],
     "priceNote": "Prices from a user-uploaded menu on Restaurant Guru about 5 months old (mid 2026).",
@@ -768,32 +962,44 @@
       {
         "name": "Spaghetti ai ricci di mare",
         "note": "Spaghetti with sea urchin, one of the most loved dishes on a menu that follows the day's catch.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 24,
+        "protein": "~24g protein"
       },
       {
         "name": "Spaghetti con le cannocchie e pomodorini",
         "note": "Spaghetti with mantis shrimp and cherry tomatoes, praised by recent diners as tasty and balanced.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 24,
+        "protein": "~24g protein"
       },
       {
         "name": "Tartare di palamita",
         "note": "Tartare of bonito, a local favourite.",
-        "tag": "Starter"
+        "tag": "Starter",
+        "proteinGrams": 34,
+        "protein": "~34g protein"
       },
       {
         "name": "Paccheri alla genovese di tonno",
         "note": "Paccheri with a tuna version of the genovese.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 32,
+        "protein": "~32g protein"
       },
       {
         "name": "Polpo con orzo",
         "note": "Octopus with barley.",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 36,
+        "protein": "~36g protein"
       },
       {
         "name": "Insalata di limoni e alici fritte",
         "note": "The island classics: Procida lemon salad and fried anchovies.",
-        "tag": "Side"
+        "tag": "Side",
+        "proteinGrams": 22,
+        "protein": "~22g protein"
       }
     ],
     "priceNote": "In low season (January to March) the restaurant opens only at weekends, so plan it for Saturday or Sunday and call ahead.",
@@ -813,27 +1019,37 @@
       {
         "name": "Welcome coffee and the story of Vera Pizza",
         "note": "The three-hour workshop opens with coffee and the history of true Neapolitan pizza, a UNESCO intangible heritage.",
-        "tag": "Experience"
+        "tag": "Experience",
+        "proteinGrams": 0,
+        "protein": "<1g protein"
       },
       {
         "name": "Dough making by hand",
         "note": "A demonstration, then you make the dough yourself and learn the right raw ingredients.",
-        "tag": "Experience"
+        "tag": "Experience",
+        "proteinGrams": 0,
+        "protein": "~0g protein"
       },
       {
         "name": "Your own pizza from the wood oven",
         "note": "Stretch the dough, top it with tomato, Campanian buffalo mozzarella, basil and olive oil, and bake it in the wood-fired oven.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Pizza a portafoglio",
         "note": "You eat your own pizza folded in four, the old street style.",
-        "tag": "Experience"
+        "tag": "Experience",
+        "proteinGrams": 22,
+        "protein": "~22g protein"
       },
       {
         "name": "Tasting of traditional pizzas",
         "note": "The last hour is a shared table with traditional Neapolitan pizzas made by the instructors.",
-        "tag": "Experience"
+        "tag": "Experience",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       }
     ],
     "price": "€97 per person (ages 15+), €57 for ages 5 to 14",
@@ -850,36 +1066,132 @@
       {
         "name": "Culetto e ammor",
         "note": "Friarielli, provola and sausage in the soft Neapolitan roll.",
-        "tag": "House Classic"
+        "tag": "House Classic",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Culetto della felicità",
         "note": "Meatballs in ragù, pan-fried peppers with black olives and capers, and provola.",
-        "tag": "Must Order"
+        "tag": "Must Order",
+        "proteinGrams": 26,
+        "protein": "~26g protein"
       },
       {
         "name": "Culetto della tradizione",
         "note": "Friarielli, sausage, provola and crumbled tarallo.",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 4,
+        "protein": "~4g protein"
       },
       {
         "name": "Maradona",
         "note": "Porchetta, burrata and tricolore cream.",
-        "tag": "Special"
+        "tag": "Special",
+        "proteinGrams": 34,
+        "protein": "~34g protein"
       },
       {
         "name": "Donato",
         "note": "Cured ham, burrata and pistachio cream.",
-        "tag": "Special"
+        "tag": "Special",
+        "proteinGrams": 34,
+        "protein": "~34g protein"
       },
       {
         "name": "Napoli",
         "note": "Neapolitan-style salami, provola from Vico Equense and tricolore cream.",
-        "tag": "Classic"
+        "tag": "Classic",
+        "proteinGrams": 34,
+        "protein": "~34g protein"
       }
     ],
     "sources": [
       "https://conmollicaosenzashop.it/"
+    ]
+  },
+  "pescheria_azzurra": {
+    "spotId": "pescheria_azzurra",
+    "name": "Pescheria Azzurra",
+    "category": "Eats",
+    "items": [
+      {
+        "name": "Polpo alla griglia",
+        "price": "€12",
+        "note": "Chargrilled fresh octopus, lean high-protein house favourite.",
+        "proteinGrams": 40,
+        "protein": "~40g protein"
+      },
+      {
+        "name": "Polpo all'insalata",
+        "price": "€10",
+        "note": "Tender boiled octopus with lemon, parsley, and olive oil.",
+        "proteinGrams": 36,
+        "protein": "~36g protein"
+      },
+      {
+        "name": "Calamari alla griglia",
+        "price": "€12",
+        "note": "Grilled squid straight off the Pignasecca fish counter.",
+        "proteinGrams": 32,
+        "protein": "~32g protein"
+      },
+      {
+        "name": "Impepata di cozze",
+        "price": "€8",
+        "note": "Steamed local mussels with cracked black pepper and lemon.",
+        "proteinGrams": 28,
+        "protein": "~28g protein"
+      },
+      {
+        "name": "Cuoppo di mare",
+        "price": "€8",
+        "note": "Classic paper cone of crispy fried anchovies, squid, and prawns.",
+        "proteinGrams": 24,
+        "protein": "~24g protein"
+      }
+    ]
+  },
+  "rafele_o_lattaro": {
+    "spotId": "rafele_o_lattaro",
+    "name": "Salumeria Rafele 'O Lattaro",
+    "category": "Markets",
+    "items": [
+      {
+        "name": "Mozzarella di bufala (250g)",
+        "price": "€5",
+        "note": "Fresh Campanian buffalo mozzarella ball straight from the vat.",
+        "proteinGrams": 42,
+        "protein": "~42g protein"
+      },
+      {
+        "name": "Bresaola e rucola (100g)",
+        "price": "€6",
+        "note": "Thin-sliced lean cured beef with peppery rocket and parmesan.",
+        "proteinGrams": 33,
+        "protein": "~33g protein"
+      },
+      {
+        "name": "Provola affumicata (150g)",
+        "price": "€4",
+        "note": "Smoked stretched-curd cheese, great as a savoury snack.",
+        "proteinGrams": 32,
+        "protein": "~32g protein"
+      },
+      {
+        "name": "Panino crudo e bufala",
+        "price": "€6",
+        "note": "Crusty roll packed with prosciutto crudo and fresh bufala.",
+        "proteinGrams": 30,
+        "protein": "~30g protein"
+      },
+      {
+        "name": "Ricotta di bufala (150g)",
+        "price": "€3",
+        "note": "Creamy fresh buffalo ricotta, ideal for breakfast or post-run.",
+        "proteinGrams": 16,
+        "protein": "~16g protein"
+      }
     ]
   }
 }

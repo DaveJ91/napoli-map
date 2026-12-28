@@ -3,6 +3,7 @@ import { SPOTS, type TripDay } from "./spots";
 
 export const TRIP_VITALS_PATH = ["trips", "napoli-2027", "vitals"] as const;
 export const ACTIVE_KCAL_GOAL = 1000;
+export const DAILY_PROTEIN_GOAL = 140;
 const GROK_KEY_STORAGE = "napoli_grok_api_key";
 export const XAI_VISION_MODEL = "grok-4.20-0309-non-reasoning";
 
@@ -13,6 +14,7 @@ export type VitalEntry = {
   sleepScore: number;
   stressLevel: number;
   steps?: number;
+  proteinGrams?: number;
   updatedAt?: number;
 };
 

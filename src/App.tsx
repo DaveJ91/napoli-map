@@ -65,7 +65,7 @@ const RainCanvas = lazy(() => import("./RainCanvas"));
 import { RUN_ROUTES } from "./runsAndTours";
 import SignatureMenu from "./SignatureMenu";
 import storiesData from "./stories.json";
-import { TRIP_VITALS_PATH, vitalDocId, type VitalEntry, type VitalsMap } from "./vitals";
+import { DAILY_PROTEIN_GOAL, TRIP_VITALS_PATH, vitalDocId, type VitalEntry, type VitalsMap } from "./vitals";
 import type { CipherKey, CipherState } from "./NapoliCipher";
 import type { CustomPinDraft } from "./CustomPinModal";
 import type { GuideKind } from "./GuideModal";
@@ -1547,6 +1547,7 @@ export default function App() {
               sleepScore: v.sleepScore,
               stressLevel: v.stressLevel,
               steps: typeof v.steps === "number" ? v.steps : undefined,
+              proteinGrams: typeof v.proteinGrams === "number" ? v.proteinGrams : undefined,
             };
           }
         });
@@ -1596,6 +1597,32 @@ export default function App() {
     );
     showToast("Secret note saved!");
   };
+
+  const logProteinGrams = useCallback(
+    (grams: number, dishName: string) => {
+      if (IS_GUEST || grams <= 0) return;
+      const day: TripDay = dayFilter !== "all" ? dayFilter : "fri";
+      const cur = vitals[vitalDocId(day, player)];
+      const nextProtein = Math.min(500, (cur?.proteinGrams ?? 0) + Math.round(grams));
+      const nextEntry: VitalEntry = {
+        day,
+        player,
+        activeCalories: cur?.activeCalories ?? 0,
+        sleepScore: cur?.sleepScore ?? 75,
+        stressLevel: cur?.stressLevel ?? 30,
+        ...(cur?.steps != null ? { steps: cur.steps } : {}),
+        proteinGrams: nextProtein,
+      };
+      setVitals((prev) => ({ ...prev, [vitalDocId(day, player)]: nextEntry }));
+      setDoc(
+        doc(db, ...TRIP_VITALS_PATH, vitalDocId(day, player)),
+        { ...nextEntry, updatedAt: serverTimestamp() },
+        { merge: true },
+      ).catch(() => undefined);
+      showToast(`+${Math.round(grams)}g protein (${dishName}) · ${nextProtein}g / ${DAILY_PROTEIN_GOAL}g`);
+    },
+    [dayFilter, player, vitals, showToast],
+  );
 
   const saveVital = (entry: VitalEntry) => {
     if (IS_GUEST) return;
@@ -2651,7 +2678,7 @@ export default function App() {
               <span><strong>Selfie &amp; Golden Hour:</strong> {selectedSpot.selfieTip}</span>
             </p>
           )}
-          <SignatureMenu spotId={selectedSpot.id} />
+          <SignatureMenu spotId={selectedSpot.id} onLogProtein={!IS_GUEST ? logProteinGrams : undefined} />
           {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id) && (
             <p className="card-days">
               <strong>Fri 15 to Mon 18 Jan:</strong> {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id)!.note}

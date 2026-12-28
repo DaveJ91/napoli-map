@@ -6,6 +6,7 @@ import NapoliCipher, { isCipherComplete, type CipherKey, type CipherState } from
 import { TRIP_DAYS, type TripDay } from "./spots";
 import {
   ACTIVE_KCAL_GOAL,
+  DAILY_PROTEIN_GOAL,
   computeCoupleProgress,
   extractGarminScreenshot,
   getVibeModifier,
@@ -53,6 +54,7 @@ function GamePanel({
   const [sleep, setSleep] = useState<number>(current?.sleepScore ?? 78);
   const [stress, setStress] = useState<number>(current?.stressLevel ?? 30);
   const [steps, setSteps] = useState<string>(current?.steps != null ? String(current.steps) : "");
+  const [proteinGrams, setProteinGrams] = useState<number>(current?.proteinGrams ?? 0);
   const [extracting, setExtracting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [apiKey, setApiKey] = useState(() => loadGrokApiKey());
@@ -64,6 +66,7 @@ function GamePanel({
     setSleep(entry?.sleepScore ?? 78);
     setStress(entry?.stressLevel ?? 30);
     setSteps(entry?.steps != null ? String(entry.steps) : "");
+    setProteinGrams(entry?.proteinGrams ?? 0);
   }, [day, player, vitals]);
 
   const cipherDone = isCipherComplete(cipher, visited);
@@ -87,6 +90,7 @@ function GamePanel({
       sleepScore: Math.max(0, Math.min(100, Math.round(sleep))),
       stressLevel: Math.max(0, Math.min(100, Math.round(stress))),
       ...(parsedSteps != null ? { steps: parsedSteps } : {}),
+      proteinGrams: Math.max(0, Math.min(500, Math.round(proteinGrams))),
       updatedAt: Date.now(),
     };
     onSaveVital(next);
@@ -359,6 +363,52 @@ function GamePanel({
             />
           </label>
 
+          {/* Compact 140g Daily Protein Tracker */}
+          <div className="vital-protein-box" data-protein-tracker>
+            <div className="vital-protein-head">
+              <span>Daily Protein Target</span>
+              <strong>{proteinGrams}g / {DAILY_PROTEIN_GOAL}g</strong>
+            </div>
+            <div className="bar vital-protein-bar">
+              <div className="bar-fill vital-protein-fill" style={{ width: Math.min(100, Math.round((proteinGrams / DAILY_PROTEIN_GOAL) * 100)) + "%" }} />
+            </div>
+            <div className="vital-protein-actions">
+              {[15, 25, 40].map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  className="pill pill-sm"
+                  onClick={() => {
+                    const next = Math.min(500, proteinGrams + g);
+                    setProteinGrams(next);
+                    const sNum = Number(steps);
+                    onSaveVital({
+                      day,
+                      player,
+                      activeCalories: Math.max(0, Math.round(kcal)),
+                      sleepScore: Math.max(0, Math.min(100, Math.round(sleep))),
+                      stressLevel: Math.max(0, Math.min(100, Math.round(stress))),
+                      steps: Number.isFinite(sNum) && sNum > 0 ? Math.round(sNum) : undefined,
+                      proteinGrams: next,
+                    });
+                  }}
+                >
+                  +{g}g
+                </button>
+              ))}
+              <input
+                type="number"
+                min={0}
+                max={500}
+                step={5}
+                value={proteinGrams}
+                aria-label="Daily protein grams"
+                className="vital-protein-input"
+                onChange={(e) => setProteinGrams(Math.max(0, Math.min(500, Number(e.target.value) || 0)))}
+              />
+            </div>
+          </div>
+
           <div className="vital-bottom-row">
             <label className="vital-steps-input">
               <span>Steps (optional)</span>
@@ -371,6 +421,8 @@ function GamePanel({
                 onChange={(e) => setSteps(e.target.value)}
               />
             </label>
+
+
             <button type="button" className="btn-save-vital" data-save-vital onClick={handleSave}>
               Save {player === "david" ? "David" : "Ale"}'s {TRIP_DAYS.find((d) => d.id === day)?.pill}
             </button>

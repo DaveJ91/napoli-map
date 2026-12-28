@@ -297,9 +297,9 @@ export const LOCAL_SIDE_QUESTS: SideQuest[] = [
   },
   {
     id: "quest_protein_day",
-    title: "100g Protein Day in Napoli",
+    title: "140g Protein Day in Napoli",
     xp: 150,
-    description: "Hit 100g of protein in one day in the pizza capital: bufala, grilled octopus, ricotta, or a seaside workout plus a protein refuel.",
+    description: "Hit 140g of protein in one day in the pizza capital: bufala, grilled octopus, ricotta, or a seaside workout plus a protein refuel.",
     spotId: "pescheria_azzurra",
   },
 ];
