@@ -1,0 +1,1604 @@
+/* Scenic Running Route SVG Polylines */
+.day-route path[class^="run-route-"][class$="-casing"] {
+  fill: none;
+  stroke: rgba(251, 247, 240, 0.92);
+  stroke-width: 7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.day-route path[class^="run-route-"][class$="-line"] {
+  fill: none;
+  stroke: #2c6a70;
+  stroke-width: 3.6px;
+  stroke-dasharray: 8 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Journal 3-way sub-tabs (Game & Vitals | Journal & Log | Runs & Tours) */
+.journal-subtabs {
+  margin-bottom: 14px;
+}
+
+/* Game & Garmin Vitality Panel */
+.game-panel,
+.runs-tours-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.game-card {
+  background: #f7f1e5;
+  border: 1px solid rgba(158, 119, 79, 0.24);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: 4px 4px 10px rgba(84, 58, 34, 0.08), -3px -3px 8px rgba(255, 252, 246, 0.85);
+}
+.game-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 16px;
+  color: #3b2618;
+}
+.rank-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.rank-label {
+  font-size: 12px;
+  color: #7c5b40;
+  font-weight: 600;
+}
+.rank-name {
+  margin: 2px 0 0 !important;
+  font-size: 19px !important;
+  color: #a85326 !important;
+}
+.rank-xp {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: #6b503c;
+}
+.rank-xp strong {
+  font-size: 16px;
+  color: #2c6a70;
+}
+.rank-stats-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: #5c4332;
+}
+.vital-head,
+.runs-head,
+.race-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.vital-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6e523d;
+}
+.vital-days {
+  margin-bottom: 12px;
+}
+.vital-ring-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.kcal-ring {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  flex: 0 0 108px;
+}
+.kcal-ring svg {
+  transform: rotate(-90deg);
+}
+.kcal-ring-bg {
+  fill: none;
+  stroke: rgba(158, 119, 79, 0.22);
+  stroke-width: 9;
+}
+.kcal-ring-fill {
+  fill: none;
+  stroke: #c76e3b;
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 320ms ease, stroke 240ms ease;
+}
+.kcal-ring.is-golden .kcal-ring-fill {
+  stroke: #d4962a;
+}
+.kcal-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.kcal-ring-center strong {
+  font-family: var(--serif);
+  font-size: 20px;
+  color: #3b2618;
+  line-height: 1.1;
+}
+.kcal-ring-center span {
+  font-size: 11px;
+  color: #7c5b40;
+}
+.vital-ring-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vital-goal-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #4f3828;
+}
+.golden-slice-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f3c86b, #df9c38);
+  color: #3b220d;
+  font-size: 12.5px;
+  font-weight: 700;
+  width: fit-content;
+}
+.vibe-pill {
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(255, 252, 246, 0.72);
+  border: 1px solid rgba(158, 119, 79, 0.2);
+}
+.vibe-pill.is-peak {
+  background: rgba(44, 106, 112, 0.11);
+  border-color: rgba(44, 106, 112, 0.34);
+  color: #1f5055;
+}
+.vibe-pill.is-dolce {
+  background: rgba(199, 110, 59, 0.11);
+  border-color: rgba(199, 110, 59, 0.34);
+  color: #7d3c19;
+}
+.garmin-vision-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.btn-vision {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(44, 106, 112, 0.35);
+  background: #2c6a70;
+  color: #fbf7f0;
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  padding: 0 12px;
+}
+.btn-vision:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.btn-key-toggle {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #fbf7f0;
+  color: #4f3828;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 11px;
+  cursor: pointer;
+}
+.btn-key-toggle.is-active {
+  background: #efe3cf;
+}
+.grok-settings-box {
+  background: #fbf7f0;
+  border: 1px solid rgba(158, 119, 79, 0.28);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.vital-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4f3828;
+}
+.vital-field input,
+.vital-steps-input input,
+.vital-slider-head input[type="number"] {
+  border-radius: 10px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #fffdf8;
+  color: #3b2618;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.grok-settings-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  color: #6b503c;
+}
+.vital-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vital-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vital-slider-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4f3828;
+}
+.vital-slider-head strong,
+.vital-slider-head input[type="number"] {
+  margin-left: auto;
+}
+.vital-slider-head input[type="number"] {
+  width: 86px;
+  padding: 4px 8px;
+  text-align: right;
+}
+.vital-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: #c76e3b;
+}
+.vital-bottom-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.vital-steps-input {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5c4332;
+}
+.btn-save-vital {
+  min-height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: #c76e3b;
+  color: #fffaf2;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+/* David vs Ale Race */
+.race-leader {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a85326;
+}
+.race-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.race-col {
+  background: #fbf7f0;
+  border-radius: 12px;
+  padding: 10px;
+  border: 1px solid rgba(158, 119, 79, 0.2);
+}
+.race-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.race-player img {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+.race-slice {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #f3c86b;
+  color: #3b220d;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.race-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #5c4332;
+}
+.race-winners {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #5c4332;
+}
+
+/* Engraved Wooden & Copper Badge Shelf */
+.badge-shelf {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.engraved-badge {
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid rgba(110, 75, 50, 0.26);
+  background: #efe5d4;
+  opacity: 0.62;
+}
+.engraved-badge.is-unlocked {
+  opacity: 1;
+  box-shadow: inset 1px 1px 2px rgba(255, 252, 246, 0.7), 2px 3px 7px rgba(84, 58, 34, 0.12);
+}
+.engraved-badge.is-unlocked.is-copper {
+  background: linear-gradient(145deg, #df9965, #b86a3d);
+  color: #fffaf2;
+  border-color: #9e542a;
+}
+.engraved-badge.is-unlocked.is-wood {
+  background: linear-gradient(145deg, #c9a275, #9a6e42);
+  color: #fffaf2;
+  border-color: #7c542e;
+}
+.engraved-title {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.engraved-hint {
+  font-size: 11px;
+  opacity: 0.88;
+}
+
+/* Runs & Tours Panel */
+.run-route-list,
+.tour-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.run-route-item,
+.tour-item {
+  background: #fbf7f0;
+  border: 1px solid rgba(158, 119, 79, 0.22);
+  border-radius: 13px;
+  padding: 10px 12px;
+}
+.run-route-item.is-active {
+  border-color: #2c6a70;
+  box-shadow: 0 0 0 1px rgba(44, 106, 112, 0.25);
+}
+.run-route-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.run-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  flex: 0 0 11px;
+}
+.run-route-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.run-route-copy strong {
+  font-size: 13.5px;
+  color: #3b2618;
+}
+.run-route-meta {
+  font-size: 12px;
+  color: #6b503c;
+}
+.run-route-desc,
+.tour-desc {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #553d2d;
+}
+.tour-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.tour-rain-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(44, 106, 112, 0.12);
+  color: #23585e;
+}
+.tour-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #7c5b40;
+}
+.tour-foot,
+.escape-quick-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.tour-meet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #5c4332;
+}
+.tour-fly-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #f3e8d5;
+  color: #3b2618;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Italian Ordering Guide (CheatSheet) */
+.ordering-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ordering-tip {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: #6b503c;
+  background: rgba(199, 110, 59, 0.08);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.ordering-row {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ordering-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.phrase-phonetic {
+  font-size: 12px;
+  color: #2c6a70;
+  font-style: italic;
+}
+.speak-btn {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #fbf7f0;
+  color: #a85326;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.speak-btn.is-speaking {
+  background: #2c6a70;
+  color: #fbf7f0;
+  border-color: #2c6a70;
+}
+
+/* Signature Menu on Spot Card */
+.sig-menu {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f5ede0;
+  border: 1px solid rgba(158, 119, 79, 0.22);
+}
+.sig-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.sig-menu-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-family: var(--serif);
+  color: #3b2618;
+}
+.sig-menu-toggle {
+  border: none;
+  background: transparent;
+  color: #2c6a70;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.sig-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sig-menu-item {
+  border-top: 1px solid rgba(158, 119, 79, 0.16);
+  padding-top: 7px;
+}
+.sig-menu-item:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.sig-menu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.sig-menu-name {
+  font-size: 13px;
+  color: #3b2618;
+}
+.sig-menu-price {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #a85326;
+  white-space: nowrap;
+}
+.sig-menu-note {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #634936;
+}
+
+/* Opt-in Naples Story Pins & Story Card */
+.story-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1.5px solid #fbf7f0;
+  background: #4e3422;
+  color: #f8e5ba;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(42, 24, 12, 0.28);
+  cursor: pointer;
+}
+.story-pin-dot {
+  color: #f3c86b;
+}
+.story-card-body {
+  padding: 18px 20px 22px;
+}
+.story-era {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a85326;
+  margin-bottom: 4px;
+}
+.story-hood {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 10px;
+  font-size: 13px;
+  color: #6b503c;
+}
+.story-hook {
+  margin: 0 0 10px;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: #3b2618;
+}
+.story-text {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #4a3425;
+}
+.story-tryit {
+  background: rgba(44, 106, 112, 0.1);
+  border: 1px solid rgba(44, 106, 112, 0.28);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #214e53;
+}
+.story-tryit strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.story-tryit p {
+  margin: 0;
+}
+
+
+/* ==========================================================================
+   PASS 8B: Photo Shimmer + Silky Transitions & The Napoli Cipher (VESUVI-US)
+   ========================================================================== */
+
+.gallery-img-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(110deg, #efe4d2 25%, #f8f1e4 50%, #efe4d2 75%);
+  background-size: 200% 100%;
+  animation: warmShimmer 1.35s ease-in-out infinite;
+}
+.gallery-img-wrap.is-loaded {
+  animation: none;
+  background: #efe4d2;
+}
+.gallery-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gallery-img-wrap.is-loaded img {
+  opacity: 1;
+  transform: scale(1);
+}
+@keyframes warmShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Engraved Gold Badge for Vesuvi-us Puzzle Master */
+.engraved-badge.is-unlocked.is-gold {
+  background: linear-gradient(145deg, #f0c665, #c88d2c);
+  color: #362009;
+  border-color: #a6711d;
+}
+
+/* The Napoli Cipher */
+.cipher-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cipher-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #a85326;
+  background: #fbf7f0;
+  border: 1px solid rgba(158, 119, 79, 0.28);
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.cipher-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cipher-tile {
+  height: 44px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 700;
+  background: #ede2cf;
+  color: #8c7056;
+  border: 1px solid rgba(158, 119, 79, 0.26);
+  box-shadow: inset 2px 2px 5px rgba(84, 58, 34, 0.1), inset -2px -2px 4px rgba(255, 252, 246, 0.7);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms ease;
+}
+.cipher-tile.is-solved {
+  background: linear-gradient(145deg, #f2cc70, #cc9130);
+  color: #362009;
+  border-color: #aa7520;
+  box-shadow: 2px 3px 7px rgba(84, 58, 34, 0.16), inset 1px 1px 2px rgba(255, 250, 232, 0.75);
+  transform: translateY(-1px);
+}
+.cipher-secret {
+  background: linear-gradient(135deg, rgba(242, 204, 112, 0.26), rgba(204, 145, 48, 0.16));
+  border: 1px solid rgba(170, 117, 32, 0.45);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.cipher-secret-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7c4d0f;
+  margin-bottom: 6px;
+}
+.cipher-secret-text {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.48;
+  color: #3b2618;
+}
+.cipher-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.cipher-riddle {
+  background: #fbf7f0;
+  border: 1px solid rgba(158, 119, 79, 0.22);
+  border-radius: 13px;
+  padding: 10px 11px;
+}
+.cipher-riddle.is-solved {
+  background: rgba(44, 106, 112, 0.08);
+  border-color: rgba(44, 106, 112, 0.28);
+}
+.cipher-riddle-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.cipher-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b503c;
+}
+.cipher-riddle.is-solved .cipher-num {
+  color: #2c6a70;
+}
+.cipher-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2c6a70;
+}
+.cipher-map-link,
+.cipher-hint-btn,
+.cipher-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(158, 119, 79, 0.28);
+  background: #f3e9d8;
+  color: #553d2d;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cipher-prompt {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #463123;
+  font-style: italic;
+}
+.cipher-hint-text {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: #a85326;
+}
+.cipher-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cipher-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #fffdf8;
+  color: #3b2618;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.cipher-submit {
+  min-height: 40px;
+  border-radius: 10px;
+  border: none;
+  background: #2c6a70;
+  color: #fbf7f0;
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 0 13px;
+  cursor: pointer;
+}
+.cipher-footer {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.cipher-note-editor {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cipher-note-editor textarea {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(158, 119, 79, 0.32);
+  background: #fffdf8;
+  color: #3b2618;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+/* Pass 9: Elevation & selfie chips */
+.gallery-frame {
+  aspect-ratio: 16 / 10;
+}
+.pill:active,
+.btn:active,
+.drawer-tool:active,
+.dock-btn:active {
+  transform: scale(0.97);
+}
+.card-elevation {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(196, 127, 68, 0.11);
+  border: 1px solid rgba(196, 127, 68, 0.24);
+  color: #7A4B22;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.card-elevation svg {
+  flex-shrink: 0;
+  color: #B4682E;
+}
+.card-selfie-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 8px 0 10px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(212, 150, 58, 0.1);
+  border: 1px solid rgba(212, 150, 58, 0.26);
+  color: #5C3E18;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.card-selfie-tip svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #B87A24;
+}
+
+/* Pass 10: 60fps WebGL & DOM Smoothness Engineering */
+.pin {
+  contain: layout style;
+}
+.gallery-stage,
+.gallery-track,
+.gallery-slide {
+  aspect-ratio: 16 / 10;
+}
+.gallery-slide img {
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card,
+.drawer {
+  contain: layout style;
+}
+
+/* Pass 11: Guest Mode copper Vesuvius monogram badge */
+.brand-avatar-guest,
+.load-curtain-avatar-guest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: transparent;
+  box-shadow: 0 2px 8px rgba(59, 38, 24, 0.14);
+}
+
+/* Pass 12: Lush 5-photo swipeable carousel counter & collapsible Protein Cheat Sheet */
+.gallery-stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #F4ECE0;
+}
+.gallery-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  position: relative;
+}
+.gallery-slide.is-loading {
+  background: linear-gradient(110deg, #F4ECE0 25%, #FAF4EA 50%, #F4ECE0 75%);
+  background-size: 200% 100%;
+  animation: warmShimmer 1.35s ease-in-out infinite;
+}
+.gallery-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  cursor: zoom-in;
+  opacity: 0;
+}
+.gallery-slide.is-loaded img {
+  opacity: 1;
+}
+.gallery-counter {
+  position: absolute;
+  top: 10px;
+  right: 42px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(59, 38, 24, 0.72);
+  color: #FBF7F0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+.gallery-expand {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(59, 38, 24, 0.72);
+  color: #FBF7F0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.gallery-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.gallery-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(122, 75, 34, 0.25);
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+.gallery-dot.is-active {
+  width: 18px;
+  background: #C76E3B;
+}
+.protein-accordion {
+  padding: 0 !important;
+  overflow: hidden;
+}
+.protein-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  background: transparent;
+  border: none;
+  color: #3B2618;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.protein-chev {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  color: #9E6A28;
+}
+.protein-accordion.is-open .protein-chev {
+  transform: rotate(180deg);
+}
+.protein-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 15px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.protein-row {
+  padding-top: 9px;
+  border-top: 1px solid rgba(158, 119, 79, 0.16);
+}
+.protein-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.protein-grams {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2C6A70;
+  background: rgba(44, 106, 112, 0.1);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.protein-tip {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5C4332;
+}
+
+/* Pass 16: Final Visual & Motion Polish */
+
+/* P0-2: Desktop pin card breathing room (never clip at top edge) */
+@media (min-width: 760px) {
+  .card {
+    max-height: calc(100dvh - 56px);
+  }
+}
+
+/* P0-3: Spot list CSS Grid : chevron stays pinned in col 3 row 1 */
+.spot-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 16px;
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: center;
+}
+.spot-row .row-mark {
+  grid-column: 1;
+  grid-row: 1;
+}
+.spot-row .row-main {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.spot-row .row-chev {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+}
+.spot-row .row-meta {
+  grid-column: 2 / 3;
+  padding-left: 0;
+}
+
+/* P0-4: Mobile map attribution sits cleanly above the bottom dock */
+@media (max-width: 640px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .maplibregl-ctrl-attrib {
+    font-size: 10.5px;
+    opacity: 0.85;
+  }
+}
+
+/* P0-5: Fade non-selected pin labels while a pin card is open */
+.app.has-card .pin:not(.is-selected) .pin-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* P1-6: GPU transform-based drawer peek snap (82dvh fixed + translateY) with full inner list scrollability */
+@media (max-width: 759px) {
+  .drawer {
+    height: 82dvh;
+    max-height: 82dvh;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .drawer.is-peek {
+    height: 82dvh !important;
+    max-height: 82dvh !important;
+    transform: translateY(calc(82dvh - 45dvh));
+  }
+  .drawer.is-peek .spot-list,
+  .drawer.is-peek .journal,
+  .drawer.is-peek .days,
+  .drawer.is-peek .bookings {
+    padding-bottom: calc(37dvh + 32px);
+  }
+}
+
+/* P1-7 & P1-8: Scoped will-change & crisp GPU press feedback */
+.card.is-dragging,
+.drawer.is-animating {
+  will-change: transform, opacity;
+}
+.tab:active,
+.card-close:active,
+.brand-btn:active,
+.day-badge:active,
+.spot-row:active,
+.day-row:active {
+  transform: scale(0.97);
+}
+
+/* P1-10: Cleaner photo carousel : counter top-left, desktop hover arrows, 32px+ dot hit areas */
+.gallery-counter {
+  top: 10px;
+  left: 10px;
+  right: auto;
+  font-size: 12px;
+}
+.gallery-nav {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .gallery-stage:hover .gallery-nav:not(:disabled),
+  .gallery-stage:focus-within .gallery-nav:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.gallery-nav:disabled {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.gallery-dots {
+  gap: 0;
+  margin-top: 2px;
+}
+.gallery-dot {
+  width: 32px;
+  height: 32px;
+  padding: 12px 10px;
+  background-color: transparent;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gallery-dot::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(122, 75, 34, 0.28);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+.gallery-dot.is-active {
+  width: 32px;
+  background-color: transparent;
+}
+.gallery-dot.is-active::after {
+  width: 18px;
+  background: #C76E3B;
+}
+
+/* P2-11: Single horizontal scroll row for .drawer-tools with right-edge fade */
+.drawer-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 6px;
+  padding-right: 18px;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+}
+.drawer-tools::-webkit-scrollbar {
+  display: none;
+}
+.drawer-tool {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* P2-12: Raise micro-labels to 12px */
+.tab-count,
+.taste-hint,
+.taste-status,
+.qtag,
+.badge,
+.day-badge,
+.player-label {
+  font-size: 12px;
+}
+
+/* P2-13: Flatten Peak Neapolitan Mode / vibe status panel to recessed warm parchment with Sea-Glass Teal text */
+.vibe-banner,
+.vital-vibe,
+.vibe-pill {
+  background: var(--well, #F4ECE0) !important;
+  border-color: rgba(44, 106, 112, 0.28) !important;
+  color: #2C6A70 !important;
+  box-shadow: inset 2px 2px 5px rgba(158, 119, 79, 0.2), inset -2px -2px 5px rgba(255, 252, 245, 0.82);
+}
+
+/* Pass 17: Signature Menu protein pills, one-tap + Log & 140g Daily Protein tracker */
+.sig-menu-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+}
+.sig-menu-protein {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--well, #F4ECE0);
+  border: 1px solid rgba(44, 106, 112, 0.22);
+  color: #2C6A70;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sig-menu-log {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(199, 110, 59, 0.34);
+  background: #FBF7F0;
+  color: #8F4A22;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+}
+.sig-menu-log:active {
+  transform: scale(0.96);
+}
+.sig-menu-log.is-logged {
+  background: rgba(44, 106, 112, 0.12);
+  border-color: rgba(44, 106, 112, 0.36);
+  color: #2C6A70;
+}
+.protein-intro {
+  margin: 0 15px 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5C4332;
+}
+.vital-protein-box {
+  margin: 12px 0;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--well, #F4ECE0);
+  box-shadow: inset 2px 2px 5px rgba(158, 119, 79, 0.18), inset -2px -2px 5px rgba(255, 252, 245, 0.8);
+}
+.vital-protein-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3B2618;
+  margin-bottom: 6px;
+}
+.vital-protein-head strong {
+  color: #2C6A70;
+}
+.vital-protein-bar {
+  height: 7px;
+  margin-bottom: 9px;
+}
+.vital-protein-fill {
+  background: linear-gradient(90deg, #2C6A70, #4A8B8F) !important;
+}
+.vital-protein-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vital-protein-input {
+  width: 64px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 119, 79, 0.3);
+  background: #FBF7F0;
+  color: #3B2618;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Pass 18: Live Open/Closed Badges, Right Now Smart Picker & Offline Status */
+.open-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.open-pill-sm {
+  padding: 1px 7px;
+}
+.open-pill.is-open {
+  background: rgba(31, 111, 116, 0.11);
+  border-color: rgba(31, 111, 116, 0.28);
+  color: #17575b;
+}
+.open-pill.is-closing_soon {
+  background: rgba(182, 115, 36, 0.13);
+  border-color: rgba(182, 115, 36, 0.34);
+  color: #824d10;
+}
+.open-pill.is-closed {
+  background: rgba(176, 74, 53, 0.10);
+  border-color: rgba(176, 74, 53, 0.26);
+  color: #8c3726;
+}
+.card-closure-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--well, #f3ecdf);
+  border: 1px solid rgba(176, 74, 53, 0.22);
+  color: #7c3223;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.card-closure-warn svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.drawer-tool-now.is-active {
+  background: rgba(31, 111, 116, 0.14);
+  border-color: rgba(31, 111, 116, 0.36);
+  color: #155357;
+}
+.offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  background: var(--well, #f3ecdf);
+  border: 1px solid rgba(40, 32, 24, 0.10);
+  color: #5a4e42;
+}
+.offline-pill.is-offline {
+  background: rgba(182, 115, 36, 0.14);
+  border-color: rgba(182, 115, 36, 0.34);
+  color: #7c480d;
+}
+.offline-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1f6f74;
+}
+.right-now-panel {
+  margin: 6px 0 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--well, #f3ecdf);
+  border: 1px solid rgba(31, 111, 116, 0.20);
+}
+.right-now-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.right-now-head strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink, #231d17);
+}
+.right-now-near {
+  display: block;
+  font-size: 12px;
+  color: var(--muted, #6a5e52);
+}
+.right-now-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.right-now-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(40, 32, 24, 0.08);
+  background: rgba(255, 252, 245, 0.88);
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.right-now-row:hover {
+  border-color: rgba(31, 111, 116, 0.34);
+}
+.right-now-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.right-now-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink, #231d17);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.right-now-sub {
+  font-size: 12px;
+  color: var(--muted, #6a5e52);
+}
+.right-now-empty {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted, #6a5e52);
+}
+
+/* Pass 18 PR #1 design review fixes */
+.drawer-status {
+  display: flex;
+  align-items: center;
+  padding: 6px 14px 0;
+}
+@media (max-width: 759px) {
+  .right-now-hide {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+

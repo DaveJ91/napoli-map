@@ -1,4 +1,4 @@
-import { memo,  useEffect, useState  } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { ChevronDown, Volume2, X } from "lucide-react";
 
 const MENU: { term: string; text: string }[] = [
@@ -117,11 +117,15 @@ function CheatSheet({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<"ordering" | "menu">("ordering");
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [proteinOpen, setProteinOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
     return () => {
       if (canSpeak) window.speechSynthesis.cancel();
+      prev?.focus();
     };
   }, [canSpeak]);
 
@@ -145,7 +149,7 @@ function CheatSheet({ onClose }: { onClose: () => void }) {
             <h2>Italian Ordering Guide</h2>
             <p>Situational phrases with offline audio plus Neapolitan menu decoder</p>
           </div>
-          <button type="button" className="card-close in-flow" aria-label="Close cheat sheet" onClick={onClose}>
+          <button ref={closeRef} type="button" className="card-close in-flow" aria-label="Close cheat sheet" onClick={onClose}>
             <X size={17} strokeWidth={2} />
           </button>
         </div>

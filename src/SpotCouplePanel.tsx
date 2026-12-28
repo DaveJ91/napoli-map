@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Camera, Lock, Sparkles, Trash2, Trophy } from "lucide-react";
 import type { Spot } from "./spots";
 import {
@@ -37,25 +37,33 @@ export default function SpotCouplePanel({
   const myScore = player === "david" ? davidScore : aleScore;
   const myTag = player === "david" ? (record?.davidTag ?? "") : (record?.aleTag ?? "");
 
-  const [editing, setEditing] = useState(false);
-  const [draftScore, setDraftScore] = useState<number>(myScore ?? 9);
-  const [draftTag, setDraftTag] = useState<string>(myTag);
+  type ScoreDraft = {
+    key: string;
+    score: number;
+    tag: string;
+    editing: boolean;
+  };
+  const scoreKey = `${spot.id}:${player}:${myScore ?? ""}:${myTag}`;
+  const [scoreDraft, setScoreDraft] = useState<ScoreDraft | null>(null);
+  const activeScore = scoreDraft && scoreDraft.key === scoreKey ? scoreDraft : null;
+  const editing = activeScore ? activeScore.editing : false;
+  const draftScore = activeScore ? activeScore.score : (myScore ?? 9);
+  const draftTag = activeScore ? activeScore.tag : myTag;
+
+  const updateScoreDraft = (patch: Partial<Omit<ScoreDraft, "key">>) => {
+    setScoreDraft((prev) => {
+      const base =
+        prev && prev.key === scoreKey
+          ? prev
+          : { key: scoreKey, score: myScore ?? 9, tag: myTag, editing: false };
+      return { ...base, ...patch };
+    });
+  };
 
   const [polaroidDraft, setPolaroidDraft] = useState<string | null>(null);
   const [polaroidNote, setPolaroidNote] = useState<string>("");
   const [compressing, setCompressing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setDraftScore(myScore ?? 9);
-    setDraftTag(myTag);
-    setEditing(false);
-  }, [spot.id, player, myScore, myTag]);
-
-  useEffect(() => {
-    setPolaroidDraft(null);
-    setPolaroidNote("");
-  }, [spot.id]);
 
   const tags = quickTagsForSpot(spot);
   const showPicker = myScore === undefined || editing;
@@ -63,7 +71,7 @@ export default function SpotCouplePanel({
 
   const handleLockIn = () => {
     onSaveScore(spot.id, player, draftScore, draftTag.trim().slice(0, 80));
-    setEditing(false);
+    setScoreDraft(null);
   };
 
   const handlePickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -181,7 +189,7 @@ export default function SpotCouplePanel({
                   type="button"
                   className={"score-btn" + (draftScore === n ? " is-active" : "")}
                   aria-pressed={draftScore === n}
-                  onClick={() => setDraftScore(n)}
+                  onClick={() => updateScoreDraft({ score: n })}
                 >
                   {n}
                 </button>
@@ -194,7 +202,7 @@ export default function SpotCouplePanel({
                   type="button"
                   className={"qtag" + (draftTag === t ? " is-active" : "")}
                   aria-pressed={draftTag === t}
-                  onClick={() => setDraftTag((cur) => (cur === t ? "" : t))}
+                  onClick={() => updateScoreDraft({ tag: draftTag === t ? "" : t })}
                 >
                   {t}
                 </button>
@@ -207,7 +215,7 @@ export default function SpotCouplePanel({
                 maxLength={80}
                 placeholder="Optional note or tag..."
                 value={draftTag}
-                onChange={(e) => setDraftTag(e.target.value)}
+                onChange={(e) => updateScoreDraft({ tag: e.target.value })}
               />
               <button type="button" className="btn-lock" onClick={handleLockIn}>
                 <Lock size={13} strokeWidth={2.2} />
@@ -220,7 +228,7 @@ export default function SpotCouplePanel({
             <span className="taste-locked-msg">
               {playerLabel(player)} locked in{bothScored ? " · revealed!" : " · waiting on " + playerLabel(player === "david" ? "ale" : "david")}
             </span>
-            <button type="button" className="taste-edit-btn" onClick={() => setEditing(true)}>
+            <button type="button" className="taste-edit-btn" onClick={() => updateScoreDraft({ editing: true })}>
               Edit score
             </button>
           </div>

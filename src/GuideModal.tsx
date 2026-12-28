@@ -105,12 +105,19 @@ function Shows() {
 export default function GuideModal({ kind, isGuest = false, onClose }: { kind: GuideKind; isGuest?: boolean; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener("keydown", onKey);
     closeRef.current?.focus();
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prev?.focus();
+    };
   }, [onClose]);
   const title = kind === "logistics" ? "Logistics" : "Shows & Festivals";
   return (

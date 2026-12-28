@@ -284,7 +284,14 @@ async function drawWrapped(
 
 export default function WrappedModal({ visited, records, routes, vitals = {}, onClose, onError }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
   const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    return () => prev?.focus();
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -346,7 +353,7 @@ export default function WrappedModal({ visited, records, routes, vitals = {}, on
             <h2>Napoli Wrapped</h2>
             <p>Your trip keepsake, ready to save or share</p>
           </div>
-          <button type="button" className="card-close in-flow" aria-label="Close Napoli Wrapped" onClick={onClose}>
+          <button ref={closeRef} type="button" className="card-close in-flow" aria-label="Close Napoli Wrapped" onClick={onClose}>
             <X size={17} strokeWidth={2} />
           </button>
         </div>

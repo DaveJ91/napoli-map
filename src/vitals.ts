@@ -1,7 +1,8 @@
 import type { Player, Quests, SpotRecord } from "./coupleFeatures";
+import { TRIP_VITALS_PATH } from "./firestorePaths";
 import { SPOTS, type TripDay } from "./spots";
 
-export const TRIP_VITALS_PATH = ["trips", "napoli-2027", "vitals"] as const;
+export { TRIP_VITALS_PATH };
 export const ACTIVE_KCAL_GOAL = 1000;
 export const DAILY_PROTEIN_GOAL = 140;
 const GROK_KEY_STORAGE = "napoli_grok_api_key";

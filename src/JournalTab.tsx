@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import GamePanel from "./GamePanel";
 import RunsToursPanel from "./RunsToursPanel";
 import type { VitalEntry, VitalsMap } from "./vitals";
-import type { CipherKey, CipherState } from "./NapoliCipher";
+import type { CipherKey, CipherState } from "./cipher";
 import { Check, ChevronRight, Eye, EyeOff, Footprints, Trash2, Trophy, Upload } from "lucide-react";
 import { SPOTS } from "./spots";
 import LogPlaceForm from "./LogPlaceForm";
@@ -45,8 +45,8 @@ type Props = {
   showRunParks: boolean;
   onToggleRunParks: () => void;
   onFlyTo: (lng: number, lat: number, spotId?: string) => void;
-  initialSubTab?: "game" | "journal" | "runs";
-  subTabSignal?: number;
+  subTab: "game" | "journal" | "runs";
+  onSubTabChange: (tab: "game" | "journal" | "runs") => void;
   loggedPlaces: LoggedPlace[];
   onSaveLogged: (p: { name: string; note?: string; category?: LoggedCategory; rating?: number }) => void;
   onDeleteLogged: (id: string) => void;
@@ -108,20 +108,13 @@ export default function JournalTab({
   showRunParks,
   onToggleRunParks,
   onFlyTo,
-  initialSubTab,
-  subTabSignal,
+  subTab,
+  onSubTabChange,
   loggedPlaces,
   onSaveLogged,
   onDeleteLogged,
   logFocusSignal,
 }: Props) {
-  const [subTab, setSubTab] = useState<"game" | "journal" | "runs">(initialSubTab ?? "game");
-  useEffect(() => {
-    if (initialSubTab) setSubTab(initialSubTab);
-  }, [initialSubTab, subTabSignal]);
-  useEffect(() => {
-    if (logFocusSignal && logFocusSignal > 0) setSubTab("journal");
-  }, [logFocusSignal]);
   const davidInputRef = useRef<HTMLInputElement>(null);
   const aleInputRef = useRef<HTMLInputElement>(null);
 
@@ -146,13 +139,13 @@ export default function JournalTab({
   return (
     <div className="journal">
       <div className="seg journal-subtabs" role="tablist" aria-label="Journal sections">
-        <button type="button" role="tab" aria-selected={subTab === "game"} className={subTab === "game" ? "is-active" : ""} data-journal-subtab="game" onClick={() => setSubTab("game")}>
+        <button type="button" role="tab" aria-selected={subTab === "game"} className={subTab === "game" ? "is-active" : ""} data-journal-subtab="game" onClick={() => onSubTabChange("game")}>
           Game &amp; Vitals
         </button>
-        <button type="button" role="tab" aria-selected={subTab === "journal"} className={subTab === "journal" ? "is-active" : ""} data-journal-subtab="journal" onClick={() => setSubTab("journal")}>
+        <button type="button" role="tab" aria-selected={subTab === "journal"} className={subTab === "journal" ? "is-active" : ""} data-journal-subtab="journal" onClick={() => onSubTabChange("journal")}>
           Journal &amp; Log
         </button>
-        <button type="button" role="tab" aria-selected={subTab === "runs"} className={subTab === "runs" ? "is-active" : ""} data-journal-subtab="runs" onClick={() => setSubTab("runs")}>
+        <button type="button" role="tab" aria-selected={subTab === "runs"} className={subTab === "runs" ? "is-active" : ""} data-journal-subtab="runs" onClick={() => onSubTabChange("runs")}>
           Runs &amp; Tours
         </button>
       </div>
