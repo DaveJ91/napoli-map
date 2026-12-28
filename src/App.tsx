@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   LngLatBounds,
   Map as MLMap,
@@ -23,7 +23,6 @@ import {
 } from "./spots";
 import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL } from "./mapStyle";
 import type { HeroStorefrontState } from "./heroStorefronts";
-import { pinSvg } from "./pinIcons";
 import { RUN_ROUTES } from "./runsAndTours";
 import storiesData from "./stories.json";
 import type { CustomPinDraft } from "./CustomPinModal";
@@ -43,7 +42,6 @@ import {
   EVENING_BUILDING,
   MORNING_BUILDING,
   PROCIDA_IDS,
-  PROCIDA_STOP_BY_ID,
   RAIN_BUILDING,
   TILT_3D,
   addAreaLabels,
@@ -56,6 +54,13 @@ import {
   type RouteOverlay,
   type RouteRenderState,
 } from "./map/routeOverlay";
+import {
+  hasGpuPinAtPoint,
+  initGpuPins,
+  pulseSelectedGpuPin,
+  syncGpuPins,
+  type GpuPinsState,
+} from "./map/gpuPins";
 import CustomPinCard from "./components/CustomPinCard";
 import ExploreDrawer, { type LayerToggles } from "./components/ExploreDrawer";
 import { GuestAvatarIcon } from "./components/icons";
@@ -98,12 +103,107 @@ const INITIAL_LAYERS: LayerToggles = {
   protein: false,
 };
 
+function hasActiveRoutes(state: RouteRenderState): boolean {
+  return (
+    state.routeStops.length > 1 ||
+    state.procida ||
+    state.activeRunIds.length > 0 ||
+    (state.showRoutes && Boolean(state.routes.david || state.routes.ale))
+  );
+}
+
+function PerfHud({
+  mapRef,
+  ready,
+  onClose,
+}: {
+  mapRef: RefObject<MLMap | null>;
+  ready: boolean;
+  onClose: () => void;
+}) {
+  const [stats, setStats] = useState<{ fps: number; frameMs: number; glMs: number | null }>({
+    fps: 60,
+    frameMs: 16.7,
+    glMs: null,
+  });
+
+  useEffect(() => {
+    let rafId = 0;
+    let frames = 0;
+    let windowStart = performance.now();
+    let prevTs = windowStart;
+    let deltaSum = 0;
+
+    let lastRenderTs = 0;
+    let glDeltaSum = 0;
+    let glCount = 0;
+
+    const map = mapRef.current;
+    const onMapRender = () => {
+      const now = performance.now();
+      if (lastRenderTs > 0) {
+        const dt = now - lastRenderTs;
+        if (dt > 0 && dt < 120) {
+          glDeltaSum += dt;
+          glCount += 1;
+        }
+      }
+      lastRenderTs = now;
+    };
+    if (map) map.on("render", onMapRender);
+
+    const tick = (now: number) => {
+      frames += 1;
+      const dt = now - prevTs;
+      prevTs = now;
+      if (dt > 0 && dt < 250) deltaSum += dt;
+
+      const elapsed = now - windowStart;
+      if (elapsed >= 400) {
+        const fps = Math.max(1, Math.round((frames * 1000) / elapsed));
+        const frameMs = frames > 0 ? deltaSum / frames : 16.7;
+        const activeGl = glCount > 0 && now - lastRenderTs < 650 ? glDeltaSum / glCount : null;
+        setStats({ fps, frameMs, glMs: activeGl });
+        frames = 0;
+        deltaSum = 0;
+        glDeltaSum = 0;
+        glCount = 0;
+        windowStart = now;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (map) map.off("render", onMapRender);
+    };
+  }, [mapRef, ready]);
+
+  const tier = stats.fps >= 50 ? "good" : stats.fps >= 30 ? "warn" : "low";
+
+  return (
+    <div className="perf-hud" data-perf-hud aria-live="off">
+      <span className={"perf-hud-dot is-" + tier} aria-hidden="true" />
+      <span className="perf-hud-fps">{stats.fps} FPS</span>
+      <span className="perf-hud-sep" aria-hidden="true">
+        ·
+      </span>
+      <span className="perf-hud-ms">
+        {stats.glMs !== null ? `${stats.glMs.toFixed(1)} ms GL` : `${stats.frameMs.toFixed(1)} ms`}
+      </span>
+      <button type="button" className="perf-hud-close" aria-label="Hide FPS HUD" onClick={onClose}>
+        <X size={12} strokeWidth={2.2} />
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
   const mapNode = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MLMap | null>(null);
   const appRef = useRef<HTMLDivElement | null>(null);
   const compassRef = useRef<HTMLSpanElement | null>(null);
-  const markersRef = useRef<Map<string, { marker: Marker; el: HTMLButtonElement }>>(new Map());
   const customMarkersRef = useRef<Map<string, Marker>>(new Map());
   const storyMarkersRef = useRef<Marker[]>([]);
   const gpsMarkerRef = useRef<Marker | null>(null);
@@ -138,6 +238,11 @@ export default function App() {
   const [layers, setLayers] = useState<LayerToggles>(INITIAL_LAYERS);
   const [guestLinkCopied, setGuestLinkCopied] = useState(false);
   const [journalSubTab, setJournalSubTab] = useState<"game" | "journal" | "runs">("game");
+  const [showPerfHud, setShowPerfHud] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const p = new URLSearchParams(window.location.search).get("perf");
+    return p === "1" || p === "true";
+  });
 
   const [rainy, setRainy] = useState<boolean>(() => {
     try {
@@ -349,7 +454,7 @@ export default function App() {
         pitch: 60,
         bearing: -12,
         duration: 850,
-        curve: 1.18,
+        curve: 1.15,
         easing: (t) => 1 - Math.pow(1 - t, 3),
         padding,
         essential: true,
@@ -382,6 +487,35 @@ export default function App() {
     callbacksRef.current = { selectSpot, dropMode, rainy, mood };
   }, [selectSpot, dropMode, rainy, mood]);
 
+  const gpuPinsStateRef = useRef<GpuPinsState>({
+    filter,
+    selected,
+    visited,
+    dayFilter,
+    rainy,
+    mood,
+    procida,
+    layers,
+    dayOf,
+    plannedDay,
+    stopsForDay,
+  });
+  useEffect(() => {
+    gpuPinsStateRef.current = {
+      filter,
+      selected,
+      visited,
+      dayFilter,
+      rainy,
+      mood,
+      procida,
+      layers,
+      dayOf,
+      plannedDay,
+      stopsForDay,
+    };
+  }, [filter, selected, visited, dayFilter, rainy, mood, procida, layers, dayOf, plannedDay, stopsForDay]);
+
   // Create the MapLibre map once.
   useEffect(() => {
     if (!mapNode.current || mapRef.current) return;
@@ -391,6 +525,8 @@ export default function App() {
       map = new MLMap({
         container: mapNode.current,
         style: napoliStyle as StyleSpecification,
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        fadeDuration: 180,
         maxTileCacheSize: 250,
         maxTileCacheZoomLevels: 6,
         center: [all.lng, all.lat],
@@ -418,10 +554,10 @@ export default function App() {
     const curtainFallback = window.setTimeout(() => setCurtainHidden(true), 2200);
     let overviewTimer: number | null = null;
     let overviewRaf = 0;
+    let cleanupGpuPins: (() => void) | null = null;
 
     map.on("load", () => {
       setReady(true);
-      map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
       try {
         map.setTerrain({ source: "naples-dem", exaggeration: 1.35 });
       } catch (err) {
@@ -429,6 +565,17 @@ export default function App() {
       }
       fitAllSpots(map, false, all.pitch, all.bearing);
       addAreaLabels(map);
+
+      // Register GPU WebGL pin sprites, GeoJSON source, symbol layers, and hover/click handlers.
+      cleanupGpuPins = initGpuPins(map, {
+        onSelect: (id) => callbacksRef.current.selectSpot(id),
+        onHover: (id) => {
+          hoveredRef.current = id;
+          heroLayerRef.current?.setState({ hoveredId: id });
+        },
+        isDropMode: () => !IS_GUEST && callbacksRef.current.dropMode,
+      });
+      syncGpuPins(map, gpuPinsStateRef.current);
 
       // Lazily load Three.js 3D hero storefronts layer after initial paint so three.js never blocks mobile boot.
       import("./heroStorefronts")
@@ -443,36 +590,46 @@ export default function App() {
           console.warn("Hero storefronts layer unavailable:", err);
         });
 
-      // Dismiss warm-parchment curtain once first full frame is idle, then warm central Naples z=14 vector tiles.
+      // Dismiss warm-parchment curtain once first full frame is idle, then lightly warm Centro Storico, Vomero, and Lungomare z=14 tiles.
       map.once("idle", () => {
         window.clearTimeout(curtainFallback);
         setCurtainHidden(true);
-        const warmCentralTiles = () => {
+        const warmKeyPresetTiles = () => {
           try {
             const src = map.getSource("openmaptiles") as unknown as { tiles?: string[] } | undefined;
             const tpl = src?.tiles?.[0];
             if (!tpl || !tpl.includes("{z}")) return;
             const z = 14;
             const n = 1 << z;
-            const cx = Math.floor(((14.245 + 180) / 360) * n);
-            const latRad = (40.842 * Math.PI) / 180;
-            const cy = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
-            for (let dx = -1; dx <= 1; dx++) {
-              for (let dy = -1; dy <= 1; dy++) {
-                const url = tpl.replace("{z}", String(z)).replace("{x}", String(cx + dx)).replace("{y}", String(cy + dy));
-                fetch(url, { mode: "cors", credentials: "omit" }).catch(() => undefined);
-              }
+            const tileCoords = new Set<string>();
+            const anchors: [number, number][] = [
+              [14.254, 40.85], // Centro Storico
+              [14.232, 40.845], // Vomero
+              [14.242, 40.831], // Lungomare
+            ];
+            for (const [lng, lat] of anchors) {
+              const cx = Math.floor(((lng + 180) / 360) * n);
+              const latRad = (lat * Math.PI) / 180;
+              const cy = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+              tileCoords.add(`${cx},${cy}`);
+              tileCoords.add(`${cx + 1},${cy}`);
+              tileCoords.add(`${cx},${cy + 1}`);
+            }
+            for (const key of tileCoords) {
+              const [x, y] = key.split(",");
+              const url = tpl.replace("{z}", String(z)).replace("{x}", x).replace("{y}", y);
+              fetch(url, { mode: "cors", credentials: "omit" }).catch(() => undefined);
             }
           } catch {
             // ignore silent warm-up failure
           }
         };
         const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;
-        if (ric) ric(warmCentralTiles, { timeout: 2000 });
-        else window.setTimeout(warmCentralTiles, 900);
+        if (ric) ric(warmKeyPresetTiles, { timeout: 2000 });
+        else window.setTimeout(warmKeyPresetTiles, 900);
       });
 
-      // Defer loading overview 3D buildings until after first paint, then fade smoothly in.
+      // Defer loading overview 3D buildings until after first paint; preserves zoom-interpolated fade-out.
       overviewRaf = window.requestAnimationFrame(() => {
         overviewTimer = window.setTimeout(() => {
           if (!mapRef.current || map.getSource("overview")) return;
@@ -492,17 +649,14 @@ export default function App() {
                   ? MORNING_BUILDING
                   : undefined;
           map.addLayer(createOverviewLayerSpec(initBuilding) as never, before3d);
-          window.requestAnimationFrame(() => {
-            if (mapRef.current && map.getLayer("building-3d-overview")) {
-              map.setPaintProperty("building-3d-overview", "fill-extrusion-opacity", 0.92);
-            }
-          });
         }, 120);
       });
 
       if (!routeOverlayRef.current) {
         routeOverlayRef.current = createRouteOverlay(map);
-        renderRouteOverlay(map, routeOverlayRef.current, routeStateRef.current);
+        if (hasActiveRoutes(routeStateRef.current)) {
+          renderRouteOverlay(map, routeOverlayRef.current, routeStateRef.current);
+        }
       }
     });
 
@@ -523,37 +677,12 @@ export default function App() {
     syncZoomClasses();
     syncCompass();
 
-    const declutter = () => {
-      const pins = [...markersRef.current.values()].map((m) => m.el);
-      pins.forEach((el) => el.classList.remove("label-collide"));
-      if (map.getZoom() < 14.5) return;
-      const placed: DOMRect[] = [];
-      const order = pins
-        .filter((el) => el.classList.contains("show-label"))
-        .concat(pins.filter((el) => !el.classList.contains("show-label")));
-      for (const el of order) {
-        if (el.classList.contains("is-hidden")) continue;
-        const lab = el.querySelector<HTMLElement>(".pin-label");
-        if (!lab) continue;
-        const r = lab.getBoundingClientRect();
-        if (!r.width) continue;
-        const hit = placed.some((q) => r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 3 && r.bottom > q.top - 3);
-        if (hit && !el.classList.contains("show-label")) el.classList.add("label-collide");
-        else placed.push(r);
-      }
-    };
-
     const setMoving = (moving: boolean) => {
       (window as unknown as { __napoliMapMoving?: boolean }).__napoliMapMoving = moving;
       window.dispatchEvent(new Event("napoli-map-move"));
     };
     map.on("movestart", () => setMoving(true));
-    map.on("moveend", () => {
-      setMoving(false);
-      declutter();
-    });
-    map.on("zoomend", declutter);
-    const declutterTimer = window.setTimeout(declutter, 1500);
+    map.on("moveend", () => setMoving(false));
 
     map.on("pitchend", () => setIs3D(map.getPitch() > 5));
     map.on("error", (e) => {
@@ -561,46 +690,10 @@ export default function App() {
     });
     map.on("dragstart", () => setPreset(""));
     map.on("render", () => {
-      if (routeOverlayRef.current) renderRouteOverlay(map, routeOverlayRef.current, routeStateRef.current);
+      if (routeOverlayRef.current && hasActiveRoutes(routeStateRef.current)) {
+        renderRouteOverlay(map, routeOverlayRef.current, routeStateRef.current);
+      }
     });
-
-    // Spot pins
-    const markers = markersRef.current;
-    for (const s of SPOTS) {
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = "pin";
-      el.dataset.spot = s.id;
-      el.dataset.cat = s.cat;
-      el.setAttribute("aria-label", s.name);
-      el.innerHTML =
-        '<span class="pin-day-ring"></span>' +
-        '<span class="pin-ground"></span>' +
-        '<span class="pin-shadow"></span>' +
-        '<span class="pin-body">' + pinSvg(s) + "</span>" +
-        (s.id === "lego" ? '<span class="pin-lego-tag">LEGO</span>' : "") +
-        (s.id === "vesuvius" ? '<span class="pin-rain-badge" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M6 1.2C6 1.2 2.4 5.4 2.4 7.6a3.6 3.6 0 0 0 7.2 0C9.6 5.4 6 1.2 6 1.2Z"/></svg></span>' : "") +
-        '<span class="pin-label"></span>';
-      if (s.id === "lego") el.classList.add("pin-lego");
-      if (s.cat !== "Sights" || s.id === "sotterranea" || s.id === "lego") el.classList.add("pin-indoor");
-      (el.querySelector(".pin-label") as HTMLElement).textContent = s.name;
-      el.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        callbacksRef.current.selectSpot(s.id);
-      });
-      el.addEventListener("mouseenter", () => {
-        hoveredRef.current = s.id;
-        heroLayerRef.current?.setState({ hoveredId: s.id });
-      });
-      el.addEventListener("mouseleave", () => {
-        if (hoveredRef.current === s.id) {
-          hoveredRef.current = null;
-          heroLayerRef.current?.setState({ hoveredId: null });
-        }
-      });
-      const marker = new Marker({ element: el, anchor: "bottom" }).setLngLat([s.lng, s.lat]).addTo(map);
-      markers.set(s.id, { marker, el });
-    }
 
     map.on("click", (e) => {
       if (!IS_GUEST && callbacksRef.current.dropMode) {
@@ -608,6 +701,7 @@ export default function App() {
         setDropMode(false);
         return;
       }
+      if (e.defaultPrevented || hasGpuPinAtPoint(map, e.point)) return;
       setSelected(null);
       setSelectedCustom(null);
     });
@@ -649,14 +743,13 @@ export default function App() {
     return () => {
       cancelPress();
       window.clearTimeout(curtainFallback);
-      window.clearTimeout(declutterTimer);
       if (overviewTimer !== null) window.clearTimeout(overviewTimer);
       if (overviewRaf) window.cancelAnimationFrame(overviewRaf);
       if (watchRef.current !== null && "geolocation" in navigator) {
         navigator.geolocation.clearWatch(watchRef.current);
         watchRef.current = null;
       }
-      markers.clear();
+      cleanupGpuPins?.();
       customMarkers.clear();
       storyMarkersRef.current = [];
       routeOverlayRef.current = null;
@@ -666,45 +759,24 @@ export default function App() {
     };
   }, []);
 
-  // Reflect filter, optional layers, selection, day filter, and visited state on pins.
+  // Sync filter, optional layers, selection, day filter, mood, and visited state into GPU pins.
   useEffect(() => {
-    const dayStopIndex = new Map<string, number>();
-    if (dayFilter !== "all") {
-      stopsForDay(dayFilter).forEach((s, idx) => dayStopIndex.set(s.id, idx + 1));
-    }
-    markersRef.current.forEach(({ el }, id) => {
-      const s = SPOT_BY_ID.get(id);
-      if (!s) return;
-      const hidden =
-        (filter !== "All" && s.cat !== filter) ||
-        (!!s.rainyOnly && !rainy && selected !== id) ||
-        (!!s.runPark && !layers.runParks && selected !== id) ||
-        (!!s.shopGallery && !layers.shops && selected !== id) ||
-        (!!s.novelty && !layers.novelties && selected !== id) ||
-        (!!s.cosyOnly && !layers.cosy && !rainy && selected !== id) ||
-        (!!s.viewpoint && !layers.viewpoints && filter !== "Viewpoints" && selected !== id) ||
-        (!!s.curiosity && !layers.curiosities && !(rainy && !!s.rainyBackup) && selected !== id) ||
-        (!!s.dioramaModel && !layers.dioramas && !rainy && selected !== id) ||
-        (!!s.proteinFitness && !layers.protein && selected !== id);
-      el.classList.toggle("is-hidden", hidden);
-      el.classList.toggle("is-selected", selected === id);
-      el.classList.toggle("is-visited", !!visited[id]);
-      el.classList.toggle("show-label", selected === id);
-      const onDay = dayFilter !== "all";
-      const match = onDay && dayOf(id) === dayFilter;
-      el.classList.toggle("is-rain-closed", rainy && id === "vesuvius" && plannedDay(id) === "sat");
-      el.classList.toggle("is-rain-promoted", rainy && !!s.rainyBackup && dayOf(id) === "sat");
-      el.classList.toggle("is-day-match", match);
-      el.classList.toggle("is-day-dim", onDay && !match);
-      const stopNo = match ? (dayStopIndex.get(id) ?? 0) : 0;
-      el.dataset.stop = stopNo ? String(stopNo) : "";
-
-      const procidaStop = PROCIDA_STOP_BY_ID.get(id);
-      el.classList.toggle("is-procida-stop", procida && !!procidaStop);
-      if (procida && procidaStop) el.dataset.stop = String(procidaStop.n);
-      else if (procida) el.classList.add("is-day-dim");
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    syncGpuPins(map, {
+      filter,
+      selected,
+      visited,
+      dayFilter,
+      rainy,
+      mood,
+      procida,
+      layers,
+      dayOf,
+      plannedDay,
+      stopsForDay,
     });
-  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy, procida, layers]);
+  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy, mood, procida, layers]);
 
   // Sync selection, hover, day filter, lighting mood, and rainy state into the Three.js hero storefronts layer.
   useEffect(() => {
@@ -877,7 +949,9 @@ export default function App() {
         zoom: zoomForSpan(map, p.span, p.lat),
         pitch,
         bearing: p.bearing,
-        duration: 1800,
+        duration: 1100,
+        curve: 1.15,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
         padding: { top: 0, bottom: 0, left: 0, right: 0 },
         essential: true,
       });
@@ -926,8 +1000,9 @@ export default function App() {
       zoom: 16.4,
       pitch: 58,
       bearing: -12,
-      duration: 1600,
-      curve: 1.3,
+      duration: 1200,
+      curve: 1.15,
+      easing: (t) => 1 - Math.pow(1 - t, 3),
       padding: isMobile()
         ? { top: 120, bottom: 330, left: 0, right: 0 }
         : { top: 110, bottom: 0, left: 0, right: 440 },
@@ -992,7 +1067,7 @@ export default function App() {
             center: ll,
             zoom: Math.max(map.getZoom(), 16),
             duration: 850,
-            curve: 1.18,
+            curve: 1.15,
             easing: (t) => 1 - Math.pow(1 - t, 3),
             essential: true,
           });
@@ -1014,14 +1089,8 @@ export default function App() {
   const handleToggleVisited = useCallback(
     (id: string) => {
       const stamped = trip.toggleVisited(id);
-      if (stamped) {
-        const markerEl = markersRef.current.get(id)?.el;
-        if (markerEl) {
-          markerEl.classList.remove("pin-just-stamped");
-          void markerEl.offsetWidth;
-          markerEl.classList.add("pin-just-stamped");
-          window.setTimeout(() => markerEl.classList.remove("pin-just-stamped"), 650);
-        }
+      if (stamped && mapRef.current) {
+        pulseSelectedGpuPin(mapRef.current, id);
       }
     },
     [trip],
@@ -1121,7 +1190,7 @@ export default function App() {
           zoom: 16.2,
           pitch: is3D ? 48 : 0,
           duration: 820,
-          curve: 1.18,
+          curve: 1.15,
           easing: (t) => 1 - Math.pow(1 - t, 3),
           essential: true,
         });
@@ -1406,6 +1475,8 @@ export default function App() {
         )}
       </Suspense>
 
+      {showPerfHud && <PerfHud mapRef={mapRef} ready={ready} onClose={() => setShowPerfHud(false)} />}
+
       {toast && (
         <div className="toast" role="status">
           {toast}
@@ -1461,6 +1532,7 @@ export default function App() {
           mood={mood}
           is3D={is3D}
           dropMode={dropMode}
+          showPerfHud={showPerfHud}
           guestLinkCopied={guestLinkCopied}
           layers={layers}
           bookings={bookings}
@@ -1487,6 +1559,7 @@ export default function App() {
           onToggleLayer={toggleLayer}
           onToggle3D={toggle3D}
           onToggleDropMode={() => setDropMode((v) => !v)}
+          onTogglePerfHud={() => setShowPerfHud((v) => !v)}
           onResetNorth={resetNorth}
           onCopyGuestLink={copyGuestLink}
           onOpenSpot={openFromList}

@@ -74,6 +74,7 @@ type Props = {
   mood: LightingMood;
   is3D: boolean;
   dropMode: boolean;
+  showPerfHud: boolean;
   guestLinkCopied: boolean;
   layers: LayerToggles;
   bookings: BookingState;
@@ -100,6 +101,7 @@ type Props = {
   onToggleLayer: (key: keyof LayerToggles) => void;
   onToggle3D: () => void;
   onToggleDropMode: () => void;
+  onTogglePerfHud: () => void;
   onResetNorth: () => void;
   onCopyGuestLink: () => void;
   onOpenSpot: (id: string) => void;
@@ -143,6 +145,7 @@ function ExploreDrawer({
   mood,
   is3D,
   dropMode,
+  showPerfHud,
   guestLinkCopied,
   layers,
   bookings,
@@ -169,6 +172,7 @@ function ExploreDrawer({
   onToggleLayer,
   onToggle3D,
   onToggleDropMode,
+  onTogglePerfHud,
   onResetNorth,
   onCopyGuestLink,
   onOpenSpot,
@@ -440,6 +444,15 @@ function ExploreDrawer({
                   )}
                   <button type="button" className="pill pill-sm" onClick={onResetNorth}>
                     Reset north
+                  </button>
+                  <button
+                    type="button"
+                    className={"pill pill-sm" + (showPerfHud ? " is-active" : "")}
+                    aria-pressed={showPerfHud}
+                    data-toggle-perf-hud
+                    onClick={onTogglePerfHud}
+                  >
+                    {showPerfHud ? "Hide FPS HUD" : "Show FPS HUD"}
                   </button>
                   {!isGuest && (
                     <button

@@ -1,4 +1,4 @@
-import type { StyleSpecification, ExpressionSpecification } from "maplibre-gl";
+import type { StyleSpecification, ExpressionSpecification, SkySpecification } from "maplibre-gl";
 
 // Driftwood / Warm Oak / Sea-Glass Teal map style over OpenFreeMap's free
 // OpenStreetMap vector tiles (no API key). Golden-hour variant: dense 3D
@@ -13,7 +13,7 @@ const P = {
   oakLight: "#C8A986",
   oak: "#B48D64",
   oakDeep: "#9E774F",
-  teal: "#2C6A70",
+  teal: "#28646B",
   tealDeep: "#1B484C",
   tealLight: "#4A8B8F",
   tealShallow: "#6FA6A4",
@@ -91,6 +91,15 @@ const buildingColor: ExpressionSpecification = [
   palette(["#9E774F", "#976A47", "#A06E4A", "#8F6644"]),
 ];
 
+export const GOLDEN_SKY: SkySpecification = {
+  "sky-color": "#7EAAC4",
+  "sky-horizon-blend": 0.65,
+  "horizon-color": "#F5CFA0",
+  "horizon-fog-blend": 0.72,
+  "fog-color": "#EFE1C8",
+  "fog-ground-blend": 0.6,
+};
+
 export const napoliStyle: StyleSpecification = {
   version: 8,
   transition: { duration: 480, delay: 0 },
@@ -102,14 +111,14 @@ export const napoliStyle: StyleSpecification = {
       tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
       encoding: "terrarium",
       tileSize: 256,
-      maxzoom: 15,
+      maxzoom: 13,
     },
     "naples-hillshade-dem": {
       type: "raster-dem",
       tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
       encoding: "terrarium",
       tileSize: 256,
-      maxzoom: 15,
+      maxzoom: 13,
     },
     openmaptiles: {
       type: "vector",
@@ -118,8 +127,10 @@ export const napoliStyle: StyleSpecification = {
         '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
     },
   },
-  // Low afternoon sun from the west-south-west, warm amber tint.
-  light: { anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] },
+  // Warm Mediterranean horizon haze blending sky into the Bay of Naples and Vesuvius.
+  sky: GOLDEN_SKY,
+  // Low afternoon sun from the west-south-west, warm amber tint for sculpted relief.
+  light: { anchor: "map", color: "#FFD9A6", intensity: 0.54, position: [1.15, 242, 26] },
   layers: [
     { id: "background", type: "background", paint: { "background-color": P.driftwood } },
 
@@ -182,7 +193,7 @@ export const napoliStyle: StyleSpecification = {
       paint: { "fill-color": "#EAD5A8" },
     },
 
-    // Sea: deep teal body with layered shallow-water glow along the shore
+    // Sea: deep Tyrrhenian teal with multi-band coastal shelf and shallow-water glow
     {
       id: "water",
       type: "fill",
@@ -192,6 +203,19 @@ export const napoliStyle: StyleSpecification = {
       paint: { "fill-color": P.teal },
     },
     {
+      id: "shore-deep-band",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "water",
+      filter: ["!=", ["get", "brunnel"], "tunnel"],
+      paint: {
+        "line-color": "#3B7E84",
+        "line-opacity": 0.28,
+        "line-blur": 14,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 18, 13, 46, 17, 96],
+      },
+    },
+    {
       id: "shore-shallow-wide",
       type: "line",
       source: "openmaptiles",
@@ -199,7 +223,7 @@ export const napoliStyle: StyleSpecification = {
       filter: ["!=", ["get", "brunnel"], "tunnel"],
       paint: {
         "line-color": P.tealShallow,
-        "line-opacity": 0.22,
+        "line-opacity": 0.24,
         "line-blur": 6,
         "line-width": ["interpolate", ["linear"], ["zoom"], 10, 10, 14, 26, 18, 60],
       },
@@ -211,8 +235,8 @@ export const napoliStyle: StyleSpecification = {
       "source-layer": "water",
       filter: ["!=", ["get", "brunnel"], "tunnel"],
       paint: {
-        "line-color": "#8FBDB6",
-        "line-opacity": 0.38,
+        "line-color": "#93C2BA",
+        "line-opacity": 0.4,
         "line-blur": 2,
         "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3, 14, 8, 18, 20],
       },
@@ -224,9 +248,9 @@ export const napoliStyle: StyleSpecification = {
       "source-layer": "water",
       filter: ["!=", ["get", "brunnel"], "tunnel"],
       paint: {
-        "line-color": "#E9D9BC",
-        "line-opacity": 0.7,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 16, 1.6],
+        "line-color": "#EADBC0",
+        "line-opacity": 0.78,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.7, 16, 1.8],
       },
     },
     {
@@ -241,8 +265,32 @@ export const napoliStyle: StyleSpecification = {
       type: "fill",
       source: "openmaptiles",
       "source-layer": "transportation",
-      filter: ["==", ["get", "class"], "pier"],
-      paint: { "fill-color": "#DCCDB4" },
+      filter: ["all", polyGeom, ["==", ["get", "class"], "pier"]],
+      paint: { "fill-color": "#DFD0B7" },
+    },
+    {
+      id: "pier-outline",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      filter: ["all", polyGeom, ["==", ["get", "class"], "pier"]],
+      paint: {
+        "line-color": "#A68E70",
+        "line-opacity": 0.85,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.7, 16, 1.8],
+      },
+    },
+    {
+      id: "pier-line",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      filter: ["all", lineGeom, ["==", ["get", "class"], "pier"]],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#DFD0B7",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.2, 16, 3.6],
+      },
     },
 
     // Piazzas, pedestrian plazas and courtyards in warm sunlit stone
@@ -383,6 +431,20 @@ export const napoliStyle: StyleSpecification = {
       },
     },
     {
+      id: "building-shadow",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "building",
+      minzoom: 13.5,
+      filter: ["!", ["has", "hide_3d"]],
+      paint: {
+        "fill-color": "#5A3D28",
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15.5, 0.16],
+        "fill-translate": [3.5, 4],
+        "fill-translate-anchor": "map",
+      },
+    },
+    {
       id: "building-3d",
       type: "fill-extrusion",
       source: "openmaptiles",
@@ -394,18 +456,18 @@ export const napoliStyle: StyleSpecification = {
           "interpolate",
           ["linear"],
           ["zoom"],
-          13.2,
+          13.0,
           0,
-          14.4,
+          14.2,
           ["coalesce", ["get", "render_min_height"], 0],
         ],
         "fill-extrusion-height": [
           "interpolate",
           ["linear"],
           ["zoom"],
-          13.2,
+          13.0,
           0,
-          14.4,
+          14.2,
           heightOf,
         ],
         "fill-extrusion-color": buildingColor,
@@ -415,7 +477,7 @@ export const napoliStyle: StyleSpecification = {
           ["zoom"],
           13.0,
           0,
-          14.4,
+          14.2,
           0.92,
         ],
         "fill-extrusion-height-transition": { duration: 280, delay: 0 },
@@ -506,13 +568,25 @@ export const napoliStyle: StyleSpecification = {
 
 export const overviewLayerColor = overviewColor;
 
+export const overviewLayerOpacity: ExpressionSpecification = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  11.0,
+  0.92,
+  12.7,
+  0.92,
+  13.2,
+  0,
+];
+
 export function createOverviewLayerSpec(rainColor?: string) {
   return {
     id: "building-3d-overview",
     type: "fill-extrusion" as const,
     source: "overview",
     minzoom: 11,
-    maxzoom: 14,
+    maxzoom: 13.2,
     paint: {
       "fill-extrusion-base": 0,
       "fill-extrusion-height": [
@@ -521,11 +595,11 @@ export function createOverviewLayerSpec(rainColor?: string) {
         ["zoom"],
         11.5,
         ["*", overviewHeight, 1.7],
-        14,
+        13.2,
         overviewHeight,
       ] as ExpressionSpecification,
       "fill-extrusion-color": (rainColor ?? overviewColor) as ExpressionSpecification | string,
-      "fill-extrusion-opacity": 0,
+      "fill-extrusion-opacity": overviewLayerOpacity,
       "fill-extrusion-opacity-transition": { duration: 400, delay: 0 },
       "fill-extrusion-vertical-gradient": true,
     },
