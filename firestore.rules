@@ -82,6 +82,23 @@ service cloud.firestore {
         && (!('createdBy' in request.resource.data) || request.resource.data.createdBy in ['david', 'ale']);
     }
 
+    match /trips/napoli-2027/loggedPlaces/{placeId} {
+      allow read: if true;
+      allow delete: if placeId.size() <= 64;
+      allow create, update: if placeId.size() <= 64
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'note', 'category', 'rating', 'loggedBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == placeId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 100
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 320))
+        && (!('category' in request.resource.data) || request.resource.data.category in ['pizza', 'coffee', 'eats', 'sight', 'other'])
+        && (!('rating' in request.resource.data) || (request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 10))
+        && (!('loggedBy' in request.resource.data) || request.resource.data.loggedBy in ['david', 'ale']);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -11,6 +11,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import {
   BookOpen,
   Check,
+  ChevronDown,
   ChevronRight,
   Coffee,
   Compass,
@@ -22,7 +23,11 @@ import {
   Navigation,
   Pizza,
   Plus,
+  SlidersHorizontal,
+  Ticket,
+  TrainFront,
   Stamp,
+  SunMedium,
   Sunset,
   Trophy,
   UtensilsCrossed,
@@ -42,7 +47,7 @@ import {
   type Spot,
   type TripDay,
 } from "./spots";
-import { db, TRIP_CUSTOM_PINS_PATH, TRIP_BOOKINGS_PATH, TRIP_QUESTS_PATH, TRIP_ROUTES_PATH, TRIP_SPOTS_PATH } from "./firebase";
+import { db, TRIP_CUSTOM_PINS_PATH, TRIP_LOGGED_PLACES_PATH, TRIP_BOOKINGS_PATH, TRIP_QUESTS_PATH, TRIP_ROUTES_PATH, TRIP_SPOTS_PATH } from "./firebase";
 import PhotoGallery from "./PhotoGallery";
 import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL, overviewLayerColor } from "./mapStyle";
@@ -55,6 +60,14 @@ import JournalTab from "./JournalTab";
 import CheatSheet from "./CheatSheet";
 import WrappedModal from "./WrappedModal";
 import CustomPinModal, { type CustomPinDraft } from "./CustomPinModal";
+import GuideModal, { type GuideKind } from "./GuideModal";
+import {
+  isLoggedCategory,
+  loadLoggedPlaces,
+  saveLoggedPlacesLocal,
+  type LoggedCategory,
+  type LoggedPlace,
+} from "./loggedPlaces";
 import {
   customPinMapsUrl,
   customPinSvg,
@@ -259,6 +272,12 @@ export default function App() {
   const [weather, setWeather] = useState<NaplesWeather | null>(null);
   const [weatherChipDismissed, setWeatherChipDismissed] = useState<string | null>(null);
   const [cheatOpen, setCheatOpen] = useState(false);
+  const [guide, setGuide] = useState<GuideKind | null>(null);
+  const [loggedPlaces, setLoggedPlaces] = useState<Record<string, LoggedPlace>>(() => loadLoggedPlaces());
+  const [logFocusSignal, setLogFocusSignal] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [mapZoom, setMapZoom] = useState(14);
+  const [atmoOpen, setAtmoOpen] = useState(false);
   const [wrappedOpen, setWrappedOpen] = useState(false);
   const customMarkersRef = useRef<Map<string, Marker>>(new Map());
   const dropModeRef = useRef(false);
@@ -450,7 +469,11 @@ export default function App() {
         pitch: all.pitch,
         bearing: all.bearing,
         maxPitch: 70,
-        minZoom: 9,
+        minZoom: 10.6,
+        maxBounds: [
+          [13.94, 40.68],
+          [14.56, 40.94],
+        ],
         maxZoom: 19,
         attributionControl: { compact: true },
         canvasContextAttributes: { antialias: true },
@@ -544,6 +567,29 @@ export default function App() {
       }
     });
     map.on("rotate", () => setBearing(map.getBearing()));
+    map.on("zoom", () => setMapZoom(map.getZoom()));
+    // Close zoom: hide spot labels that would overlap one already placed (selected first).
+    const declutter = () => {
+      const pins = [...markersRef.current.values()].map((m) => m.el);
+      pins.forEach((el) => el.classList.remove("label-collide"));
+      if (map.getZoom() < 14.5) return;
+      const placed: DOMRect[] = [];
+      const order = pins.filter((el) => el.classList.contains("show-label")).concat(pins.filter((el) => !el.classList.contains("show-label")));
+      for (const el of order) {
+        if (el.classList.contains("is-hidden")) continue;
+        const lab = el.querySelector<HTMLElement>(".pin-label");
+        if (!lab) continue;
+        const r = lab.getBoundingClientRect();
+        if (!r.width) continue;
+        const hit = placed.some((q) => r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 3 && r.bottom > q.top - 3);
+        if (hit && !el.classList.contains("show-label")) el.classList.add("label-collide");
+        else placed.push(r);
+      }
+    };
+    map.on("moveend", declutter);
+    map.on("zoomend", declutter);
+    window.setTimeout(declutter, 1500);
+    setMapZoom(map.getZoom());
     map.on("pitchend", () => setIs3D(map.getPitch() > 5));
     map.on("error", (e) => {
       console.warn("Map error:", e.error?.message ?? e);
@@ -929,6 +975,75 @@ export default function App() {
     );
     return unsub;
   }, []);
+
+  // Live sync: places logged along the way.
+  useEffect(() => {
+    const unsub = onSnapshot(
+      collection(db, ...TRIP_LOGGED_PLACES_PATH),
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (snap.metadata.fromCache && snap.empty) return;
+        const next: Record<string, LoggedPlace> = {};
+        snap.forEach((d) => {
+          const data = d.data();
+          if (typeof data.name !== "string" || !data.name) return;
+          const ts = data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : undefined;
+          next[d.id] = {
+            id: d.id,
+            name: data.name,
+            note: typeof data.note === "string" && data.note ? data.note : undefined,
+            category: isLoggedCategory(data.category) ? data.category : undefined,
+            rating: typeof data.rating === "number" ? data.rating : undefined,
+            loggedBy: data.loggedBy === "david" || data.loggedBy === "ale" ? data.loggedBy : undefined,
+            createdAt: ts,
+          };
+        });
+        setLoggedPlaces(next);
+        saveLoggedPlacesLocal(next);
+      },
+      () => undefined,
+    );
+    return unsub;
+  }, []);
+
+  const saveLoggedPlace = (input: { name: string; note?: string; category?: LoggedCategory; rating?: number }) => {
+    const id = "lp-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    const place: LoggedPlace = { id, ...input, loggedBy: player, createdAt: Date.now() };
+    setLoggedPlaces((prev) => {
+      const next = { ...prev, [id]: place };
+      saveLoggedPlacesLocal(next);
+      return next;
+    });
+    const payload: Record<string, unknown> = {
+      id,
+      name: input.name,
+      loggedBy: player,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (input.note) payload.note = input.note;
+    if (input.category) payload.category = input.category;
+    if (typeof input.rating === "number") payload.rating = input.rating;
+    setDoc(doc(db, ...TRIP_LOGGED_PLACES_PATH, id), payload).catch(() => setSync("offline"));
+    showToast("Logged: " + input.name);
+  };
+
+  const deleteLoggedPlace = (id: string) => {
+    setLoggedPlaces((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      saveLoggedPlacesLocal(next);
+      return next;
+    });
+    deleteDoc(doc(db, ...TRIP_LOGGED_PLACES_PATH, id)).catch(() => setSync("offline"));
+    showToast("Logged place deleted");
+  };
+
+  const openLogPlace = () => {
+    setSelected(null);
+    setDrawer("journal");
+    setLogFocusSignal((n) => n + 1);
+  };
 
   // Live Naples weather from Open-Meteo (free, no key). Hidden when offline or unavailable.
   useEffect(() => {
@@ -1540,6 +1655,13 @@ export default function App() {
     selectSpot(id);
   };
 
+  const activeChips: { label: string; clear: () => void }[] = [];
+  if (filter !== "All") activeChips.push({ label: filter, clear: () => setFilter("All") });
+  if (dayFilter !== "all") activeChips.push({ label: TRIP_DAYS.find((d) => d.id === dayFilter)?.pill ?? dayFilter, clear: () => chooseDay("all") });
+  if (preset && preset !== "all") activeChips.push({ label: PRESETS.find((p) => p.id === preset)?.label ?? preset, clear: () => goPreset(PRESETS[0]) });
+  if (rainy) activeChips.push({ label: "Rainy", clear: () => setRainy(false) });
+  if (procida) activeChips.push({ label: "Procida", clear: () => toggleProcida() });
+
   return (
     <div
       ref={appRef}
@@ -1547,6 +1669,7 @@ export default function App() {
         "app" +
         (selectedSpot ? " has-card" : "") +
         (drawer ? " has-drawer" : "") +
+        (mapZoom < 14.5 ? " is-wide-zoom" : "") +
         (rainy ? " is-rainy" : "") +
         " is-mood-" +
         mood
@@ -1584,6 +1707,29 @@ export default function App() {
             <p>David &amp; Alejandra · Fri 15 to Mon 18 Jan 2027</p>
           </div>
           <div className="brand-actions">
+            {weather && online && (
+              <span className="brand-weather" data-weather-badge title="Live weather in Naples from Open-Meteo">
+                {Math.round(weather.temp)}°
+              </span>
+            )}
+            <button
+              type="button"
+              className={"explore-btn" + (drawer ? " is-active" : "")}
+              data-explore
+              aria-expanded={!!drawer}
+              onClick={() => {
+                if (drawer) setDrawer(null);
+                else {
+                  setDrawer("directory");
+                  setFiltersOpen(true);
+                }
+              }}
+            >
+              <SlidersHorizontal size={15} strokeWidth={2} />
+              <span className="explore-label-desktop">Explore</span>
+              <span className="explore-label-mobile">Filters</span>
+              {activeChips.length > 0 && <span className="explore-dot" aria-label="Filters active" />}
+            </button>
             <button
               type="button"
               className={"icon-btn" + (drawer === "directory" ? " is-active" : "")}
@@ -1787,7 +1933,70 @@ export default function App() {
         </div>
       )}
 
+      <nav className="dock" aria-label="Quick actions" data-dock>
+        <button type="button" className="dock-btn dock-spots" data-dock-spots onClick={() => setDrawer(drawer ? null : "directory")}>
+          <List size={16} strokeWidth={2} />
+          <span>Spots &amp; Days</span>
+        </button>
+        <button type="button" className="dock-btn dock-log" data-dock-log onClick={openLogPlace}>
+          <Plus size={16} strokeWidth={2.2} />
+          <span>Log a place</span>
+        </button>
+        <button
+          type="button"
+          className={"dock-btn dock-gps ctl-gps" + (gpsState === "on" ? " is-active" : "")}
+          data-dock-gps
+          aria-label="Locate me"
+          onClick={toggleGps}
+        >
+          <LocateFixed size={17} strokeWidth={2} />
+        </button>
+      </nav>
+
+      {activeChips.length > 0 && !drawer && (
+        <div className="active-chip-row" data-active-chip>
+          <span className="active-chip">
+            {activeChips[0].label}
+            {activeChips.length > 1 && <span className="active-chip-more">+{activeChips.length - 1}</span>}
+            <button type="button" className="active-chip-x" aria-label={"Clear " + activeChips[0].label} onClick={activeChips[0].clear}>
+              <X size={12} strokeWidth={2.4} />
+            </button>
+          </span>
+        </div>
+      )}
+
       <div className="controls" aria-label="Map controls">
+        <div className="atmo-wrap">
+          <button
+            type="button"
+            className={"ctl ctl-atmo" + (atmoOpen ? " is-active" : "")}
+            data-atmo-toggle
+            aria-expanded={atmoOpen}
+            aria-label="Atmosphere: light, weather and Procida"
+            title="Atmosphere"
+            onClick={() => setAtmoOpen((v) => !v)}
+          >
+            <SunMedium size={18} strokeWidth={1.9} />
+          </button>
+          {atmoOpen && (
+            <div className="atmo-pop" data-atmo-pop role="dialog" aria-label="Atmosphere">
+              <span className="filters-label">Light</span>
+              <div className="seg" role="group" aria-label="Time of day lighting">
+                {([["morning", "Morning"], ["golden", "Golden"], ["evening", "Evening"]] as [LightingMood, string][]).map(([m, label]) => (
+                  <button key={m} type="button" className={mood === m ? "is-active" : ""} onClick={() => setMood(m)}>{label}</button>
+                ))}
+              </div>
+              <span className="filters-label">Weather plan</span>
+              <div className="seg" role="group" aria-label="Weather">
+                <button type="button" className={!rainy ? "is-active" : ""} onClick={() => setRainy(false)}>Sunny</button>
+                <button type="button" className={rainy ? "is-active" : ""} onClick={() => setRainy(true)}>Rainy</button>
+              </div>
+              <button type="button" className={"pill pill-sm pill-procida" + (procida ? " is-active" : "")} aria-pressed={procida} disabled={rainy} onClick={toggleProcida}>
+                Procida Detour
+              </button>
+            </div>
+          )}
+        </div>
         <span className="mood-toggle" role="group" aria-label="Time of day lighting">
           {(
             [
@@ -1914,6 +2123,7 @@ export default function App() {
 
       {pendingDrop && <CustomPinModal lat={pendingDrop.lat} lng={pendingDrop.lng} onCancel={() => setPendingDrop(null)} onSave={saveCustomPin} onError={showToast} />}
       {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
+      {guide && <GuideModal kind={guide} onClose={() => setGuide(null)} />}
       {wrappedOpen && (
         <WrappedModal visited={visited} records={records} routes={routes} onClose={() => setWrappedOpen(false)} onError={showToast} />
       )}
@@ -1930,7 +2140,7 @@ export default function App() {
           <button type="button" className="card-close" aria-label="Close card" onClick={() => setSelected(null)}>
             <X size={17} strokeWidth={2} />
           </button>
-          <PhotoGallery key={selectedSpot.id} spotId={selectedSpot.id} spotName={selectedSpot.name} />
+          <PhotoGallery key={selectedSpot.id} spotId={selectedSpot.id} spotName={selectedSpot.name} cat={selectedSpot.cat} />
           <div className="card-kicker">
             <span className="tag">
               {catIcon(selectedSpot.cat, 12)}
@@ -2069,6 +2279,18 @@ export default function App() {
               </button>
             </div>
               <div className="drawer-tools">
+                <button type="button" className="drawer-tool" data-open-log onClick={openLogPlace} title="Log a place">
+                  <Plus size={14} strokeWidth={2.2} />
+                  <span>Log a place</span>
+                </button>
+                <button type="button" className="drawer-tool" data-open-logistics onClick={() => setGuide("logistics")} title="Logistics">
+                  <TrainFront size={14} strokeWidth={2} />
+                  <span>Logistics</span>
+                </button>
+                <button type="button" className="drawer-tool" data-open-shows onClick={() => setGuide("shows")} title="Shows and festivals">
+                  <Ticket size={14} strokeWidth={2} />
+                  <span>Shows</span>
+                </button>
                 <button type="button" className="drawer-tool" data-open-cheatsheet onClick={() => setCheatOpen(true)} title="Pocket Neapolitan cheat sheet">
                   <BookOpen size={14} strokeWidth={2} />
                   <span>Cheat Sheet</span>
@@ -2078,6 +2300,72 @@ export default function App() {
                   <span>Wrapped</span>
                 </button>
               </div>
+
+            <div className={"filters-panel" + (filtersOpen ? " is-open" : "")} data-filters-panel>
+              <button type="button" className="filters-toggle" data-filters-toggle aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
+                <SlidersHorizontal size={14} strokeWidth={2} />
+                <span>Filters &amp; Modes</span>
+                {activeChips.length > 0 && <span className="explore-dot" />}
+                <ChevronDown size={15} strokeWidth={2} className="filters-chev" />
+              </button>
+              {filtersOpen && (
+                <div className="filters-body">
+                  <div className="filters-group">
+                    <span className="filters-label">Category</span>
+                    <div className="pill-row" role="group" aria-label="Category filter">
+                      {CATS.map((c) => (
+                        <button key={c} type="button" className={"pill pill-sm" + (filter === c ? " is-active" : "")} aria-pressed={filter === c} onClick={() => setFilter(c)}>
+                          {c !== "All" && catIcon(c, 13)}
+                          <span>{c}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="filters-group">
+                    <span className="filters-label">Neighbourhood</span>
+                    <div className="pill-row" role="group" aria-label="Neighbourhood">
+                      {PRESETS.map((p) => (
+                        <button key={p.id} type="button" className={"pill pill-sm pill-ghost" + (preset === p.id ? " is-active" : "")} onClick={() => goPreset(p)}>
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="filters-group">
+                    <span className="filters-label">Day</span>
+                    <div className="pill-row" role="group" aria-label="Itinerary day">
+                      <button type="button" className={"pill pill-sm pill-day" + (dayFilter === "all" ? " is-active" : "")} onClick={() => chooseDay("all")}>All days</button>
+                      {TRIP_DAYS.map((d) => (
+                        <button key={d.id} type="button" className={"pill pill-sm pill-day" + (dayFilter === d.id ? " is-active" : "")} onClick={() => chooseDay(d.id)}>{d.pill}</button>
+                      ))}
+                      <button type="button" className={"pill pill-sm pill-day pill-procida" + (procida ? " is-active" : "")} aria-pressed={procida} disabled={rainy} onClick={toggleProcida}>
+                        <span>Procida Detour</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="filters-group">
+                    <span className="filters-label">Weather plan</span>
+                    <div className="seg" role="group" aria-label="Weather">
+                      <button type="button" className={!rainy ? "is-active" : ""} onClick={() => setRainy(false)}>Sunny</button>
+                      <button type="button" className={rainy ? "is-active" : ""} onClick={() => setRainy(true)}>Rainy</button>
+                    </div>
+                  </div>
+                  <div className="filters-group">
+                    <span className="filters-label">Light</span>
+                    <div className="seg" role="group" aria-label="Time of day lighting">
+                      {([["morning", "Morning"], ["golden", "Golden"], ["evening", "Evening"]] as [LightingMood, string][]).map(([m, label]) => (
+                        <button key={m} type="button" className={mood === m ? "is-active" : ""} onClick={() => setMood(m)}>{label}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="filters-group filters-actions">
+                    <button type="button" className="pill pill-sm" onClick={toggle3D}>{is3D ? "Switch to 2D" : "Switch to 3D"}</button>
+                    <button type="button" className={"pill pill-sm" + (dropMode ? " is-active" : "")} onClick={() => { setDropMode((v) => !v); setDrawer(null); }}>+ Drop pin</button>
+                    <button type="button" className="pill pill-sm" onClick={resetNorth}>Reset north</button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {drawer === "directory" ? (
               <>
@@ -2163,6 +2451,10 @@ export default function App() {
                 onClearRoute={clearRoute}
                 onOpenSpot={openFromList}
                 onError={showToast}
+                loggedPlaces={Object.values(loggedPlaces).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))}
+                onSaveLogged={saveLoggedPlace}
+                onDeleteLogged={deleteLoggedPlace}
+                logFocusSignal={logFocusSignal}
               />
             ) : (
               <div className="days">

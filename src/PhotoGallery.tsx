@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { photoUrl, photosFor } from "./gallery";
+import type { Cat } from "./spots";
 
-type Props = { spotId: string; spotName: string };
+const SpotDiorama = lazy(() => import("./SpotDiorama"));
 
-export default function PhotoGallery({ spotId, spotName }: Props) {
+type Props = { spotId: string; spotName: string; cat: Cat };
+
+export default function PhotoGallery({ spotId, spotName, cat }: Props) {
   const photos = photosFor(spotId);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
@@ -20,7 +23,7 @@ export default function PhotoGallery({ spotId, spotName }: Props) {
 
   const goTo = useCallback(
     (i: number, smooth = true) => {
-      const n = photos.length;
+      const n = photos.length + 1;
       if (!n) return;
       const next = ((i % n) + n) % n;
       setIndex(next);
@@ -34,11 +37,13 @@ export default function PhotoGallery({ spotId, spotName }: Props) {
     const track = trackRef.current;
     if (!track || !track.clientWidth) return;
     const i = Math.round(track.scrollLeft / track.clientWidth);
-    if (i !== index && i >= 0 && i < photos.length) setIndex(i);
+    if (i !== index && i >= 0 && i <= photos.length) setIndex(i);
   };
 
   if (!photos.length) return null;
-  const active = photos[Math.min(index, photos.length - 1)];
+  const total = photos.length + 1;
+  const onDiorama = index === 0;
+  const active = photos[Math.max(0, Math.min(index - 1, photos.length - 1))];
 
   return (
     <div className="gallery" data-gallery={spotId}>
@@ -50,51 +55,64 @@ export default function PhotoGallery({ spotId, spotName }: Props) {
           aria-roledescription="carousel"
           aria-label={"Photos of " + spotName}
         >
+          <div className="gallery-slide gallery-slide-diorama" aria-hidden={!onDiorama}>
+            <Suspense fallback={<div className="diorama-loading" />}>
+              <SpotDiorama spotId={spotId} cat={cat} active={onDiorama} />
+            </Suspense>
+          </div>
           {photos.map((p, i) => (
             <button
               key={p.src}
               type="button"
               className="gallery-slide"
               onClick={() => {
-                setIndex(i);
+                setIndex(i + 1);
                 setLightbox(true);
               }}
-              aria-label={"Open photo " + (i + 1) + " of " + photos.length + " fullscreen"}
-              tabIndex={i === index ? 0 : -1}
+              aria-label={"Open photo " + (i + 2) + " of " + total + " fullscreen"}
+              tabIndex={i + 1 === index ? 0 : -1}
             >
               <img src={photoUrl(p.src)} alt={p.caption} loading={i === 0 ? "eager" : "lazy"} draggable={false} />
             </button>
           ))}
         </div>
-        <span className="gallery-tag">{active.tag}</span>
+        <span className={"gallery-tag" + (onDiorama ? " is-diorama" : "")}>{onDiorama ? "3D diorama" : active.tag}</span>
         <span className="gallery-count" aria-live="polite">
-          {index + 1} / {photos.length}
+          {index + 1} / {total}
         </span>
-        <span className="gallery-expand" aria-hidden="true">
+        {!onDiorama && <span className="gallery-expand" aria-hidden="true">
           <Expand size={13} strokeWidth={2} />
-        </span>
-        {photos.length > 1 && (
+        </span>}
+        {total > 1 && (
           <>
-            <button type="button" className="gallery-nav gallery-prev" aria-label="Previous photo" onClick={() => goTo(index - 1)}>
+            <button type="button" className="gallery-nav gallery-prev" aria-label="Previous slide" onClick={() => goTo(index - 1)}>
               <ChevronLeft size={18} strokeWidth={2.2} />
             </button>
-            <button type="button" className="gallery-nav gallery-next" aria-label="Next photo" onClick={() => goTo(index + 1)}>
+            <button type="button" className="gallery-nav gallery-next" aria-label="Next slide" onClick={() => goTo(index + 1)}>
               <ChevronRight size={18} strokeWidth={2.2} />
             </button>
           </>
         )}
       </div>
+      <div className="hero-switch" role="tablist" aria-label="Diorama or photos" data-hero-switch>
+        <button type="button" role="tab" aria-selected={onDiorama} className={"hero-switch-opt" + (onDiorama ? " is-active" : "")} data-hero-diorama onClick={() => goTo(0)}>
+          3D Diorama
+        </button>
+        <button type="button" role="tab" aria-selected={!onDiorama} className={"hero-switch-opt" + (!onDiorama ? " is-active" : "")} data-hero-photos onClick={() => goTo(onDiorama ? 1 : index)}>
+          Photos ({photos.length})
+        </button>
+      </div>
       <div className="gallery-meta">
-        <p className="gallery-caption">{active.caption}</p>
-        {photos.length > 1 && (
-          <div className="gallery-dots" role="tablist" aria-label="Choose photo">
-            {photos.map((p, i) => (
+        <p className="gallery-caption">{onDiorama ? "Laser-cut wooden cutaway of " + spotName : active.caption}</p>
+        {total > 1 && (
+          <div className="gallery-dots" role="tablist" aria-label="Choose slide">
+            {Array.from({ length: total }, (_, i) => (
               <button
-                key={p.src}
+                key={i}
                 type="button"
                 role="tab"
                 aria-selected={i === index}
-                aria-label={"Photo " + (i + 1)}
+                aria-label={i === 0 ? "3D diorama" : "Photo " + (i + 1)}
                 className={"gallery-dot" + (i === index ? " is-active" : "")}
                 onClick={() => goTo(i)}
               />
@@ -106,9 +124,9 @@ export default function PhotoGallery({ spotId, spotName }: Props) {
         createPortal(
           <Lightbox
             photos={photos}
-            index={index}
+            index={Math.max(0, index - 1)}
             spotName={spotName}
-            onIndex={(i) => goTo(i, false)}
+            onIndex={(i) => goTo(i + 1, false)}
             onClose={() => setLightbox(false)}
           />,
           document.body,
@@ -198,10 +216,10 @@ function Lightbox({ photos, index, spotName, onIndex, onClose }: LightboxProps) 
       </figure>
       {n > 1 && (
         <>
-          <button type="button" className="lightbox-nav lightbox-prev" aria-label="Previous photo" onClick={() => step(-1)}>
+          <button type="button" className="lightbox-nav lightbox-prev" aria-label="Previous slide" onClick={() => step(-1)}>
             <ChevronLeft size={26} strokeWidth={2} />
           </button>
-          <button type="button" className="lightbox-nav lightbox-next" aria-label="Next photo" onClick={() => step(1)}>
+          <button type="button" className="lightbox-nav lightbox-next" aria-label="Next slide" onClick={() => step(1)}>
             <ChevronRight size={26} strokeWidth={2} />
           </button>
         </>

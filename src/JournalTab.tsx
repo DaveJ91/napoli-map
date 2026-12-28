@@ -1,6 +1,8 @@
 import { useRef } from "react";
 import { Check, ChevronRight, Eye, EyeOff, Footprints, Trash2, Trophy, Upload } from "lucide-react";
 import { SPOTS } from "./spots";
+import LogPlaceForm from "./LogPlaceForm";
+import type { LoggedCategory, LoggedPlace } from "./loggedPlaces";
 import {
   computeChampions,
   MINI_QUESTS,
@@ -28,6 +30,10 @@ type Props = {
   onClearRoute: (p: Player) => void;
   onOpenSpot: (id: string) => void;
   onError: (msg: string) => void;
+  loggedPlaces: LoggedPlace[];
+  onSaveLogged: (p: { name: string; note?: string; category?: LoggedCategory; rating?: number }) => void;
+  onDeleteLogged: (id: string) => void;
+  logFocusSignal?: number;
 };
 
 function ChampionRow({
@@ -74,6 +80,10 @@ export default function JournalTab({
   onClearRoute,
   onOpenSpot,
   onError,
+  loggedPlaces,
+  onSaveLogged,
+  onDeleteLogged,
+  logFocusSignal,
 }: Props) {
   const davidInputRef = useRef<HTMLInputElement>(null);
   const aleInputRef = useRef<HTMLInputElement>(null);
@@ -115,6 +125,14 @@ export default function JournalTab({
           ))}
         </div>
       </div>
+
+      <LogPlaceForm
+        player={player}
+        places={loggedPlaces}
+        onSave={onSaveLogged}
+        onDelete={onDeleteLogged}
+        focusSignal={logFocusSignal}
+      />
 
       {/* Napoli Champions */}
       <section className="journal-card">

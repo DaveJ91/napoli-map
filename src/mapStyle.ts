@@ -387,7 +387,7 @@ export const napoliStyle: StyleSpecification = {
         "text-size": ["interpolate", ["linear"], ["zoom"], 15, 10, 18, 12.5],
         "text-max-angle": 30,
       },
-      paint: { "text-color": "#5A4030", "text-halo-color": P.parchmentLight, "text-halo-width": 1.4 },
+      paint: { "text-color": "#5A4030", "text-halo-color": P.parchmentLight, "text-halo-width": 1.4, "text-opacity": 0.68 },
     },
     {
       id: "road-label-major",
@@ -403,7 +403,7 @@ export const napoliStyle: StyleSpecification = {
         "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10.5, 18, 13.5],
         "text-max-angle": 30,
       },
-      paint: { "text-color": P.ink, "text-halo-color": P.parchmentLight, "text-halo-width": 1.6 },
+      paint: { "text-color": P.ink, "text-halo-color": P.parchmentLight, "text-halo-width": 1.6, "text-opacity": 0.72 },
     },
     {
       id: "water-label",
@@ -447,7 +447,7 @@ export const napoliStyle: StyleSpecification = {
         "text-font": ["Noto Sans Italic"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 14, 18],
       },
-      paint: { "text-color": P.ink, "text-halo-color": P.parchmentLight, "text-halo-width": 1.6 },
+      paint: { "text-color": P.ink, "text-halo-color": P.parchmentLight, "text-halo-width": 1.6, "text-opacity": 0.72 },
     },
   ],
 };
