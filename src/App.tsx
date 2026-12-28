@@ -2645,8 +2645,9 @@ export default function App() {
                 className={"open-pill is-" + openStatusMap[selectedSpot.id]!.state}
                 data-open-status={openStatusMap[selectedSpot.id]!.state}
               >
-                {openStatusMap[selectedSpot.id]!.label}
-                {openStatusMap[selectedSpot.id]!.detail ? " · " + openStatusMap[selectedSpot.id]!.detail : ""}
+                {openStatusMap[selectedSpot.id]!.label === "Closed" && openStatusMap[selectedSpot.id]!.detail?.startsWith("Closed")
+                  ? openStatusMap[selectedSpot.id]!.detail
+                  : openStatusMap[selectedSpot.id]!.label + (openStatusMap[selectedSpot.id]!.detail ? " · " + openStatusMap[selectedSpot.id]!.detail : "")}
               </span>
             )}
             {selectedSpot.caveat && <span className="badge">{selectedSpot.caveat}</span>}
@@ -2691,7 +2692,8 @@ export default function App() {
               )}
             </span>
           </p>
-          {openStatusMap[selectedSpot.id]?.closureWarning && (
+          {openStatusMap[selectedSpot.id]?.closureWarning &&
+            !(selectedSpot.caveat && selectedSpot.caveat.toLowerCase().includes(openStatusMap[selectedSpot.id]!.closureWarning!.toLowerCase())) && (
             <p className="card-closure-warn" data-closure-warning>
               <Clock size={13} strokeWidth={2} />
               <span>{openStatusMap[selectedSpot.id]!.closureWarning}</span>
@@ -2884,7 +2886,9 @@ export default function App() {
                     <span>Wrapped</span>
                   </button>
                 )}
-                {(!online || swReady) && (
+              </div>
+              {(!online || swReady) && (
+                <div className="drawer-status">
                   <span
                     className={"offline-pill" + (!online ? " is-offline" : " is-ready")}
                     data-offline-status={!online ? "offline" : "ready"}
@@ -2893,8 +2897,8 @@ export default function App() {
                     {!online ? <WifiOff size={12} strokeWidth={2.1} /> : <span className="offline-dot" aria-hidden="true" />}
                     <span>{!online ? "Offline mode" : "Ready offline"}</span>
                   </span>
-                )}
-              </div>
+                </div>
+              )}
 
             {drawer === "directory" && (
             <div className={"filters-panel" + (filtersOpen ? " is-open" : "")} data-filters-panel>
@@ -3048,7 +3052,7 @@ export default function App() {
                           {rainy ? " · Rainy picks boosted" : ""}
                         </span>
                       </div>
-                      <button type="button" className="pill pill-sm pill-ghost" onClick={() => setRightNowOpen(false)}>
+                      <button type="button" className="pill pill-sm pill-ghost right-now-hide" onClick={() => setRightNowOpen(false)}>
                         Hide
                       </button>
                     </div>
