@@ -26,6 +26,8 @@ import {
   X,
 } from "lucide-react";
 import { CATS, OPENING_NOTES, PRESETS, SPOTS, mapsUrl, type Cat, type Preset, type Spot } from "./spots";
+import { db, TRIP_SPOTS_PATH } from "./firebase";
+import { collection, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { napoliStyle } from "./mapStyle";
 import "./App.css";
 
@@ -38,6 +40,9 @@ const TILT_3D = 55;
 
 type Visited = Record<string, boolean>;
 type DrawerTab = "directory" | "days";
+type SyncState = "connecting" | "live" | "offline";
+
+const spotsCollection = () => collection(db, ...TRIP_SPOTS_PATH);
 type VisitFilter = "all" | "todo" | "done";
 
 function loadVisited(): Visited {
@@ -326,7 +331,69 @@ export default function App() {
     );
   };
 
-  const toggleVisited = (id: string) => setVisited((prev) => ({ ...prev, [id]: !prev[id] }));
+  const [sync, setSync] = useState<SyncState>("connecting");
+  const migratedRef = useRef(false);
+  // Stamps stored on this phone before live sync existed, captured before snapshots can rewrite localStorage.
+  const initialLocalRef = useRef<Visited>(loadVisited());
+
+  // Live sync: mirror the shared trip collection into local state.
+  useEffect(() => {
+    const unsub = onSnapshot(
+      spotsCollection(),
+      { includeMetadataChanges: true },
+      (snap) => {
+        const remote: Visited = {};
+        const seen = new Set<string>();
+        snap.forEach((d) => {
+          seen.add(d.id);
+          remote[d.id] = d.data().visited === true;
+        });
+        setVisited((prev) => {
+          const next: Visited = { ...prev };
+          for (const s of SPOTS) next[s.id] = seen.has(s.id) ? remote[s.id] : false;
+          // Before the first server answer, keep any local-only stamps visible.
+          if (snap.metadata.fromCache && snap.empty) return prev;
+          return next;
+        });
+        if (!snap.metadata.fromCache) {
+          setSync("live");
+          // One-time migration: push stamps made locally before sync existed.
+          if (!migratedRef.current) {
+            migratedRef.current = true;
+            const local = initialLocalRef.current;
+            for (const s of SPOTS) {
+              if (local[s.id] && !seen.has(s.id)) {
+                setDoc(doc(db, ...TRIP_SPOTS_PATH, s.id), { visited: true, updatedAt: serverTimestamp() }, { merge: true }).catch(
+                  () => undefined,
+                );
+              }
+            }
+          }
+        } else if (!navigator.onLine) {
+          setSync("offline");
+        }
+      },
+      () => setSync("offline"),
+    );
+    const goOnline = () => setSync((v) => (v === "offline" ? "connecting" : v));
+    const goOffline = () => setSync("offline");
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    if (!navigator.onLine) setSync("offline");
+    return () => {
+      unsub();
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  const toggleVisited = (id: string) => {
+    const next = !visited[id];
+    setVisited((prev) => ({ ...prev, [id]: next }));
+    setDoc(doc(db, ...TRIP_SPOTS_PATH, id), { visited: next, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
+      setSync("offline"),
+    );
+  };
 
   const dirSpots = useMemo(
     () =>
@@ -389,6 +456,13 @@ export default function App() {
             <Stamp size={13} strokeWidth={1.9} />
             {visitedCount} / {SPOTS.length}
           </span>
+          <span
+            className={"sync-dot sync-" + sync}
+            data-sync={sync}
+            role="status"
+            title={sync === "live" ? "Live sync on" : sync === "offline" ? "Offline, saved on this phone" : "Connecting live sync"}
+            aria-label={sync === "live" ? "Live sync on" : sync === "offline" ? "Offline, saved on this phone" : "Connecting live sync"}
+          />
         </div>
 
         <div className="pill-row hoods" role="group" aria-label="Neighbourhood">

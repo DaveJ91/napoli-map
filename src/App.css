@@ -1116,3 +1116,27 @@ button {
 }
 
 /* When the card is open on mobile, tuck the controls above it is not needed: controls sit right, card covers bottom. */
+
+/* ---------- Sync indicator ---------- */
+.sync-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: var(--oak-light);
+  box-shadow: 0 0 0 2px rgba(251, 247, 240, 0.8);
+}
+
+.sync-live {
+  background: var(--teal-light);
+}
+
+.sync-offline {
+  background: transparent;
+  border: 1.5px solid var(--oak-deep);
+}
+
+.sync-connecting {
+  animation: busy 1.2s ease-in-out infinite;
+}
