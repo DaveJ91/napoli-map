@@ -54,6 +54,8 @@ export type Spot = {
   dioramaModel?: boolean;
   /** Opt-in Protein & Fitness layer. */
   proteinFitness?: boolean;
+  /** Verified official booking page (HTTP 200 at verification). */
+  bookingUrl?: string;
 };
 
 export const SPOTS: Spot[] = [
@@ -87,7 +89,7 @@ export const SPOTS: Spot[] = [
     "address": "Via dei Tribunali 25",
     "area": "Centro Storico",
     "tip": "Mon 15:00, with San Gregorio Armeno nearby. Order a single-origin espresso, tiramisù and a coffee negroni.",
-    "caveat": "Closed day unclear",
+    "caveat": "Closed Sundays",
     "maps": "Diaz Microtorrefazione Via dei Tribunali 25 Napoli",
     "lat": 40.8502142,
     "lng": 14.2548599,
@@ -125,8 +127,8 @@ export const SPOTS: Spot[] = [
     "cat": "Eats",
     "address": "Via Giovanni Nicotera 13",
     "area": "Pizzofalcone, by Quartieri Spagnoli",
-    "tip": "Classic pasta alla Genovese and spaghetti alle vongole.",
-    "caveat": "Sun lunch only",
+    "tip": "Classic pasta alla Genovese and spaghetti alle vongole. Tables are booked same day only, by phone 081 416541 between 11:00 and 13:00.",
+    "caveat": "Closed Wed; Sun lunch only 12:30 to 15:30",
     "maps": "Osteria della Mattonella Via Giovanni Nicotera 13 Napoli",
     "lat": 40.8366061,
     "lng": 14.2440842
@@ -150,7 +152,7 @@ export const SPOTS: Spot[] = [
     "address": "Vico Ferrovia 1",
     "area": "Near Napoli Centrale",
     "tip": "Sat 08:00. Order a hot sfogliatella riccia and add a frolla to compare. They do not sell coffee, so grab one across the street.",
-    "caveat": "Friday closure differs by listing",
+    "caveat": "Open Fridays",
     "maps": "Sfogliatelle Attanasio Vico Ferrovia 1 Napoli",
     "lat": 40.853221,
     "lng": 14.2689331,
@@ -176,15 +178,15 @@ export const SPOTS: Spot[] = [
     "id": "esterina",
     "name": "Antica Pizza Fritta da Zia Esterina Sorbillo",
     "cat": "Eats",
-    "address": "Via dei Tribunali 49",
+    "address": "Via dei Tribunali 35",
     "area": "Centro Storico, Forcella",
-    "tip": "Mon 14:15. Classic pizza fritta: order the classic with ricotta, provola, cicoli, black pepper and tomato. Closed Sundays.",
-    "maps": "Sorbillo Zia Esterina Via dei Tribunali 49 Napoli",
+    "tip": "Mon 14:15. Classic pizza fritta: order the classic with ricotta, provola, cicoli, black pepper and tomato. Open daily 12:00 to 23:30.",
+    "maps": "Sorbillo Zia Esterina Via dei Tribunali 35 Napoli",
     "lat": 40.8507541,
     "lng": 14.2564314,
     "day": "mon",
     "time": "14:15",
-    "caveat": "Closed Sundays",
+    "caveat": "Open daily 12:00 to 23:30",
     "friendShoutout": "Sara's pick for pizza fritta"
   },
   {
@@ -193,7 +195,7 @@ export const SPOTS: Spot[] = [
     "cat": "Pizza",
     "address": "Via Cesare Sersale 1",
     "area": "Forcella, near Porta Nolana",
-    "tip": "Fri 21:30, go straight there after landing. Order a Margherita with double mozzarella and share a marinara. Closes between 22:00 and 23:00.",
+    "tip": "Fri 21:30, go straight there after landing. Order a Margherita with double mozzarella and share a marinara. Closes at 23:00.",
     "starter": true,
     "maps": "L'Antica Pizzeria da Michele Via Cesare Sersale 1 Napoli",
     "lat": 40.8497493,
@@ -238,7 +240,7 @@ export const SPOTS: Spot[] = [
     "address": "Via Materdei 27/28",
     "area": "Materdei",
     "tip": "Historic neighbourhood favourite, famous for the Montanara.",
-    "caveat": "Sun dinner only",
+    "caveat": "Sun lunch 12:00 to 15:30 and dinner 19:00 to 23:30",
     "starter": true,
     "maps": "Pizzeria Starita Via Materdei 28 Napoli",
     "lat": 40.8559192,
@@ -283,7 +285,8 @@ export const SPOTS: Spot[] = [
     "lat": 40.8492993,
     "lng": 14.2549332,
     "day": "mon",
-    "time": "16:15"
+    "time": "16:15",
+    "bookingUrl": "https://ticket.museosansevero.it/"
   },
   {
     "id": "sotterranea",
@@ -343,14 +346,15 @@ export const SPOTS: Spot[] = [
     "cat": "Sights",
     "address": "Gran Cono del Vesuvio, Parco Nazionale del Vesuvio",
     "area": "Day Trip",
-    "tip": "Sat 08:45, crater entry around 10:30. Book online. Circumvesuviana to Ercolano Scavi, then the shuttle to Piazzale Quota 1000 and a steep 20 to 30 minute walk to the rim. The crater closes in rain.",
-    "caveat": "Crater closes in rain",
+    "tip": "Sat 08:45, crater entry around 10:30. Book online. Circumvesuviana to Ercolano Scavi, then the shuttle to Piazzale Quota 1000 and a steep 20 to 30 minute walk to the rim. January access is 09:00 to 15:00. Tickets are named, so bring ID.",
+    "caveat": "January access 09:00 to 15:00; closes on orange or higher weather alerts; tickets online only, released 30 days ahead",
     "maps": "Vesuvio Gran Cono cratere",
     "lat": 40.8213963,
     "lng": 14.4261967,
     "day": "sat",
     "time": "08:45",
-    "dayTrip": true
+    "dayTrip": true,
+    "bookingUrl": "https://vesuviopark.vivaticket.it/"
   },
   {
     "id": "sanita",
@@ -400,13 +404,14 @@ export const SPOTS: Spot[] = [
     "cat": "Sights",
     "address": "Porta Marina ticket office, Via Villa dei Misteri, 80045 Pompei",
     "area": "Day Trip",
-    "tip": "Mon 08:15, doors open 09:00. Circumvesuviana to Pompei Scavi - Villa dei Misteri. Three hours covers the highlights: the Forum, the Stabian Baths, the House of the Faun and the Villa of the Mysteries.",
+    "tip": "Mon 08:15, doors open 09:00. Winter hours 09:00 to 17:00, last entry 15:30. Single ticket €26 from 1 Jan 2027. Circumvesuviana to Pompei Scavi - Villa dei Misteri. Three hours covers the highlights: the Forum, the Stabian Baths, the House of the Faun and the Villa of the Mysteries.",
     "maps": "Pompei Scavi Villa dei Misteri Porta Marina",
     "lat": 40.7484812,
     "lng": 14.4819266,
     "day": "mon",
     "time": "08:15",
-    "dayTrip": true
+    "dayTrip": true,
+    "bookingUrl": "https://pompeii.vivaticket.it/"
   },
   {
     "id": "lego",
@@ -427,7 +432,7 @@ export const SPOTS: Spot[] = [
     "cat": "Sights",
     "address": "Molo Beverello, Via Acton, 80133 Napoli",
     "area": "Waterfront",
-    "tip": "Procida detour, sunny Sunday. 09:00 hydrofoil out to Procida and 15:00 boat back: €17.40 each way, 30 to 40 minutes across the bay.",
+    "tip": "Procida detour, sunny Sunday. Caremar winter sailing: 08:55 hydrofoil out to Procida and 14:55 boat back. €17.40 Caremar fare each way plus €3.50 landing tax, 30 to 40 minutes across the bay. Either the Procida detour or the 12:30 Sunday lunch at Concettina, not both.",
     "caveat": "Procida detour",
     "maps": "Molo Beverello Molo Beverello, Via Acton, 80133 Napoli",
     "lat": 40.8373523,
@@ -478,7 +483,7 @@ export const SPOTS: Spot[] = [
     "name": "Con Mollica o Senza",
     "cat": "Eats",
     "address": "Via Pignasecca 29, 80134 Napoli",
-    "area": "Centro Storico",
+    "area": "Pignasecca / Montecalvario",
     "tip": "Optional stop. Donato De Caprio's famous Pignasecca salumeria and panini counter, piled with prosciutti and cured meats.",
     "caveat": "Optional stop",
     "maps": "Con Mollica o Senza Via Pignasecca 29, 80134 Napoli",
@@ -673,14 +678,15 @@ export const SPOTS: Spot[] = [
     "cat": "Spas",
     "address": "Via Stufe di Nerone 37, Bacoli",
     "area": "Campi Flegrei",
-    "tip": "80°C volcanic springs and 53°C natural rock steam caves. €40 day entry (€30 after 18:00), magical in January rain.",
-    "caveat": "Closed Wed; open until 23:00 weekdays / 20:00 weekends",
+    "tip": "80°C volcanic springs and 53°C natural rock steam caves. €40 day entry (evening discount not confirmed), magical in January rain.",
+    "caveat": "Closed Wed; winter 08:00 to 23:00 Mon, Tue, Thu, Fri and 08:00 to 20:00 Sat, Sun; booking required",
     "maps": "Terme Stufe di Nerone Via Stufe di Nerone 37 Bacoli",
-    "lat": 40.8256,
-    "lng": 14.0846,
+    "lat": 40.8274782,
+    "lng": 14.0759773,
     "rainyBackup": true,
     "regional": true,
-    "dayTrip": true
+    "dayTrip": true,
+    "bookingUrl": "https://www.termestufedinerone.it/en/booking"
   },
   {
     "id": "villa_comunale_lungomare",
@@ -736,7 +742,8 @@ export const SPOTS: Spot[] = [
     "lat": 40.8393775,
     "lng": 14.251577,
     "rainyBackup": true,
-    "rainyOnly": true
+    "rainyOnly": true,
+    "bookingUrl": "https://www.escapenapoli.com/english/book-now"
   },
   {
     "id": "aenigma_escape_room",
@@ -809,13 +816,13 @@ export const SPOTS: Spot[] = [
     "id": "volver_cafe",
     "name": "Volver Café",
     "cat": "Coffee",
-    "address": "Via Vincenzo Bellini 54",
+    "address": "Via Vincenzo Bellini 54 (some listings say 56)",
     "area": "Centro Storico",
     "tip": "Cosy Centro Storico board-game & cocktail bar with a big game shelf, hot chocolate, and theme nights. Games mostly in Italian.",
-    "caveat": "Wed to Sun from 16:00 (closed Mon/Tue)",
+    "caveat": "Wed to Sun 16:00 to 00:00 (closed Mon and Tue); hours can vary",
     "maps": "Volver Café Via Vincenzo Bellini 54 Napoli",
-    "lat": 40.8505822,
-    "lng": 14.2506357,
+    "lat": 40.850227,
+    "lng": 14.250655,
     "rainyBackup": true,
     "rainyOnly": true
   },
@@ -934,10 +941,10 @@ export const SPOTS: Spot[] = [
     "address": "Via Port'Alba 28",
     "area": "Centro Storico",
     "tip": "Historic bookshop turned cosy evening book bar with floor-to-ceiling wooden shelves. Sip a glass of Campanian red or cocktail surrounded by old books.",
-    "caveat": "Evening bar from 18:00 (Fri to Sat until 02:00)",
+    "caveat": "Daily 10:00 to 13:30, then evening from about 18:00; until 02:00 Fri and Sat, until 01:00 Sun to Thu",
     "maps": "Libreria Berisio Via Port'Alba 28 Napoli",
-    "lat": 40.8493938,
-    "lng": 14.2513044,
+    "lat": 40.8493379,
+    "lng": 14.2510742,
     "rainyBackup": true,
     "cosyJanuary": true,
     "cosyOnly": true
@@ -955,7 +962,8 @@ export const SPOTS: Spot[] = [
     "lng": 14.246277,
     "rainyBackup": true,
     "cosyJanuary": true,
-    "cosyOnly": true
+    "cosyOnly": true,
+    "bookingUrl": "https://shop.visitaregalleriaborbonica.com/it/ticket/home/index/10"
   },
   {
     "id": "terrazza_sant_antonio",
@@ -1139,7 +1147,8 @@ export const SPOTS: Spot[] = [
     "cat": "Sights",
     "address": "Via dei Tribunali 39",
     "area": "Centro Storico",
-    "tip": "Atmospheric baroque church guarded by bronze skulls, home to Naples' ancient cult of the 'anime pezzentelle' (underground hypogeum).",
+    "tip": "Atmospheric baroque church guarded by bronze skulls, home to Naples' ancient cult of the 'anime pezzentelle' (underground hypogeum). €8 ticket (upper church free).",
+    "caveat": "Mon to Sat 10:00 to 17:00, Sun 10:00 to 14:00; English tour Sat 11:00 by email to progettomuseo.purgatorioadarco@gmail.com; €8",
     "maps": "Chiesa di Santa Maria delle Anime del Purgatorio ad Arco Napoli",
     "lat": 40.8506404,
     "lng": 14.2556847,
@@ -1182,7 +1191,7 @@ export const SPOTS: Spot[] = [
     "address": "Via Pietrarsa",
     "area": "Portici / Bayfront",
     "tip": "Seaside 1840s locomotive foundry with vintage steam trains and the massive 41 m² 'Trecento Treni' model railway diorama.",
-    "caveat": "Open Fri to Sun (closed Mon); €9 entry",
+    "caveat": "Closed Mon; open Fri to Sun (hours vary by season, check before going); €9 entry",
     "maps": "Museo Nazionale Ferroviario di Pietrarsa Napoli",
     "lat": 40.8219764,
     "lng": 14.3203346,
@@ -1347,11 +1356,11 @@ export type OpeningNote = { spotId: string; name: string; note: string };
 // "Opening days, Fri 15 to Mon 18 Jan" table from the prototype page.
 export const OPENING_NOTES: OpeningNote[] = [
   { spotId: "sansone", name: "Caffè Sansone", note: "Open Sunday until 2 PM (official site). Monday to Saturday 7 AM to 8 PM." },
-  { spotId: "attanasio", name: "Sfogliatelle Attanasio", note: "Some guides list it closed on Friday, others show it open. Plan it for Saturday to Monday to be safe." },
-  { spotId: "diaz", name: "Diaz Microtorrefazione", note: "Listings disagree on the closed day: some say Thursday, one says Sunday, and none confirmed Friday." },
+  { spotId: "attanasio", name: "Sfogliatelle Attanasio", note: "Open on Friday (verified). Saturday 08:00 sfogliatella stop stays as planned." },
+  { spotId: "diaz", name: "Diaz Microtorrefazione", note: "Closed on Sundays. Open on the Monday 15:00 visit." },
   { spotId: "venti", name: "Ventimetriquadri", note: "Mapped at Via Gianlorenzo Bernini 64/a. Listings show it open on Monday; one lists Friday closed." },
-  { spotId: "mattonella", name: "Osteria della Mattonella", note: "Sunday lunch only, 1 PM to 3:30 PM (OpenStreetMap)." },
-  { spotId: "starita", name: "Pizzeria Starita a Materdei", note: "Sunday dinner only, from 7 PM (OpenStreetMap)." },
+  { spotId: "mattonella", name: "Osteria della Mattonella", note: "Closed Wednesday. Sunday lunch only, 12:30 to 15:30 (official site). Monday to Saturday lunch and dinner. Same-day bookings by phone 081 416541, 11:00 to 13:00." },
+  { spotId: "starita", name: "Pizzeria Starita a Materdei", note: "Open Sunday for lunch 12:00 to 15:30 and dinner 19:00 to 23:30. Closed Mondays." },
   { spotId: "sansevero", name: "Cappella Sansevero", note: "Open every day 9 AM to 7 PM except Tuesday, so open all four trip days. Booking required." },
 ];
 

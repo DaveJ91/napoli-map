@@ -11,7 +11,7 @@ function Logistics() {
         <p className="guide-sub">Arriving Fri 15 Jan 19:15, departing Mon 18 Jan 22:15</p>
         <h4>ANM Alibus shuttle</h4>
         <ul>
-          <li><strong>€5.00</strong> single. Runs every ~15 min: 05:30 to 00:00 from the airport, 05:10 to 23:50 from Piazza Garibaldi, 05:30 to 23:35 from Molo Beverello.</li>
+          <li><strong>€5.00</strong> single. Runs every 20 to 30 min, about 06:30 to 23:40.</li>
           <li>Stops: Airport, then Piazza Garibaldi (Central Station, ~15 min), then Porta di Massa, then Molo Beverello port (~35 min).</li>
           <li>Tip: buy the <strong>Ticket Unico Alibus</strong> (€5, same price). It is also valid 90 min on city Metro and buses. Standard €1.50 city tickets are not valid on Alibus.</li>
         </ul>
@@ -32,14 +32,16 @@ function Logistics() {
           <li>The Campania Express tourist train was suspended from Oct 2026, so take the regular Circumvesuviana.</li>
           <li><strong>Pompeii (Mon 18 Jan):</strong> get off at Pompei Scavi - Villa dei Misteri (~36 min, <strong>€3.30</strong> EAV single; validate at the turnstile before boarding). The entrance is steps from the station. Bring photo ID for online tickets.</li>
           <li><strong>Mount Vesuvius (Sat 16 Jan):</strong> get off at Ercolano Scavi (~15 min) or Pompei Scavi, then take <strong>EAV Bus 808</strong> (€2.80) or the Vesuvio Link shuttle up to the crater. A pre-booked online crater ticket is required.</li>
+          <li>Buy an <strong>extra-urban EAV ticket</strong> for Ercolano Scavi or Pompei Scavi. ANM city tickets (including the €1.50 and €1.90 tickets) are not valid on the Circumvesuviana.</li>
         </ul>
       </section>
 
       <section className="guide-card">
         <h3>City Metro, funiculars and the Procida ferry</h3>
         <ul>
-          <li><strong>Metro Line 1</strong> (Toledo and Università art stations) and <strong>Funicolare Centrale, Chiaia and Montesanto</strong> (up to Vomero and Castel Sant'Elmo): <strong>€1.50</strong> single ANM ticket, or tap a contactless card or Apple Pay directly at the turnstiles.</li>
-          <li><strong>Procida hydrofoil (Sunny Sunday Detour):</strong> from Molo Beverello (Caremar / SNAV), about €17.40 each way, 30 to 40 min crossing. Check the weather and sea state in winter.</li>
+          <li><strong>Metro Line 1</strong> (Toledo and Università art stations): <strong>€1.50</strong> single ANM ticket, or <strong>€1.90</strong> for a 90-minute ticket. Tap a contactless card or Apple Pay directly at the turnstiles.</li>
+          <li><strong>Funicolare Centrale, Chiaia and Montesanto</strong> (up to Vomero and Castel Sant'Elmo): <strong>€1.30</strong> single.</li>
+          <li><strong>Procida hydrofoil (Sunny Sunday Detour):</strong> from Molo Beverello (Caremar / SNAV), Caremar winter sailings 08:55 out and 14:55 back, €17.40 Caremar fare each way plus €3.50 landing tax, 30 to 40 min crossing. Check the weather and sea state in winter. Sunday is either the Procida detour or the 12:30 lunch at Concettina.</li>
         </ul>
       </section>
 

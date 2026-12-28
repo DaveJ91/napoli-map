@@ -484,8 +484,8 @@
         "name": "Calice di San Gennaro or Bombetta di Totò",
         "note": "Playful signature creations named after Naples icons, listed among the house products.",
         "tag": "House Classic",
-        "proteinGrams": 30,
-        "protein": "~30g protein"
+        "proteinGrams": 6,
+        "protein": "~6g protein"
       }
     ],
     "sources": [
@@ -588,8 +588,8 @@
         "note": "Half Margherita, half Marinara, so you can settle the debate on one plate.",
         "price": "€6.50",
         "tag": "Must Order",
-        "proteinGrams": 16,
-        "protein": "~16g protein"
+        "proteinGrams": 23,
+        "protein": "~23g protein"
       }
     ],
     "priceNote": "Official Naples menu dated 1 July 2026: four pizzas, all €6.50, plus €1 cover. Take a numbered ticket at the door.",
@@ -748,8 +748,8 @@
         "note": "A little fried pizzetta with Neapolitan ragù and Pecorino Romano, perfect to share while you wait.",
         "price": "€1.50",
         "tag": "Starter",
-        "proteinGrams": 26,
-        "protein": "~26g protein"
+        "proteinGrams": 7,
+        "protein": "~7g protein"
       },
       {
         "name": "Frittatina di pasta",
@@ -867,8 +867,8 @@
         "note": "A three-flavour pizza: ricotta, provola and cicoli on one side, black pig sausage, provola and friarielli on the other, San Marzano and buffalo mozzarella in the middle.",
         "price": "€18",
         "tag": "Special",
-        "proteinGrams": 4,
-        "protein": "~4g protein"
+        "proteinGrams": 30,
+        "protein": "~30g protein"
       },
       {
         "name": "Sott' e 'ngopp",
@@ -1067,8 +1067,8 @@
         "name": "Culetto e ammor",
         "note": "Friarielli, provola and sausage in the soft Neapolitan roll.",
         "tag": "House Classic",
-        "proteinGrams": 4,
-        "protein": "~4g protein"
+        "proteinGrams": 28,
+        "protein": "~28g protein"
       },
       {
         "name": "Culetto della felicità",
@@ -1081,8 +1081,8 @@
         "name": "Culetto della tradizione",
         "note": "Friarielli, sausage, provola and crumbled tarallo.",
         "tag": "Classic",
-        "proteinGrams": 4,
-        "protein": "~4g protein"
+        "proteinGrams": 28,
+        "protein": "~28g protein"
       },
       {
         "name": "Maradona",
