@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   ci:
-    name: Lint, typecheck, test, build, guardrails
+    name: Lint, typecheck, build, guardrails
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
