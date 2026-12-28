@@ -1,6 +1,6 @@
 /* Napoli 2027 offline service worker.
-   Scope: /napoli-map/. Only same-origin GET requests are handled, so Firestore,
-   Firebase, map tiles and fonts always go straight to the network. */
+   Scope: /napoli-map/. Only same-origin GET requests are handled, so Supabase,
+   map tiles and fonts always go straight to the network. */
 const VERSION = "v19-dev"; // __SW_VERSION__
 const BASE = new URL(self.registration.scope).pathname; // "/napoli-map/"
 const SHELL_CACHE = "napoli-shell-" + VERSION;
@@ -149,7 +149,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  // Never touch cross-origin traffic (Firestore, Firebase, tiles, fonts).
+  // Never touch cross-origin traffic (Supabase, tiles, fonts).
   if (!sameOriginAsset(url)) return;
 
   const path = url.pathname;

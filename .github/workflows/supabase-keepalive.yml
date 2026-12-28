@@ -1,0 +1,23 @@
+name: Supabase Free-Tier Keep-Alive
+
+# Supabase Free projects pause after 7 days of inactivity.
+# This lightweight read-only ping twice a week keeps the project warm for the trip.
+on:
+  schedule:
+    - cron: "0 9 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping Supabase REST API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lightweight health query
+        run: |
+          curl -fsSL \
+            -H "apikey: sb_publishable_ASjfUP47Xwao-DHbOvhB4A_5UNl0VUE" \
+            "https://ephfoetfkcyjgpgrezaf.supabase.co/rest/v1/trip_cipher?select=trip_id&limit=1"
+          echo ""

@@ -35,23 +35,26 @@ A street-accurate 3D map, live opening-hours companion, and offline PWA guide to
 src/
   App.tsx                  Map lifecycle & top-level orchestration
   hooks/
-    useTripSync.ts         Lazy-loaded live sync + local offline persistence
+    useTripSync.ts         Lazy-loaded Supabase Postgres + Realtime + Storage sync + local cache
     useDeviceServices.ts   Open-Meteo weather, online/SW status, Rome clock, toasts
   map/
     routeOverlay.ts        Cached 60fps SVG route overlay, framing & atmosphere helpers
   components/              Modular HUD, cards, and drawer (TopBar, MapControls, SpotCard, ExploreDrawer...)
   styles/                  5 cascade-ordered stylesheets (base, couple, bookings-pass6, layout-guides, game-features)
   __tests__/               Vitest unit tests (openingHours, coupleFeatures, vitals, bookings & cipher)
+  supabase.ts              Supabase client (publishable key) + trip-photos Storage helpers
   spots.ts                 89 verified spots + O(1) SPOT_BY_ID lookup map
   openingHours.ts          Europe/Rome live hours evaluator & Right Now picker
   heroStorefronts.ts       Lazy-loaded Three.js 3D architectural landmark layer
+supabase/
+  migrations/              Version-controlled Postgres schema, RLS policies, Realtime & Storage setup
 ```
 
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite 8, MapLibre GL JS, Three.js (lazy-loaded), Lucide icons
 - **Map Data:** [OpenFreeMap](https://openfreemap.org) vector tiles (OpenStreetMap, no API key required) and Open-Meteo weather
-- **Sync & Storage:** Live cloud sync (lazy-loaded, skipped in Guest Mode) + localStorage + Service Worker Cache API
+- **Backend (100% Free Tier):** [Supabase](https://supabase.com) Postgres (8 normalized tables with `CHECK` constraints & RLS), single multiplexed Realtime WebSocket channel for 2-phone live sync, and Storage (`trip-photos` bucket for Polaroids & custom pins). Dynamically imported so Guest Mode (`?guest=1`) downloads zero backend JS.
 - **Quality & Testing:** Oxlint, ESLint, TypeScript (`tsc -b`), Vitest, and custom copy/font guardrails
 
 ---
@@ -82,6 +85,11 @@ npm run preview   # Preview production build locally
 
 - **CI (`.github/workflows/ci.yml`):** Runs on every pull request and push to `main` (Oxlint + ESLint with zero warnings, `tsc -b`, Vitest, Vite build, and `scripts/check-guardrails.mjs`).
 - **Deploy (`.github/workflows/deploy.yml`):** Automatically runs the full verification suite and deploys `dist/` to GitHub Pages on every merge to `main` (and supports manual triggers via `workflow_dispatch`).
+- **Supabase Keep-Alive (`.github/workflows/supabase-keepalive.yml`):** Lightweight read-only REST ping twice a week so the Supabase Free project stays warm without auto-pausing.
+
+### Optional Supabase Environment Overrides
+
+To point a fork or preview build at your own Supabase project, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` at build time and apply the SQL migration in `supabase/migrations/`.
 
 ## Data Integrity
 
