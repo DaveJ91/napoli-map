@@ -102,7 +102,7 @@ function Shows() {
   );
 }
 
-export default function GuideModal({ kind, onClose }: { kind: GuideKind; onClose: () => void }) {
+export default function GuideModal({ kind, isGuest = false, onClose }: { kind: GuideKind; isGuest?: boolean; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -126,7 +126,7 @@ export default function GuideModal({ kind, onClose }: { kind: GuideKind; onClose
         <div className="sheet-modal-head">
           <div>
             <h2>{title}</h2>
-            <p>{kind === "logistics" ? "Airport, trains, buses, getting around and stays" : "David & Ale · Fri 15 to Mon 18 Jan 2027"}</p>
+            <p>{kind === "logistics" ? "Airport, trains, buses, getting around and stays" : isGuest ? "Naples 3D Map & Guide" : "David & Ale · Fri 15 to Mon 18 Jan 2027"}</p>
           </div>
           <button ref={closeRef} type="button" className="card-close in-flow" aria-label={"Close " + title} onClick={onClose}>
             <X size={17} strokeWidth={2} />

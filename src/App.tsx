@@ -19,6 +19,7 @@ import {
   IceCreamCone,
   Camera,
   Landmark,
+  Link2,
   Mountain,
   Store,
   Waves,
@@ -68,6 +69,7 @@ import { TRIP_VITALS_PATH, vitalDocId, type VitalEntry, type VitalsMap } from ".
 import type { CipherKey, CipherState } from "./NapoliCipher";
 import SpotCouplePanel from "./SpotCouplePanel";
 import JournalTab from "./JournalTab";
+import RunsToursPanel from "./RunsToursPanel";
 import CheatSheet from "./CheatSheet";
 import WrappedModal from "./WrappedModal";
 import CustomPinModal, { type CustomPinDraft } from "./CustomPinModal";
@@ -118,6 +120,11 @@ import "./App.css";
 // MapLibre v6 loads its worker from a separate file; bundle it through Vite so it
 // resolves correctly under the GitHub Pages base path.
 setWorkerUrl(workerUrl);
+
+const IS_GUEST =
+  typeof window !== "undefined" &&
+  (new URLSearchParams(window.location.search).get("guest") === "1" ||
+    new URLSearchParams(window.location.search).get("mode") === "guest");
 
 const STORE_KEY = "napoli-map:visited:v1";
 const DAY_STORE_KEY = "napoli-map:days:v1";
@@ -356,6 +363,13 @@ export default function App() {
   const [showCosy, setShowCosy] = useState(false);
   const [showViewpoints, setShowViewpoints] = useState(false);
   const [showCuriosities, setShowCuriosities] = useState(false);
+  const [guestLinkCopied, setGuestLinkCopied] = useState(false);
+
+  useEffect(() => {
+    if (IS_GUEST) {
+      document.title = "Sogni di Napoli · 3D Map & Guide";
+    }
+  }, []);
   const [cipher, setCipher] = useState<CipherState>({});
   const storyMarkersRef = useRef<Marker[]>([]);
   const [journalSubTab, setJournalSubTab] = useState<"game" | "journal" | "runs">("game");
@@ -392,6 +406,14 @@ export default function App() {
     setToast(msg);
     window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 4200);
   }, []);
+
+  const copyGuestLink = useCallback(() => {
+    const url = window.location.origin + window.location.pathname + "?guest=1";
+    navigator.clipboard?.writeText(url).catch(() => undefined);
+    setGuestLinkCopied(true);
+    showToast("Guest link copied (read-only, no personal names)");
+    window.setTimeout(() => setGuestLinkCopied(false), 2400);
+  }, [showToast]);
 
   // Day a spot is planned for, from the itinerary or a manual reassignment.
   const plannedDay = useCallback(
@@ -970,6 +992,7 @@ export default function App() {
 
   // Live sync: mirror the shared trip collection into local state.
   useEffect(() => {
+    if (IS_GUEST) return;
     const unsub = onSnapshot(
       spotsCollection(),
       { includeMetadataChanges: true },
@@ -1050,6 +1073,7 @@ export default function App() {
 
   // Live sync: spontaneous custom pins.
   useEffect(() => {
+    if (IS_GUEST) return;
     const unsub = onSnapshot(
       collection(db, ...TRIP_CUSTOM_PINS_PATH),
       { includeMetadataChanges: true },
@@ -1080,6 +1104,7 @@ export default function App() {
 
   // Live sync: places logged along the way.
   useEffect(() => {
+    if (IS_GUEST) return;
     const unsub = onSnapshot(
       collection(db, ...TRIP_LOGGED_PLACES_PATH),
       { includeMetadataChanges: true },
@@ -1109,6 +1134,7 @@ export default function App() {
   }, []);
 
   const saveLoggedPlace = (input: { name: string; note?: string; category?: LoggedCategory; rating?: number }) => {
+    if (IS_GUEST) return;
     const id = "lp-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
     const place: LoggedPlace = { id, ...input, loggedBy: player, createdAt: Date.now() };
     setLoggedPlaces((prev) => {
@@ -1131,6 +1157,7 @@ export default function App() {
   };
 
   const deleteLoggedPlace = (id: string) => {
+    if (IS_GUEST) return;
     setLoggedPlaces((prev) => {
       const next = { ...prev };
       delete next[id];
@@ -1208,6 +1235,7 @@ export default function App() {
   }, [customPins, ready, selectedCustom]);
 
   const saveCustomPin = (draft: CustomPinDraft) => {
+    if (IS_GUEST) return;
     if (!pendingDrop) return;
     const id = "pin_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const pin: CustomPin = {
@@ -1244,6 +1272,7 @@ export default function App() {
   };
 
   const deleteCustomPin = (id: string) => {
+    if (IS_GUEST) return;
     setCustomPins((prev) => {
       const next = { ...prev };
       delete next[id];
@@ -1310,6 +1339,7 @@ export default function App() {
 
   // Live sync: bookings and tickets.
   useEffect(() => {
+    if (IS_GUEST) return;
     const unsub = onSnapshot(
       collection(db, ...TRIP_BOOKINGS_PATH),
       { includeMetadataChanges: true },
@@ -1362,6 +1392,7 @@ export default function App() {
 
   // Live sync: couple mini-quests.
   useEffect(() => {
+    if (IS_GUEST) return;
     const unsub = onSnapshot(
       doc(db, ...TRIP_QUESTS_PATH),
       (snap) => {
@@ -1385,6 +1416,7 @@ export default function App() {
 
   // Live sync: walked Garmin GPX trails for David and Ale.
   useEffect(() => {
+    if (IS_GUEST) return;
     const unsub = onSnapshot(
       collection(db, ...TRIP_ROUTES_PATH),
       (snap) => {
@@ -1447,6 +1479,7 @@ export default function App() {
   }, [showStories, ready]);
 
   useEffect(() => {
+    if (IS_GUEST) return;
     const unsub = onSnapshot(
       collection(db, ...TRIP_VITALS_PATH),
       (snap) => {
@@ -1479,6 +1512,7 @@ export default function App() {
 
   // Live sync for The Napoli Cipher (trips/napoli-2027/meta/cipher)
   useEffect(() => {
+    if (IS_GUEST) return;
     const unsub = onSnapshot(
       doc(db, "trips", "napoli-2027", "meta", "cipher"),
       (snap) => {
@@ -1500,6 +1534,7 @@ export default function App() {
   }, []);
 
   const solveCipherClue = (key: CipherKey) => {
+    if (IS_GUEST) return;
     setCipher((prev) => ({ ...prev, [key]: true }));
     setDoc(doc(db, "trips", "napoli-2027", "meta", "cipher"), { [key]: true, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
       setSync("offline"),
@@ -1507,6 +1542,7 @@ export default function App() {
   };
 
   const saveCipherSecretNote = (note: string) => {
+    if (IS_GUEST) return;
     setCipher((prev) => ({ ...prev, secretNote: note }));
     setDoc(doc(db, "trips", "napoli-2027", "meta", "cipher"), { secretNote: note, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
       setSync("offline"),
@@ -1515,6 +1551,7 @@ export default function App() {
   };
 
   const saveVital = (entry: VitalEntry) => {
+    if (IS_GUEST) return;
     const docId = vitalDocId(entry.day, entry.player);
     setVitals((prev) => ({ ...prev, [docId]: entry }));
     const payload: Record<string, unknown> = {
@@ -1573,6 +1610,7 @@ export default function App() {
   };
 
   const toggleVisited = (id: string) => {
+    if (IS_GUEST) return;
     const next = !visited[id];
     setVisited((prev) => ({ ...prev, [id]: next }));
     if (next) {
@@ -1593,6 +1631,7 @@ export default function App() {
   };
 
   const saveScore = (spotId: string, who: Player, score: number, tag: string) => {
+    if (IS_GUEST) return;
     const scoreKey = who === "david" ? "davidScore" : "aleScore";
     const tagKey = who === "david" ? "davidTag" : "aleTag";
     setRecords((prev) => ({
@@ -1613,6 +1652,7 @@ export default function App() {
   };
 
   const savePolaroid = (spotId: string, who: Player, photoDataUrl: string, note: string) => {
+    if (IS_GUEST) return;
     setRecords((prev) => ({
       ...prev,
       [spotId]: {
@@ -1637,6 +1677,7 @@ export default function App() {
   };
 
   const removePolaroid = (spotId: string) => {
+    if (IS_GUEST) return;
     setRecords((prev) => ({
       ...prev,
       [spotId]: {
@@ -1660,6 +1701,7 @@ export default function App() {
   };
 
   const toggleQuest = (id: QuestId) => {
+    if (IS_GUEST) return;
     const next = !quests[id];
     setQuests((prev) => ({ ...prev, [id]: next }));
     setDoc(doc(db, ...TRIP_QUESTS_PATH), { [id]: next, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
@@ -1668,6 +1710,7 @@ export default function App() {
   };
 
   const uploadRoute = (who: Player, route: WalkRoute) => {
+    if (IS_GUEST) return;
     setRoutes((prev) => ({ ...prev, [who]: route }));
     setShowRoutes(true);
     setDoc(doc(db, ...TRIP_ROUTES_PATH, who), {
@@ -1693,6 +1736,7 @@ export default function App() {
   };
 
   const clearRoute = (who: Player) => {
+    if (IS_GUEST) return;
     setRoutes((prev) => {
       const next = { ...prev };
       delete next[who];
@@ -1907,6 +1951,7 @@ export default function App() {
 
   // Reassign a spot's day. Picking the draft day clears the override on both phones.
   const assignDay = (id: string, day: TripDay) => {
+    if (IS_GUEST) return;
     const isDefault = DEFAULT_DAY[id] === day;
     setDayOverrides((prev) => {
       const next = { ...prev };
@@ -1962,31 +2007,39 @@ export default function App() {
 
       <div className={"load-curtain" + (curtainHidden ? " is-hidden" : "")} aria-hidden={curtainHidden}>
         <div className="load-curtain-inner">
-          <img
-            className="load-curtain-avatar"
-            src={import.meta.env.BASE_URL + "avatars/couple.jpg"}
-            alt=""
-            width={72}
-            height={72}
-          />
+          {IS_GUEST ? (
+            <span className="load-curtain-avatar load-curtain-avatar-guest" aria-hidden="true"><svg viewBox="0 0 44 44" width="72" height="72" fill="none"><circle cx="22" cy="22" r="20.5" fill="#F4ECE0" stroke="#C76E3B" strokeWidth="1.8"/><path d="M9 30.5c3.2-1.8 6.4-1.8 9.6 0s6.4 1.8 9.6 0 4.6-1.4 6.8-.4" stroke="#2C6A70" strokeWidth="2.1" strokeLinecap="round"/><path d="M11 26.5 19.6 15.2a1.8 1.8 0 0 1 2.8 0l2.1 2.7 2.2-1.6a1.5 1.5 0 0 1 2.1.3L33 26.5" stroke="#B46534" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="12.8" r="2.6" fill="#D4963A"/></svg></span>
+          ) : (
+            <img
+              className="load-curtain-avatar"
+              src={import.meta.env.BASE_URL + "avatars/couple.jpg"}
+              alt=""
+              width={72}
+              height={72}
+            />
+          )}
           <span className="load-curtain-title">Sogni di Napoli</span>
         </div>
       </div>
 
       <header className="topbar">
         <div className="brand">
-          <img
-            className="brand-avatar"
-            src={import.meta.env.BASE_URL + "avatars/couple.jpg"}
-            alt="David and Ale"
-            width={44}
-            height={44}
-          />
+          {IS_GUEST ? (
+            <span className="brand-avatar brand-avatar-guest" aria-hidden="true"><svg viewBox="0 0 44 44" width="44" height="44" fill="none"><circle cx="22" cy="22" r="20.5" fill="#F4ECE0" stroke="#C76E3B" strokeWidth="1.8"/><path d="M9 30.5c3.2-1.8 6.4-1.8 9.6 0s6.4 1.8 9.6 0 4.6-1.4 6.8-.4" stroke="#2C6A70" strokeWidth="2.1" strokeLinecap="round"/><path d="M11 26.5 19.6 15.2a1.8 1.8 0 0 1 2.8 0l2.1 2.7 2.2-1.6a1.5 1.5 0 0 1 2.1.3L33 26.5" stroke="#B46534" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="12.8" r="2.6" fill="#D4963A"/></svg></span>
+          ) : (
+            <img
+              className="brand-avatar"
+              src={import.meta.env.BASE_URL + "avatars/couple.jpg"}
+              alt="David and Ale"
+              width={44}
+              height={44}
+            />
+          )}
           <div className="brand-text">
             <h1>Sogni di Napoli</h1>
             <p>
-              <span className="brand-sub-desktop">David &amp; Ale · Fri 15 to Mon 18 Jan 2027</span>
-              <span className="brand-sub-mobile">David &amp; Ale · 15–18 Jan 2027</span>
+              <span className="brand-sub-desktop">{IS_GUEST ? "Naples 3D Map & Guide" : "David & Ale · Fri 15 to Mon 18 Jan 2027"}</span>
+              <span className="brand-sub-mobile">{IS_GUEST ? "Naples 3D Guide" : "David & Ale · 15–18 Jan 2027"}</span>
             </p>
           </div>
           <div className="brand-actions">
@@ -2053,11 +2106,11 @@ export default function App() {
               <span>{c}</span>
             </button>
           ))}
-          <span className="progress-chip" title="Spots stamped as visited">
+          {!IS_GUEST && <span className="progress-chip" title="Spots stamped as visited">
             <Stamp size={13} strokeWidth={1.9} />
             {visitedCount} / {SPOTS.length}
-          </span>
-          <span
+          </span>}
+          {!IS_GUEST && <span
             className={"sync-dot sync-" + sync}
             data-sync={sync}
             role="status"
@@ -2066,7 +2119,7 @@ export default function App() {
               (offlineReady ? " · Offline ready" : "")
             }
             aria-label={sync === "live" ? "Live sync on" : sync === "offline" ? "Offline, saved on this phone" : "Connecting live sync"}
-          />
+          />}
         </div>
 
         <div className="pill-row hoods" role="group" aria-label="Neighbourhood">
@@ -2219,12 +2272,19 @@ export default function App() {
       <nav className="dock" aria-label="Quick actions" data-dock>
         <button type="button" className="dock-btn dock-spots" data-dock-spots onClick={() => setDrawer(drawer ? null : "directory")}>
           <List size={16} strokeWidth={2} />
-          <span>Spots &amp; Days</span>
+          <span>{IS_GUEST ? "Explore Spots" : "Spots & Days"}</span>
         </button>
-        <button type="button" className="dock-btn dock-log" data-dock-log onClick={openLogPlace}>
-          <Plus size={16} strokeWidth={2.2} />
-          <span>Log a place</span>
-        </button>
+        {IS_GUEST ? (
+          <button type="button" className="dock-btn dock-log" data-dock-guide onClick={() => setCheatOpen(true)}>
+            <BookOpen size={16} strokeWidth={2} />
+            <span>Ordering Guide</span>
+          </button>
+        ) : (
+          <button type="button" className="dock-btn dock-log" data-dock-log onClick={openLogPlace}>
+            <Plus size={16} strokeWidth={2.2} />
+            <span>Log a place</span>
+          </button>
+        )}
         <button
           type="button"
           className={"dock-btn dock-gps ctl-gps" + (gpsState === "on" ? " is-active" : "")}
@@ -2406,7 +2466,7 @@ export default function App() {
 
       {pendingDrop && <CustomPinModal lat={pendingDrop.lat} lng={pendingDrop.lng} onCancel={() => setPendingDrop(null)} onSave={saveCustomPin} onError={showToast} />}
       {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
-      {guide && <GuideModal kind={guide} onClose={() => setGuide(null)} />}
+      {guide && <GuideModal kind={guide} isGuest={IS_GUEST} onClose={() => setGuide(null)} />}
       {wrappedOpen && (
         <WrappedModal visited={visited} records={records} routes={routes} vitals={vitals} onClose={() => setWrappedOpen(false)} onError={showToast} />
       )}
@@ -2497,7 +2557,7 @@ export default function App() {
               <span className="badge badge-rain">Rainy plan: Sat 16</span>
             )}
           </div>
-          {dayPickerOpen && (
+          {!IS_GUEST && dayPickerOpen && (
             <div className="day-picker" role="group" aria-label="Move this spot to a day">
               {TRIP_DAYS.map((d) => (
                 <button
@@ -2519,7 +2579,7 @@ export default function App() {
               {selectedSpot.address} <span className="muted">· {selectedSpot.area}</span>
             </span>
           </p>
-          {selectedSpot.friendShoutout && (
+          {!IS_GUEST && selectedSpot.friendShoutout && (
             <p className="friend-shoutout" data-shoutout>
               <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
                 <path d="M8 13.6S2 10.2 2 6.1A3.1 3.1 0 0 1 8 4.6a3.1 3.1 0 0 1 6 1.5c0 4.1-6 7.5-6 7.5Z" fill="currentColor" />
@@ -2561,30 +2621,34 @@ export default function App() {
             </div>
           )}
           <div className="card-actions">
-            <button
-              type="button"
-              className={"btn btn-copper" + (visited[selectedSpot.id] ? " is-stamped" : "")}
-              onClick={() => toggleVisited(selectedSpot.id)}
-              aria-pressed={!!visited[selectedSpot.id]}
-            >
-              {visited[selectedSpot.id] ? <Check size={16} strokeWidth={2.4} /> : <Stamp size={16} strokeWidth={1.9} />}
-              {visited[selectedSpot.id] ? "Stamped · tap to undo" : "Mark Visited"}
-            </button>
+            {!IS_GUEST && (
+              <button
+                type="button"
+                className={"btn btn-copper" + (visited[selectedSpot.id] ? " is-stamped" : "")}
+                onClick={() => toggleVisited(selectedSpot.id)}
+                aria-pressed={!!visited[selectedSpot.id]}
+              >
+                {visited[selectedSpot.id] ? <Check size={16} strokeWidth={2.4} /> : <Stamp size={16} strokeWidth={1.9} />}
+                {visited[selectedSpot.id] ? "Stamped · tap to undo" : "Mark Visited"}
+              </button>
+            )}
             <a className="btn btn-teal" href={mapsUrl(selectedSpot)} target="_blank" rel="noopener noreferrer">
               <Navigation size={15} strokeWidth={2} />
               Open in Google Maps
             </a>
           </div>
-          <SpotCouplePanel
-            spot={selectedSpot}
-            record={records[selectedSpot.id]}
-            player={player}
-            onPlayerChange={setPlayer}
-            onSaveScore={saveScore}
-            onSavePolaroid={savePolaroid}
-            onRemovePolaroid={removePolaroid}
-            onError={showToast}
-          />
+          {!IS_GUEST && (
+            <SpotCouplePanel
+              spot={selectedSpot}
+              record={records[selectedSpot.id]}
+              player={player}
+              onPlayerChange={setPlayer}
+              onSaveScore={saveScore}
+              onSavePolaroid={savePolaroid}
+              onRemovePolaroid={removePolaroid}
+              onError={showToast}
+            />
+          )}
         </aside>
       )}
 
@@ -2613,13 +2677,18 @@ export default function App() {
             />
             <div className="drawer-head">
               <div className="tabs" role="tablist">
-                {(
-                  [
-                    ["directory", "Spots"],
-                    ["journal", "Journal"],
-                    ["bookings", "Bookings"],
-                    ["days", "Hours"],
-                  ] as [DrawerTab, string][]
+                {(IS_GUEST
+                  ? ([
+                      ["directory", "Spots"],
+                      ["journal", "Guide"],
+                      ["days", "Hours"],
+                    ] as [DrawerTab, string][])
+                  : ([
+                      ["directory", "Spots"],
+                      ["journal", "Journal"],
+                      ["bookings", "Bookings"],
+                      ["days", "Hours"],
+                    ] as [DrawerTab, string][])
                 ).map(([id, label]) => (
                   <button
                     key={id}
@@ -2643,10 +2712,12 @@ export default function App() {
               </button>
             </div>
               <div className="drawer-tools">
-                <button type="button" className="drawer-tool" data-open-log onClick={openLogPlace} title="Log a place">
-                  <Plus size={14} strokeWidth={2.2} />
-                  <span>Log a place</span>
-                </button>
+                {!IS_GUEST && (
+                  <button type="button" className="drawer-tool" data-open-log onClick={openLogPlace} title="Log a place">
+                    <Plus size={14} strokeWidth={2.2} />
+                    <span>Log a place</span>
+                  </button>
+                )}
                 <button type="button" className="drawer-tool" data-open-logistics onClick={() => setGuide("logistics")} title="Logistics">
                   <TrainFront size={14} strokeWidth={2} />
                   <span>Logistics</span>
@@ -2673,10 +2744,12 @@ export default function App() {
                   <Footprints size={14} strokeWidth={2} />
                   <span>Runs &amp; Tours</span>
                 </button>
-                <button type="button" className="drawer-tool" data-open-wrapped onClick={() => setWrappedOpen(true)} title="Napoli Wrapped keepsake">
-                  <Stamp size={14} strokeWidth={2} />
-                  <span>Wrapped</span>
-                </button>
+                {!IS_GUEST && (
+                  <button type="button" className="drawer-tool" data-open-wrapped onClick={() => setWrappedOpen(true)} title="Napoli Wrapped keepsake">
+                    <Stamp size={14} strokeWidth={2} />
+                    <span>Wrapped</span>
+                  </button>
+                )}
               </div>
 
             {drawer === "directory" && (
@@ -2754,8 +2827,16 @@ export default function App() {
                   </div>
                   <div className="filters-group filters-actions">
                     <button type="button" className="pill pill-sm" onClick={toggle3D}>{is3D ? "Switch to 2D" : "Switch to 3D"}</button>
-                    <button type="button" className={"pill pill-sm" + (dropMode ? " is-active" : "")} onClick={() => { setDropMode((v) => !v); setDrawer(null); }}>+ Drop pin</button>
+                    {!IS_GUEST && (
+                      <button type="button" className={"pill pill-sm" + (dropMode ? " is-active" : "")} onClick={() => { setDropMode((v) => !v); setDrawer(null); }}>+ Drop pin</button>
+                    )}
                     <button type="button" className="pill pill-sm" onClick={resetNorth}>Reset north</button>
+                    {!IS_GUEST && (
+                      <button type="button" className={"pill pill-sm" + (guestLinkCopied ? " is-active" : "")} data-copy-guest-link onClick={copyGuestLink}>
+                        <Link2 size={13} strokeWidth={2} />
+                        <span>{guestLinkCopied ? "Copied!" : "Copy guest link"}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -2840,6 +2921,14 @@ export default function App() {
                 onSaveRef={(id, ref, note) => saveBooking(id, { ref, note })}
                 onShowOnMap={openFromList}
                 offlineLabel={offlineLabel}
+              />
+            ) : drawer === "journal" && IS_GUEST ? (
+              <RunsToursPanel
+                activeRunIds={activeRunIds}
+                onToggleRun={toggleRun}
+                showRunParks={showRunParks}
+                onToggleRunParks={() => setShowRunParks((v) => !v)}
+                onFlyTo={flyToLocation}
               />
             ) : drawer === "journal" ? (
               <JournalTab

@@ -6637,3 +6637,15 @@ iframe[name="nl-badge-frame"] {
   contain: layout style;
   will-change: transform, opacity;
 }
+
+/* Pass 11: Guest Mode copper Vesuvius monogram badge */
+.brand-avatar-guest,
+.load-curtain-avatar-guest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: transparent;
+  box-shadow: 0 2px 8px rgba(59, 38, 24, 0.14);
+}
