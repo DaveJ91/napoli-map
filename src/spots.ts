@@ -1,6 +1,6 @@
 // Verified spot data for David and Alejandra's Napoli trip, Fri 15 to Mon 18 Jan 2027.
 // Source: /workspace/napoli-map/preview-app/page_source.tsx (SPOTS) and build2.py (geocoded lat/lng).
-// Coordinates are the OpenStreetMap geocodes used to place the prototype pins; do not alter.
+// Coordinates are verified OpenStreetMap geocodes; do not alter.
 
 export type Cat = "Pizza" | "Coffee" | "Eats" | "Sights";
 
@@ -18,8 +18,14 @@ export type Spot = {
   maps: string;
   lat: number;
   lng: number;
-  /** Draft itinerary day. Easy to change once the final itinerary is set. */
+  /** Itinerary day from Ale's official itinerary. Bonus spots have no day. */
   day?: TripDay;
+  /** Scheduled time from the itinerary, e.g. "19:00". */
+  time?: string;
+  /** Rainy-day backup: joins Saturday when Rainy mode is on. */
+  rainyBackup?: boolean;
+  /** Outside the city (Vesuvius, Pompeii). Left out of the "All Napoli" framing. */
+  dayTrip?: boolean;
 };
 
 export const SPOTS: Spot[] = [
@@ -32,8 +38,7 @@ export const SPOTS: Spot[] = [
     "tip": "Classic Passalacqua counter shot. Say \"senza zucchero\" if you don't want it pre-sweetened.",
     "maps": "Caffè Mexico Piazza Dante 86 Napoli",
     "lat": 40.849374,
-    "lng": 14.2497145,
-    "day": "sat"
+    "lng": 14.2497145
   },
   {
     "id": "sansone",
@@ -45,8 +50,7 @@ export const SPOTS: Spot[] = [
     "caveat": "Closes 2 PM Sun",
     "maps": "Caffè Sansone Corso Vittorio Emanuele 610 Napoli",
     "lat": 40.839547,
-    "lng": 14.240248,
-    "day": "sun"
+    "lng": 14.240248
   },
   {
     "id": "diaz",
@@ -54,12 +58,13 @@ export const SPOTS: Spot[] = [
     "cat": "Coffee",
     "address": "Via dei Tribunali 25",
     "area": "Centro Storico",
-    "tip": "Specialty micro-roaster on Via dei Tribunali, a few doors from Sorbillo.",
+    "tip": "Mon 15:00, with San Gregorio Armeno nearby. Order a single-origin espresso, tiramisù and a coffee negroni.",
     "caveat": "Closed day differs by listing",
     "maps": "Diaz Microtorrefazione Via dei Tribunali 25 Napoli",
     "lat": 40.8502142,
     "lng": 14.2548599,
-    "day": "sat"
+    "day": "mon",
+    "time": "15:00"
   },
   {
     "id": "venti",
@@ -71,8 +76,7 @@ export const SPOTS: Spot[] = [
     "caveat": "Closed day differs by listing",
     "maps": "Ventimetriquadri Via Gianlorenzo Bernini 64 Napoli",
     "lat": 40.8453234,
-    "lng": 14.2316852,
-    "day": "mon"
+    "lng": 14.2316852
   },
   {
     "id": "professore",
@@ -83,8 +87,7 @@ export const SPOTS: Spot[] = [
     "tip": "Famous for caffè alla nocciola, espresso with hazelnut crema.",
     "maps": "Il Vero Bar del Professore Piazza Trieste e Trento 46 Napoli",
     "lat": 40.83762,
-    "lng": 14.248517,
-    "day": "mon"
+    "lng": 14.248517
   },
   {
     "id": "mattonella",
@@ -96,8 +99,7 @@ export const SPOTS: Spot[] = [
     "caveat": "Sun lunch only",
     "maps": "Osteria della Mattonella Via Giovanni Nicotera 13 Napoli",
     "lat": 40.8366061,
-    "lng": 14.2440842,
-    "day": "sun"
+    "lng": 14.2440842
   },
   {
     "id": "tandem",
@@ -108,8 +110,7 @@ export const SPOTS: Spot[] = [
     "tip": "Slow-cooked ragù alla Napoletana, and the cuzzetiello: hollowed bread filled with ragù.",
     "maps": "Tandem Via Giovanni Paladino 51 Napoli",
     "lat": 40.8482364,
-    "lng": 14.2563281,
-    "day": "sat"
+    "lng": 14.2563281
   },
   {
     "id": "attanasio",
@@ -117,24 +118,26 @@ export const SPOTS: Spot[] = [
     "cat": "Eats",
     "address": "Vico Ferrovia 1",
     "area": "Near Napoli Centrale",
-    "tip": "Iconic hot sfogliatelle: compare the crisp riccia with the softer frolla.",
+    "tip": "Sat 08:00. Order a hot sfogliatella riccia and add a frolla to compare. They do not sell coffee, so grab one across the street.",
     "caveat": "Friday closure differs by listing",
     "maps": "Sfogliatelle Attanasio Vico Ferrovia 1 Napoli",
     "lat": 40.853221,
     "lng": 14.2689331,
-    "day": "mon"
+    "day": "sat",
+    "time": "08:00"
   },
   {
     "id": "poppella",
     "name": "Pasticceria Poppella",
     "cat": "Eats",
-    "address": "Via Santa Brigida 69/70",
-    "area": "San Ferdinando",
-    "tip": "Home of the Fiocco di Neve brioche.",
-    "maps": "Pasticceria Poppella Via Santa Brigida 69 Napoli",
-    "lat": 40.8390578,
-    "lng": 14.24905,
-    "day": "fri"
+    "address": "Via Arena della Sanità 28/29",
+    "area": "Rione Sanità",
+    "tip": "Rione Sanità flagship, home of the fiocco di neve. Open daily 06:00 to 00:00, right next to the Sun 11:15 Rione Sanità walk and 12:30 Concettina.",
+    "maps": "Pasticceria Poppella Via Arena della Sanità 28 Napoli",
+    "lat": 40.857393,
+    "lng": 14.2535798,
+    "day": "sun",
+    "time": "10:30"
   },
   {
     "id": "esterina",
@@ -142,11 +145,13 @@ export const SPOTS: Spot[] = [
     "cat": "Eats",
     "address": "Via dei Tribunali 49",
     "area": "Centro Storico, Forcella",
-    "tip": "Classic pizza fritta. Other branches are on Piazza Trieste e Trento and Spaccanapoli.",
+    "tip": "Mon 14:15. Classic pizza fritta: order the classic with ricotta, provola, cicoli, black pepper and tomato. Closed Sundays.",
     "maps": "Sorbillo Zia Esterina Via dei Tribunali 49 Napoli",
     "lat": 40.8507541,
     "lng": 14.2564314,
-    "day": "sat"
+    "day": "mon",
+    "time": "14:15",
+    "caveat": "Closed Sundays"
   },
   {
     "id": "michele",
@@ -154,12 +159,13 @@ export const SPOTS: Spot[] = [
     "cat": "Pizza",
     "address": "Via Cesare Sersale 1",
     "area": "Forcella, near Porta Nolana",
-    "tip": "Iconic Margherita and Marinara. Take a ticket and expect a queue.",
+    "tip": "Fri 21:30, go straight there after landing. Order a Margherita with double mozzarella and share a marinara. Closes between 22:00 and 23:00.",
     "starter": true,
     "maps": "L'Antica Pizzeria da Michele Via Cesare Sersale 1 Napoli",
     "lat": 40.8497493,
     "lng": 14.263352,
-    "day": "fri"
+    "day": "fri",
+    "time": "21:30"
   },
   {
     "id": "sorbillo",
@@ -171,21 +177,22 @@ export const SPOTS: Spot[] = [
     "starter": true,
     "maps": "Gino Sorbillo Via dei Tribunali 32 Napoli",
     "lat": 40.8503878,
-    "lng": 14.2553401,
-    "day": "sat"
+    "lng": 14.2553401
   },
   {
     "id": "kalo",
     "name": "50 Kalò",
     "cat": "Pizza",
-    "address": "Piazza Sannazaro 201/b",
+    "address": "Piazza della Repubblica 2",
     "area": "Mergellina",
-    "tip": "Modern dough master near the Mergellina waterfront.",
+    "tip": "Booked for Sat 19:00. Order the frittatina di bucatini, the 50 Kalò marinara with escarole, and a margherita con bufala. Go to Piazza della Repubblica 2, not the Piazza Sannazaro branch.",
     "starter": true,
-    "maps": "50 Kalò Piazza Sannazaro 201 Napoli",
-    "lat": 40.8283858,
-    "lng": 14.2200661,
-    "day": "sun"
+    "maps": "50 Kalò Piazza della Repubblica 2 Napoli",
+    "lat": 40.8317029,
+    "lng": 14.2255084,
+    "day": "sat",
+    "time": "19:00",
+    "caveat": "Booked"
   },
   {
     "id": "starita",
@@ -198,8 +205,7 @@ export const SPOTS: Spot[] = [
     "starter": true,
     "maps": "Pizzeria Starita Via Materdei 28 Napoli",
     "lat": 40.8559192,
-    "lng": 14.2463847,
-    "day": "sun"
+    "lng": 14.2463847
   },
   {
     "id": "ovo",
@@ -207,11 +213,12 @@ export const SPOTS: Spot[] = [
     "cat": "Sights",
     "address": "Borgo Marinari",
     "area": "Waterfront",
-    "tip": "Waterfront fortress on its rocky islet and causeway off the Lungomare.",
+    "tip": "Sat 16:15. Start here and walk the Lungomare west towards Mergellina, with sunset around 17:00.",
     "maps": "Castel dell'Ovo Napoli",
     "lat": 40.8277417,
     "lng": 14.2480285,
-    "day": "sun"
+    "day": "sat",
+    "time": "16:15"
   },
   {
     "id": "elmo",
@@ -219,11 +226,12 @@ export const SPOTS: Spot[] = [
     "cat": "Sights",
     "address": "Via Tito Angelini 22",
     "area": "Vomero",
-    "tip": "Star-shaped hilltop fortress with the sunset view over Spaccanapoli and Vesuvius.",
+    "tip": "Sun 15:30. Star-shaped hilltop fortress with the best view in Naples. Catch the sunset around 17:00, then walk down the Pedamentina, 400+ steps, before dark.",
     "maps": "Castel Sant'Elmo Via Tito Angelini 22 Napoli",
     "lat": 40.8437067,
     "lng": 14.2392516,
-    "day": "sun"
+    "day": "sun",
+    "time": "15:30"
   },
   {
     "id": "sansevero",
@@ -231,12 +239,13 @@ export const SPOTS: Spot[] = [
     "cat": "Sights",
     "address": "Via Francesco de Sanctis 19/21",
     "area": "Centro Storico",
-    "tip": "Home of the Veiled Christ. Booking is obligatory, and online tickets open 60 days ahead.",
+    "tip": "Mon 16:15. Home of the Veiled Christ. Booking is obligatory, and online tickets open 60 days ahead.",
     "caveat": "Book ahead",
     "maps": "Cappella Sansevero Via Francesco de Sanctis 19 Napoli",
     "lat": 40.8492993,
     "lng": 14.2549332,
-    "day": "sat"
+    "day": "mon",
+    "time": "16:15"
   },
   {
     "id": "sotterranea",
@@ -244,11 +253,11 @@ export const SPOTS: Spot[] = [
     "cat": "Sights",
     "address": "Piazza San Gaetano 68",
     "area": "Centro Storico",
-    "tip": "Underground Greek and Roman aqueducts beneath Centro Storico. Tours leave from the entrance on Piazza San Gaetano.",
+    "tip": "Rainy-day backup. Underground Greek and Roman aqueducts beneath Centro Storico. Tours leave from the entrance on Piazza San Gaetano. In Rainy mode it joins Saturday in place of Vesuvius.",
     "maps": "Napoli Sotterranea Piazza San Gaetano Napoli",
     "lat": 40.8510787,
     "lng": 14.256847,
-    "day": "sat"
+    "rainyBackup": true
   },
   {
     "id": "plebiscito",
@@ -259,8 +268,116 @@ export const SPOTS: Spot[] = [
     "tip": "The great square with the curved colonnade of San Francesco di Paola, beside the Royal Palace.",
     "maps": "Piazza del Plebiscito Napoli",
     "lat": 40.8358559,
-    "lng": 14.2485652,
-    "day": "fri"
+    "lng": 14.2485652
+  },
+  {
+    "id": "damaria",
+    "name": "Da Maria, Trattoria Napoletana",
+    "cat": "Eats",
+    "address": "Vico Tiratoio 7, 80132 Napoli",
+    "area": "Quartieri Spagnoli",
+    "tip": "Sat 14:00. Order the fish pasta of the day or the off-menu monkfish paccheri, plus polpette and octopus salad. Lunch ends around 15:30.",
+    "maps": "Da Maria, Trattoria Napoletana Vico Tiratoio 7, 80132 Napoli",
+    "lat": 40.8381453,
+    "lng": 14.246264,
+    "day": "sat",
+    "time": "14:00"
+  },
+  {
+    "id": "maradona",
+    "name": "Maradona Mural, Largo Maradona",
+    "cat": "Sights",
+    "address": "Largo Maradona, Via Emanuele de Deo, Quartieri Spagnoli, 80132 Napoli",
+    "area": "Quartieri Spagnoli",
+    "tip": "Sat 15:00. The 1990 Diego Maradona mural, restored and reopened in November 2026, with fans, flags and shrines beneath it.",
+    "caveat": "Restored Nov 2026",
+    "maps": "Maradona Mural, Largo Maradona Largo Maradona, Via Emanuele de Deo, Quartieri Spagnoli, 80132 Napoli",
+    "lat": 40.841403,
+    "lng": 14.245246,
+    "day": "sat",
+    "time": "15:00"
+  },
+  {
+    "id": "vesuvius",
+    "name": "Mount Vesuvius Crater",
+    "cat": "Sights",
+    "address": "Gran Cono del Vesuvio, Parco Nazionale del Vesuvio",
+    "area": "Day Trip",
+    "tip": "Sat 08:45, crater entry around 10:30. Book online. Circumvesuviana to Ercolano Scavi, then the shuttle to Piazzale Quota 1000 and a steep 20 to 30 minute walk to the rim. The crater closes in rain.",
+    "caveat": "Crater closes in rain",
+    "maps": "Vesuvio Gran Cono cratere",
+    "lat": 40.8213963,
+    "lng": 14.4261967,
+    "day": "sat",
+    "time": "08:45",
+    "dayTrip": true
+  },
+  {
+    "id": "sanita",
+    "name": "Rione Sanità & Palazzo dello Spagnolo",
+    "cat": "Sights",
+    "address": "Via Vergini 19, Rione Sanità, 80137 Napoli",
+    "area": "Rione Sanità",
+    "tip": "Sun 11:15. Rione Sanità walk: the double staircase of Palazzo dello Spagnolo and the church of Santa Maria della Sanità.",
+    "maps": "Rione Sanità & Palazzo dello Spagnolo Via Vergini 19, Rione Sanità, 80137 Napoli",
+    "lat": 40.8567388,
+    "lng": 14.2543427,
+    "day": "sun",
+    "time": "11:15"
+  },
+  {
+    "id": "concettina",
+    "name": "Concettina ai Tre Santi",
+    "cat": "Pizza",
+    "address": "Via Arena della Sanità 7bis, Rione Sanità, 80137 Napoli",
+    "area": "Rione Sanità",
+    "tip": "Sun 12:30, World Pizza Day. Book ahead on +39 081 290037. Order the Fondazione San Gennaro, a frittatina alla genovese, and share the fried pizza.",
+    "caveat": "Book ahead",
+    "maps": "Concettina ai Tre Santi Via Arena della Sanità 7bis, Rione Sanità, 80137 Napoli",
+    "lat": 40.8574315,
+    "lng": 14.2523228,
+    "day": "sun",
+    "time": "12:30"
+  },
+  {
+    "id": "carmela",
+    "name": "Trattoria da Carmela",
+    "cat": "Eats",
+    "address": "Via dei Tribunali 376, 80130 Napoli",
+    "area": "Centro Storico",
+    "tip": "Sun 20:00. Best-rated table on the list, so book ahead. Order pasta alla genovese, paccheri with clams or octopus spaghetti, and tiramisù.",
+    "caveat": "Book ahead",
+    "maps": "Trattoria da Carmela Via dei Tribunali 376, 80130 Napoli",
+    "lat": 40.8500481,
+    "lng": 14.254673,
+    "day": "sun",
+    "time": "20:00"
+  },
+  {
+    "id": "pompeii",
+    "name": "Pompeii",
+    "cat": "Sights",
+    "address": "Porta Marina ticket office, Via Villa dei Misteri, 80045 Pompei",
+    "area": "Day Trip",
+    "tip": "Mon 08:15, doors open 09:00. Circumvesuviana to Pompei Scavi - Villa dei Misteri. Three hours covers the highlights: the Forum, the Stabian Baths, the House of the Faun and the Villa of the Mysteries.",
+    "maps": "Pompei Scavi Villa dei Misteri Porta Marina",
+    "lat": 40.7484812,
+    "lng": 14.4819266,
+    "day": "mon",
+    "time": "08:15",
+    "dayTrip": true
+  },
+  {
+    "id": "lego",
+    "name": "LEGO Certified Store Napoli",
+    "cat": "Sights",
+    "address": "Via Alessandro Scarlatti 110",
+    "area": "Vomero",
+    "tip": "Open daily 10:00 to 20:00, including Sunday. A 7-minute walk from Castel Sant'Elmo: a great stop before heading down the Pedamentina steps on Sunday, or a cosy rainy-day detour.",
+    "caveat": "Daily 10:00 to 20:00",
+    "maps": "LEGO Certified Store Via Alessandro Scarlatti 110 Napoli",
+    "lat": 40.8438658,
+    "lng": 14.2302157
   }
 ];
 
@@ -324,6 +441,15 @@ export const PRESETS: Preset[] = [
     "span": 1700,
     "pitch": 52,
     "bearing": -18
+  },
+  {
+    "id": "sanita",
+    "label": "Rione Sanità",
+    "lat": 40.8572,
+    "lng": 14.2534,
+    "span": 1100,
+    "pitch": 52,
+    "bearing": -18
   }
 ];
 
@@ -334,35 +460,20 @@ export const TRIP_DAYS: { id: TripDay; pill: string; badge: string }[] = [
   { id: "mon", pill: "Mon 18", badge: "Mon 18 Jan" },
 ];
 
-/** Draft stop order for each day. Spots moved to a day later are added at the end. */
+/** Day titles from Ale's official itinerary. */
+export const DAY_TITLES: Record<TripDay, string> = {
+  fri: "Land, drop bags, eat pizza",
+  sat: "Volcano, Maradona, serious pizza",
+  sun: "World Pizza Day",
+  mon: "Pompeii and one last masterpiece",
+};
+
+/** Stop order for each day, from Ale's official itinerary. Spots moved to a day later are added at the end. */
 export const DAY_STOP_ORDER: Record<TripDay, string[]> = {
-  "fri": [
-    "michele",
-    "poppella",
-    "plebiscito"
-  ],
-  "sat": [
-    "mexico",
-    "diaz",
-    "sansevero",
-    "sotterranea",
-    "sorbillo",
-    "tandem",
-    "esterina"
-  ],
-  "sun": [
-    "sansone",
-    "mattonella",
-    "ovo",
-    "kalo",
-    "elmo",
-    "starita"
-  ],
-  "mon": [
-    "attanasio",
-    "professore",
-    "venti"
-  ]
+  fri: ["michele"],
+  sat: ["attanasio", "vesuvius", "damaria", "maradona", "ovo", "kalo"],
+  sun: ["poppella", "sanita", "concettina", "elmo", "carmela"],
+  mon: ["pompeii", "esterina", "diaz", "sansevero"],
 };
 
 export function isTripDay(v: unknown): v is TripDay {

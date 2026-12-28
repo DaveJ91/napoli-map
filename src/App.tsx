@@ -44,6 +44,8 @@ import { db, TRIP_SPOTS_PATH } from "./firebase";
 import PhotoGallery from "./PhotoGallery";
 import { collection, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { napoliStyle } from "./mapStyle";
+import { pinSvg } from "./pinIcons";
+import RainCanvas from "./RainCanvas";
 import "./App.css";
 
 // MapLibre v6 loads its worker from a separate file; bundle it through Vite so it
@@ -52,7 +54,10 @@ setWorkerUrl(workerUrl);
 
 const STORE_KEY = "napoli-map:visited:v1";
 const DAY_STORE_KEY = "napoli-map:days:v1";
+const WEATHER_STORE_KEY = "napoli-map:weather:v1";
 const TILT_3D = 55;
+// Damp, cooler stone for the 3D buildings in Rainy mode.
+const RAIN_BUILDING = "#B9AA98";
 
 type Visited = Record<string, boolean>;
 /** Day reassignments that differ from the draft itinerary in spots.ts. */
@@ -121,7 +126,7 @@ function zoomForSpan(map: MLMap, span: number, lat: number) {
 // the prototype's wide framing, so the view stays close enough for 3D buildings.
 function fitAllSpots(map: MLMap, animate: boolean, pitch: number, bearing: number) {
   const b = new LngLatBounds();
-  for (const s of SPOTS) b.extend([s.lng, s.lat]);
+  for (const s of SPOTS) if (!s.dayTrip) b.extend([s.lng, s.lat]);
   const mobile = isMobile();
   map.fitBounds(b, {
     padding: mobile
@@ -186,6 +191,13 @@ export default function App() {
   const [dirCat, setDirCat] = useState<"All" | Cat>("All");
   const [gpsState, setGpsState] = useState<"off" | "locating" | "on">("off");
   const [toast, setToast] = useState<string | null>(null);
+  const [rainy, setRainy] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(WEATHER_STORE_KEY) === "rainy";
+    } catch {
+      return false;
+    }
+  });
 
   const selectedSpot = SPOTS.find((s) => s.id === selected) ?? null;
   const cardRef = useRef<HTMLElement | null>(null);
@@ -210,10 +222,33 @@ export default function App() {
     window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 4200);
   }, []);
 
-  const dayOf = useCallback(
+  // Day a spot is planned for, from the itinerary or a manual reassignment.
+  const plannedDay = useCallback(
     (id: string): TripDay | undefined => dayOverrides[id] ?? DEFAULT_DAY[id],
     [dayOverrides],
   );
+
+  // Active day, after the rainy-day swap: Vesuvius drops out of Saturday and
+  // Napoli Sotterranea (the rainy backup) joins it.
+  const dayOf = useCallback(
+    (id: string): TripDay | undefined => {
+      const planned = plannedDay(id);
+      if (!rainy) return planned;
+      if (id === "vesuvius" && planned === "sat") return undefined;
+      const s = SPOTS.find((q) => q.id === id);
+      if (s?.rainyBackup && planned === undefined) return "sat";
+      return planned;
+    },
+    [plannedDay, rainy],
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WEATHER_STORE_KEY, rainy ? "rainy" : "sunny");
+    } catch {
+      /* ignore */
+    }
+  }, [rainy]);
 
   // Stops for a day, in draft order, with spots moved onto the day appended.
   const stopsForDay = useCallback(
@@ -345,22 +380,12 @@ export default function App() {
         '<span class="pin-day-ring"></span>' +
         '<span class="pin-ground"></span>' +
         '<span class="pin-shadow"></span>' +
-        '<span class="pin-body"><svg class="pin-svg" viewBox="0 0 32 42" aria-hidden="true">' +
-        '<defs><linearGradient id="pin-g-' + s.id + '" x1="0" y1="0" x2="1" y2="1">' +
-        '<stop class="pin-fill-a" offset="0" stop-color="#E4955F"/>' +
-        '<stop class="pin-fill-b" offset="0.55" stop-color="#C76E3B"/>' +
-        '<stop class="pin-fill-c" offset="1" stop-color="#A85326"/>' +
-        "</linearGradient>" +
-        '<radialGradient id="pin-h-' + s.id + '" cx="0.34" cy="0.26" r="0.45">' +
-        '<stop offset="0" stop-color="#FFE6CC" stop-opacity="0.95"/>' +
-        '<stop offset="1" stop-color="#FFE6CC" stop-opacity="0"/>' +
-        "</radialGradient></defs>" +
-        '<path class="pin-outline" d="M16 41.2C16 41.2 3.2 26.6 3.2 15.4a12.8 12.8 0 0 1 25.6 0C28.8 26.6 16 41.2 16 41.2Z" fill="url(#pin-g-' + s.id + ')" stroke="#FBEEDD" stroke-width="1.8" stroke-linejoin="round"/>' +
-        '<path d="M16 41.2C16 41.2 3.2 26.6 3.2 15.4a12.8 12.8 0 0 1 25.6 0C28.8 26.6 16 41.2 16 41.2Z" fill="url(#pin-h-' + s.id + ')"/>' +
-        '<circle class="pin-dot" cx="16" cy="15.2" r="4.6"/>' +
-        '<path class="pin-check" d="M11.6 15.4l3.1 3.1 5.9-6.2"/>' +
-        "</svg></span>" +
+        '<span class="pin-body">' + pinSvg(s) + "</span>" +
+        (s.id === "lego" ? '<span class="pin-lego-tag">LEGO</span>' : "") +
+        (s.id === "vesuvius" ? '<span class="pin-rain-badge" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M6 1.2C6 1.2 2.4 5.4 2.4 7.6a3.6 3.6 0 0 0 7.2 0C9.6 5.4 6 1.2 6 1.2Z"/></svg></span>' : "") +
         '<span class="pin-label"></span>';
+      if (s.id === "lego") el.classList.add("pin-lego");
+      if (s.cat !== "Sights" || s.id === "sotterranea" || s.id === "lego") el.classList.add("pin-indoor");
       (el.querySelector(".pin-label") as HTMLElement).textContent = s.name;
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -389,12 +414,38 @@ export default function App() {
       el.classList.toggle("show-label", selected === id);
       const onDay = dayFilter !== "all";
       const match = onDay && dayOf(id) === dayFilter;
+      el.classList.toggle("is-rain-closed", rainy && id === "vesuvius" && plannedDay(id) === "sat");
+      el.classList.toggle("is-rain-promoted", rainy && !!s.rainyBackup && dayOf(id) === "sat");
       el.classList.toggle("is-day-match", match);
       el.classList.toggle("is-day-dim", onDay && !match);
       const stopNo = match ? stopsForDay(dayFilter).findIndex((s) => s.id === id) + 1 : 0;
       el.dataset.stop = stopNo ? String(stopNo) : "";
     });
-  }, [filter, selected, visited, ready, dayFilter, dayOf, stopsForDay]);
+  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy]);
+
+  // Rainy mood: cooler, overcast light, damp driftwood ground and a sea-glass bay.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const setPaint = (layer: string, prop: string, value: unknown) => {
+      if (map.getLayer(layer)) map.setPaintProperty(layer, prop as never, value as never);
+    };
+    if (rainy) {
+      map.setLight({ anchor: "map", color: "#D6DEE3", intensity: 0.3, position: [1.3, 200, 62] });
+      setPaint("background", "background-color", "#DCD8CC");
+      setPaint("water", "fill-color", "#3F6F76");
+      setPaint("building-3d", "fill-extrusion-color", RAIN_BUILDING);
+      setPaint("building-3d-overview", "fill-extrusion-color", RAIN_BUILDING);
+    } else {
+      map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
+      setPaint("background", "background-color", "#EADFCC");
+      setPaint("water", "fill-color", "#2C6A70");
+      const st = napoliStyle.layers.find((l) => l.id === "building-3d");
+      const so = napoliStyle.layers.find((l) => l.id === "building-3d-overview");
+      if (st && "paint" in st) setPaint("building-3d", "fill-extrusion-color", st.paint?.["fill-extrusion-color" as never]);
+      if (so && "paint" in so) setPaint("building-3d-overview", "fill-extrusion-color", so.paint?.["fill-extrusion-color" as never]);
+    }
+  }, [rainy, ready]);
 
   const goPreset = (p: Preset) => {
     const map = mapRef.current;
@@ -595,18 +646,33 @@ export default function App() {
       const b = new LngLatBounds();
       for (const s of stops) b.extend([s.lng, s.lat]);
       const mobile = isMobile();
+      // Day trips (Vesuvius, Pompeii) sit 15 to 25 km out, so give the frame more room.
+      const wide = stops.some((s) => s.dayTrip);
       map.fitBounds(b, {
         padding: mobile
-          ? { top: 230, bottom: 70, left: 40, right: 56 }
-          : { top: 210, bottom: 70, left: 80, right: 90 },
-        pitch: is3D ? 48 : 0,
-        maxZoom: 16.2,
+          ? { top: wide ? 250 : 230, bottom: wide ? 90 : 70, left: wide ? 48 : 40, right: wide ? 60 : 56 }
+          : { top: wide ? 230 : 210, bottom: wide ? 100 : 70, left: wide ? 110 : 80, right: wide ? 120 : 90 },
+        pitch: is3D ? (wide ? 40 : 48) : 0,
+        maxZoom: wide ? 15 : 16.2,
         duration: 1600,
         essential: true,
       });
     },
     [stopsForDay, is3D],
   );
+
+  const dayFilterRef = useRef(dayFilter);
+  dayFilterRef.current = dayFilter;
+  const firstWeather = useRef(true);
+  useEffect(() => {
+    if (firstWeather.current) {
+      firstWeather.current = false;
+      return;
+    }
+    if (dayFilterRef.current !== "all" && !selected) frameDay(dayFilterRef.current);
+    // Only react to the weather changing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rainy]);
 
   const chooseDay = (d: DayFilter) => {
     setDayFilter(d);
@@ -651,8 +717,9 @@ export default function App() {
   };
 
   return (
-    <div ref={appRef} className={"app" + (selectedSpot ? " has-card" : "") + (drawer ? " has-drawer" : "")}>
+    <div ref={appRef} className={"app" + (selectedSpot ? " has-card" : "") + (drawer ? " has-drawer" : "") + (rainy ? " is-rainy" : "")}>
       <div ref={mapNode} className="map" />
+      <RainCanvas active={rainy} />
       {mapError && <div className="map-error">{mapError}</div>}
 
       <header className="topbar">
@@ -743,7 +810,42 @@ export default function App() {
         </div>
       </header>
 
+      {rainy && (
+        <div className="rain-banner" role="status">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M8 1.6C8 1.6 3.4 7 3.4 9.9a4.6 4.6 0 0 0 9.2 0C12.6 7 8 1.6 8 1.6Z" fill="currentColor" />
+          </svg>
+          <span>Rainy plan active: Vesuvius swapped, Napoli Sotterranea &amp; indoor spots highlighted</span>
+        </div>
+      )}
+
       <div className="controls" aria-label="Map controls">
+        <span className="weather-toggle" role="group" aria-label="Weather">
+        <button
+            type="button"
+            className={"weather-opt" + (!rainy ? " is-active" : "")}
+            aria-pressed={!rainy}
+            onClick={() => setRainy(false)}
+          >
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <circle cx="8" cy="8" r="3.1" fill="currentColor" />
+            <path d="M8 1.2v1.8M8 13v1.8M1.2 8H3M13 8h1.8M3.2 3.2l1.3 1.3M11.5 11.5l1.3 1.3M3.2 12.8l1.3-1.3M11.5 4.5l1.3-1.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+          <span>Sunny</span>
+        </button>
+        <button
+            type="button"
+            className={"weather-opt weather-rain" + (rainy ? " is-active" : "")}
+            aria-pressed={rainy}
+            onClick={() => setRainy(true)}
+          >
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <path d="M4.6 9.6a2.7 2.7 0 0 1 .3-5.3A3.6 3.6 0 0 1 11.8 5a2.4 2.4 0 0 1-.3 4.6Z" fill="currentColor" />
+            <path d="M5.2 11.2 4.5 13M8 11.2l-.7 1.8M10.8 11.2l-.7 1.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+          <span>Rainy</span>
+        </button>
+        </span>
         <button type="button" className="ctl ctl-mode" onClick={toggle3D} aria-label={is3D ? "Switch to 2D" : "Switch to 3D"}>
           {is3D ? "2D" : "3D"}
         </button>
@@ -793,11 +895,16 @@ export default function App() {
               type="button"
               className={"day-badge" + (dayPickerOpen ? " is-open" : "")}
               aria-expanded={dayPickerOpen}
-              aria-label={"Itinerary day: " + dayBadge(dayOf(selectedSpot.id)) + ". Tap to change"}
+              aria-label={"Itinerary day: " + dayBadge(plannedDay(selectedSpot.id)) + ". Tap to change"}
               onClick={() => setDayPickerOpen((v) => !v)}
             >
-              {dayBadge(dayOf(selectedSpot.id))}
+              {dayBadge(plannedDay(selectedSpot.id))}
             </button>
+            {selectedSpot.time && plannedDay(selectedSpot.id) && <span className="time-chip">{selectedSpot.time}</span>}
+            {rainy && selectedSpot.id === "vesuvius" && <span className="badge badge-rain">Crater closes in rain</span>}
+            {rainy && selectedSpot.rainyBackup && dayOf(selectedSpot.id) === "sat" && (
+              <span className="badge badge-rain">Rainy plan: Sat 16</span>
+            )}
           </div>
           {dayPickerOpen && (
             <div className="day-picker" role="group" aria-label="Move this spot to a day">
@@ -926,7 +1033,9 @@ export default function App() {
                             {s.address} · {s.area}
                           </span>
                         </span>
-                        <span className="day-badge day-badge-sm">{dayBadge(dayOf(s.id)).replace(" Jan", "")}</span>
+                        <span className="day-badge day-badge-sm">{dayBadge(plannedDay(s.id)).replace(" Jan", "")}</span>
+                        {s.time && plannedDay(s.id) && <span className="time-chip time-chip-sm">{s.time}</span>}
+                        {s.rainyBackup && <span className="badge badge-sm">Rainy backup</span>}
                         {s.caveat && <span className="badge badge-sm">{s.caveat}</span>}
                         <ChevronRight size={16} className="row-chev" />
                       </button>

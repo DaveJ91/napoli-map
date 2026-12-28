@@ -321,5 +321,141 @@
       "tag": "View",
       "caption": "Piazza del Plebiscito lit up at night"
     }
+  ],
+  "damaria": [
+    {
+      "src": "photos/damaria/1.jpg",
+      "tag": "Vibe",
+      "caption": "Evening tables under the red awning outside Da Maria"
+    },
+    {
+      "src": "photos/damaria/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "The red-awning terrace of Da Maria on the narrow lane"
+    },
+    {
+      "src": "photos/damaria/3.jpg",
+      "tag": "Food",
+      "caption": "Antipasti spread of vegetables, seafood and crostini at Da Maria"
+    }
+  ],
+  "maradona": [
+    {
+      "src": "photos/maradona/1.jpg",
+      "tag": "Landmark",
+      "caption": "The Diego Maradona mural on the wall in the Quartieri Spagnoli"
+    },
+    {
+      "src": "photos/maradona/2.jpg",
+      "tag": "Detail",
+      "caption": "Close view of Maradona in the Napoli shirt on the mural"
+    },
+    {
+      "src": "photos/maradona/3.jpg",
+      "tag": "Vibe",
+      "caption": "Fans, flags and shrines gathered beneath the Maradona mural"
+    }
+  ],
+  "sanita": [
+    {
+      "src": "photos/sanita/1.jpg",
+      "tag": "Landmark",
+      "caption": "The stacked arched staircases of Palazzo dello Spagnolo"
+    },
+    {
+      "src": "photos/sanita/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "The double staircase of Palazzo dello Spagnolo lit at dusk"
+    },
+    {
+      "src": "photos/sanita/3.jpg",
+      "tag": "Vibe",
+      "caption": "Looking up through the vaulted arches of the Spanish Palace courtyard"
+    }
+  ],
+  "concettina": [
+    {
+      "src": "photos/concettina/1.jpg",
+      "tag": "Food",
+      "caption": "Pizza fritta cut open to show ricotta and filling at Concettina ai Tre Santi"
+    },
+    {
+      "src": "photos/concettina/2.jpg",
+      "tag": "Food",
+      "caption": "Golden pizza fritta served on a striped plate"
+    },
+    {
+      "src": "photos/concettina/3.jpg",
+      "tag": "Atmosphere",
+      "caption": "Umbrella terrace with marble tables at Concettina ai Tre Santi"
+    }
+  ],
+  "carmela": [
+    {
+      "src": "photos/carmela/1.jpg",
+      "tag": "Vibe",
+      "caption": "Neon Trattoria da Carmela sign above the yellow checked curtains"
+    },
+    {
+      "src": "photos/carmela/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "Covered terrace tables with plants and warm lights at Trattoria da Carmela"
+    },
+    {
+      "src": "photos/carmela/3.jpg",
+      "tag": "Food",
+      "caption": "Seafood pasta with prawns and mussels at Trattoria da Carmela"
+    }
+  ],
+  "vesuvius": [
+    {
+      "src": "photos/vesuvius/1.jpg",
+      "tag": "Landmark",
+      "caption": "Looking down into the crater of Vesuvius"
+    },
+    {
+      "src": "photos/vesuvius/2.jpg",
+      "tag": "View",
+      "caption": "Two hikers on the crater rim as steam rises from Vesuvius"
+    },
+    {
+      "src": "photos/vesuvius/3.jpg",
+      "tag": "Vibe",
+      "caption": "The crater-rim path with the bay and mountains beyond"
+    }
+  ],
+  "pompeii": [
+    {
+      "src": "photos/pompeii/1.jpg",
+      "tag": "Landmark",
+      "caption": "A stone street in Pompeii leading toward Vesuvius"
+    },
+    {
+      "src": "photos/pompeii/2.jpg",
+      "tag": "Detail",
+      "caption": "The red frescoed hall of the Villa of the Mysteries"
+    },
+    {
+      "src": "photos/pompeii/3.jpg",
+      "tag": "View",
+      "caption": "Aerial view of the Villa of the Mysteries and its gardens"
+    }
+  ],
+  "lego": [
+    {
+      "src": "photos/lego/1.jpg",
+      "tag": "Vibe",
+      "caption": "Opening-day queue on the red carpet outside the LEGO Store on Via Scarlatti"
+    },
+    {
+      "src": "photos/lego/2.jpg",
+      "tag": "Atmosphere",
+      "caption": "The Minifigure Factory inside the LEGO Store Napoli"
+    },
+    {
+      "src": "photos/lego/3.jpg",
+      "tag": "Landmark",
+      "caption": "Colourful LEGO window displays on the Via Scarlatti shopfront"
+    }
   ]
 }
