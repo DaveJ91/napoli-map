@@ -117,7 +117,7 @@ function RefEditor({
           type="text"
           value={note}
           maxLength={NOTE_MAX}
-          placeholder="Ticket time, who booked"
+          placeholder="Ticket time"
           autoComplete="off"
           data-booking-note={item.spotId}
           onFocus={() => (focused.current = true)}
