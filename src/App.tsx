@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  LngLatBounds,
   Map as MLMap,
   Marker,
   setWorkerUrl,
@@ -76,8 +77,50 @@ function zoomForSpan(map: MLMap, span: number, lat: number) {
   return Math.max(9, Math.min(17.5, Math.log2((mpp0 * w) / span)));
 }
 
+// "All Napoli" frames the 19 spots (with room for pins and labels) instead of
+// the prototype's wide framing, so the view stays close enough for 3D buildings.
+function fitAllSpots(map: MLMap, animate: boolean, pitch: number, bearing: number) {
+  const b = new LngLatBounds();
+  for (const s of SPOTS) b.extend([s.lng, s.lat]);
+  const mobile = isMobile();
+  map.fitBounds(b, {
+    padding: mobile
+      ? { top: 176, bottom: 40, left: 22, right: 22 }
+      : { top: 150, bottom: 50, left: 60, right: 70 },
+    pitch,
+    bearing,
+    maxZoom: 15.2,
+    duration: animate ? 1800 : 0,
+    essential: true,
+  });
+}
+
 function isMobile() {
   return window.innerWidth < 760;
+}
+
+// Editorial serif area names drawn as HTML labels, because the free glyph
+// server only offers Noto Sans. Positions are label anchors, not spot data.
+const AREA_LABELS: { name: string; lng: number; lat: number; kind: "area" | "street" }[] = [
+  { name: "Centro Storico", lng: 14.2596, lat: 40.8518, kind: "area" },
+  { name: "Quartieri Spagnoli", lng: 14.2462, lat: 40.8418, kind: "area" },
+  { name: "Vomero", lng: 14.2305, lat: 40.8462, kind: "area" },
+  { name: "Chiaia", lng: 14.2385, lat: 40.8338, kind: "area" },
+  { name: "Santa Lucia", lng: 14.2538, lat: 40.8306, kind: "area" },
+  { name: "Lungomare", lng: 14.2405, lat: 40.8296, kind: "area" },
+  { name: "Spaccanapoli", lng: 14.2535, lat: 40.8479, kind: "street" },
+];
+
+function addAreaLabels(map: MLMap) {
+  for (const a of AREA_LABELS) {
+    const el = document.createElement("div");
+    el.className = "area-label area-label-" + a.kind;
+    el.textContent = a.name;
+    el.setAttribute("aria-hidden", "true");
+    new Marker({ element: el, anchor: "center", pitchAlignment: "viewport", rotationAlignment: "viewport" })
+      .setLngLat([a.lng, a.lat])
+      .addTo(map);
+  }
 }
 
 export default function App() {
@@ -190,7 +233,9 @@ export default function App() {
 
     map.on("load", () => {
       setReady(true);
-      map.jumpTo({ zoom: zoomForSpan(map, all.span, all.lat) });
+      map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
+      fitAllSpots(map, false, all.pitch, all.bearing);
+      addAreaLabels(map);
     });
     map.on("rotate", () => setBearing(map.getBearing()));
     map.on("pitchend", () => setIs3D(map.getPitch() > 5));
@@ -261,6 +306,10 @@ export default function App() {
     setPreset(p.id);
     setSelected(null);
     const pitch = is3D ? p.pitch : 0;
+    if (p.id === "all") {
+      fitAllSpots(map, true, pitch, p.bearing);
+      return;
+    }
     map.flyTo({
       center: [p.lng, p.lat],
       zoom: zoomForSpan(map, p.span, p.lat),

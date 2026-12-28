@@ -1140,3 +1140,129 @@ button {
 .sync-connecting {
   animation: busy 1.2s ease-in-out infinite;
 }
+
+/* ---------- Golden-hour finishing ---------- */
+
+/* Gentle warm vignette framing the city like an illustrated travel map */
+.app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 214, 150, 0.08) 0%, rgba(255, 214, 150, 0) 55%),
+    radial-gradient(ellipse at 50% 50%, rgba(59, 38, 24, 0) 58%, rgba(74, 46, 26, 0.16) 86%, rgba(59, 38, 24, 0.3) 100%);
+}
+
+/* Subtle paper grain for parchment surfaces */
+.brand,
+.pill,
+.progress-chip,
+.ctl,
+.ctl-group,
+.card,
+.drawer {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.25 0 0 0 0 0.14 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(251, 247, 240, 0.9), rgba(246, 240, 228, 0.86));
+}
+
+.card,
+.drawer {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.25 0 0 0 0 0.14 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #fbf7f0, #f5ecdc);
+  box-shadow:
+    0 22px 50px rgba(59, 38, 24, 0.28),
+    0 3px 8px rgba(59, 38, 24, 0.12),
+    inset 0 1px 0 rgba(255, 252, 245, 0.9);
+}
+
+.brand,
+.ctl,
+.ctl-group {
+  box-shadow:
+    0 10px 28px rgba(74, 46, 26, 0.2),
+    0 2px 5px rgba(59, 38, 24, 0.1),
+    inset 0 1px 0 rgba(255, 252, 245, 0.8);
+}
+
+/* Warm lantern halo around each copper pin (inner child only) */
+.pin-ground {
+  width: 46px;
+  height: 20px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 206, 140, 0.95) 0%,
+    rgba(240, 160, 90, 0.55) 32%,
+    rgba(214, 122, 60, 0.22) 58%,
+    rgba(199, 110, 59, 0) 78%
+  );
+}
+
+.pin-ground::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 70px;
+  height: 34px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 190, 110, 0.38) 0%, rgba(255, 176, 96, 0.14) 45%, rgba(255, 176, 96, 0) 72%);
+}
+
+.pin.is-selected .pin-ground::before {
+  background: radial-gradient(ellipse at center, rgba(255, 196, 116, 0.6) 0%, rgba(255, 176, 96, 0.22) 45%, rgba(255, 176, 96, 0) 74%);
+}
+
+.pin.is-visited .pin-ground {
+  opacity: 0.7;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 214, 160, 0.8) 0%,
+    rgba(214, 150, 96, 0.4) 38%,
+    rgba(168, 110, 66, 0.14) 62%,
+    rgba(168, 110, 66, 0) 78%
+  );
+}
+
+/* Editorial serif area labels (marker roots are positioned by MapLibre) */
+.area-label {
+  pointer-events: none;
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 600;
+  color: #6a4a30;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 0 3px #fbf4e6,
+    0 0 6px #fbf4e6,
+    0 0 10px rgba(251, 244, 230, 0.9),
+    1px 1px 0 rgba(251, 244, 230, 0.9),
+    -1px -1px 0 rgba(251, 244, 230, 0.9);
+  z-index: 0;
+}
+
+.area-label-area {
+  font-size: 21px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  opacity: 0.88;
+}
+
+.area-label-street {
+  font-size: 17px;
+  opacity: 0.85;
+}
+
+@media (max-width: 759px) {
+  .area-label-area {
+    font-size: 17px;
+  }
+  .area-label-street {
+    font-size: 15px;
+  }
+}
