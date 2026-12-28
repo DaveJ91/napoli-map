@@ -25,6 +25,8 @@ export const ALL_QUEST_IDS = [
   "beat_the_funicular",
   "capodimonte_woodland_run",
   "break_out_of_naples_english",
+  "daily_step_gelato_duel",
+  "sleep_score_coffee_bet",
   "quest_caffe_sospeso",
   "quest_cornicello",
   "quest_board_game",

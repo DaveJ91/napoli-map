@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from "react";
-import { Award, Camera, Check, Flame, KeyRound, Moon, ShieldCheck, Sparkles, Wind } from "lucide-react";
+import { Award, Camera, Check, Coffee, Flame, IceCreamCone, KeyRound, Moon, ShieldCheck, Sparkles, Wind } from "lucide-react";
 import { playerAvatar, type Player, type QuestId, type QuestState, type SpotRecord } from "./coupleFeatures";
 import { FITNESS_CHALLENGES, LOCAL_SIDE_QUESTS } from "./runsAndTours";
 import NapoliCipher from "./NapoliCipher";
@@ -9,6 +9,8 @@ import {
   ACTIVE_KCAL_GOAL,
   DAILY_PROTEIN_GOAL,
   computeCoupleProgress,
+  computeDailyWagers,
+  computeTripWagerTally,
   extractGarminScreenshot,
   getVibeModifier,
   loadGrokApiKey,
@@ -138,6 +140,7 @@ function GamePanel({
       });
       const found = [
         res.activeCalories != null ? `${res.activeCalories} kcal` : null,
+        res.steps != null ? `${res.steps.toLocaleString()} steps` : null,
         res.sleepScore != null ? `Sleep ${res.sleepScore}` : null,
         res.stressLevel != null ? `Stress ${res.stressLevel}` : null,
       ].filter(Boolean);
@@ -160,14 +163,8 @@ function GamePanel({
       : (davidEntry?.activeCalories ?? 0) > (aleEntry?.activeCalories ?? 0)
         ? "David leads"
         : "Ale leads";
-  const sleepWinner =
-    davidEntry?.sleepScore != null && aleEntry?.sleepScore != null
-      ? davidEntry.sleepScore === aleEntry.sleepScore
-        ? "Tie"
-        : davidEntry.sleepScore > aleEntry.sleepScore
-          ? "David"
-          : "Ale"
-      : null;
+  const dailyWagers = computeDailyWagers(davidEntry, aleEntry);
+  const wagerTally = computeTripWagerTally(vitals);
   const calmWinner =
     davidEntry?.stressLevel != null && aleEntry?.stressLevel != null
       ? davidEntry.stressLevel === aleEntry.stressLevel
@@ -437,7 +434,7 @@ function GamePanel({
 
           <div className="vital-bottom-row">
             <label className="vital-steps-input">
-              <span>Steps (optional)</span>
+              <span>Daily Steps (gelato bet)</span>
               <input
                 type="number"
                 min={0}
@@ -477,6 +474,7 @@ function GamePanel({
                 </div>
                 <div className="race-metrics">
                   <span>{e?.activeCalories ?? 0} kcal</span>
+                  <span>{e?.steps != null ? `${e.steps.toLocaleString()} steps` : "Steps -"}</span>
                   <span>Sleep {e?.sleepScore ?? "-"}</span>
                   <span>Stress {e?.stressLevel ?? "-"}</span>
                 </div>
@@ -484,10 +482,49 @@ function GamePanel({
             );
           })}
         </div>
-        {(sleepWinner || calmWinner) && (
+
+        <div className="race-wagers" data-daily-wagers>
+          <div className={"race-wager-row" + (dailyWagers.steps.status !== "pending" ? " is-settled" : "")}>
+            <span className="race-wager-icon is-gelato" aria-hidden="true">
+              <IceCreamCone size={15} strokeWidth={2} />
+            </span>
+            <div className="race-wager-copy">
+              <strong>{dailyWagers.steps.summary}</strong>
+              <span>{dailyWagers.steps.detail}</span>
+            </div>
+            <button type="button" className="quest-go race-wager-go" onClick={() => onOpenSpot("casa_infante")}>
+              Gelato
+            </button>
+          </div>
+
+          <div className={"race-wager-row" + (dailyWagers.sleep.status !== "pending" ? " is-settled" : "")}>
+            <span className="race-wager-icon is-coffee" aria-hidden="true">
+              <Coffee size={15} strokeWidth={2} />
+            </span>
+            <div className="race-wager-copy">
+              <strong>{dailyWagers.sleep.summary}</strong>
+              <span>{dailyWagers.sleep.detail}</span>
+            </div>
+            <button type="button" className="quest-go race-wager-go" onClick={() => onOpenSpot("mexico")}>
+              Coffee
+            </button>
+          </div>
+        </div>
+
+        {wagerTally.decidedCount > 0 && (
+          <div className="race-tally" data-wager-tally>
+            <span>
+              Gelato earned: <strong>David {wagerTally.gelatoEarned.david} · Ale {wagerTally.gelatoEarned.ale}</strong>
+            </span>
+            <span>
+              Coffees owed: <strong>David {wagerTally.coffeeOwedBy.david} · Ale {wagerTally.coffeeOwedBy.ale}</strong>
+            </span>
+          </div>
+        )}
+
+        {calmWinner && (
           <div className="race-winners">
-            {sleepWinner && <span>Best sleep: <strong>{sleepWinner}</strong></span>}
-            {calmWinner && <span>Calmest stress: <strong>{calmWinner}</strong></span>}
+            <span>Calmest stress: <strong>{calmWinner}</strong></span>
           </div>
         )}
       </section>

@@ -375,8 +375,75 @@
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 12px;
+  color: #5c4332;
+}
+.race-wagers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.race-wager-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fbf7f0;
+  border: 1px solid rgba(158, 119, 79, 0.22);
+}
+.race-wager-row.is-settled {
+  background: linear-gradient(135deg, #fff9ef, #f7ecd9);
+  border-color: rgba(199, 110, 59, 0.42);
+}
+.race-wager-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.race-wager-icon.is-gelato {
+  background: rgba(209, 115, 65, 0.14);
+  color: #b45424;
+}
+.race-wager-icon.is-coffee {
+  background: rgba(101, 67, 43, 0.14);
+  color: #65432b;
+}
+.race-wager-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.race-wager-copy strong {
+  font-size: 12.5px;
+  color: #3b2416;
+  line-height: 1.25;
+}
+.race-wager-copy span {
+  font-size: 11px;
+  color: #6f5440;
+  line-height: 1.3;
+}
+.race-wager-go {
+  flex-shrink: 0;
+}
+.race-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(199, 110, 59, 0.08);
+  font-size: 11.5px;
   color: #5c4332;
 }
 

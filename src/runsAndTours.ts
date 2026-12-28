@@ -200,7 +200,13 @@ export const NAPLES_TOURS: NaplesTour[] = [
 ];
 
 export type FitnessChallenge = {
-  id: "lungomare_sunrise_5k" | "beat_the_funicular" | "capodimonte_woodland_run" | "break_out_of_naples_english";
+  id:
+    | "lungomare_sunrise_5k"
+    | "beat_the_funicular"
+    | "capodimonte_woodland_run"
+    | "break_out_of_naples_english"
+    | "daily_step_gelato_duel"
+    | "sleep_score_coffee_bet";
   title: string;
   xp: number;
   description: string;
@@ -208,6 +214,20 @@ export type FitnessChallenge = {
 };
 
 export const FITNESS_CHALLENGES: FitnessChallenge[] = [
+  {
+    id: "daily_step_gelato_duel",
+    title: "Most Steps in One Day: Winner Earns Gelato",
+    xp: 150,
+    description: "Log both daily step counts on Garmin. Whoever walks more steps in a single day wins a gelato on the other.",
+    spotId: "casa_infante",
+  },
+  {
+    id: "sleep_score_coffee_bet",
+    title: "Better Sleep Score Buys Coffee",
+    xp: 120,
+    description: "Compare morning Garmin sleep scores. Whoever slept better buys the other person a Neapolitan coffee.",
+    spotId: "mexico",
+  },
   {
     id: "lungomare_sunrise_5k",
     title: "Lungomare Sunrise 5K",

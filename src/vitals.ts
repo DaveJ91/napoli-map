@@ -1,5 +1,5 @@
 import type { Player, Quests, SpotRecord } from "./coupleFeatures";
-import { SPOTS, type TripDay } from "./spots";
+import { SPOTS, TRIP_DAYS, type TripDay } from "./spots";
 
 export const ACTIVE_KCAL_GOAL = 1000;
 export const DAILY_PROTEIN_GOAL = 140;
@@ -131,6 +131,8 @@ export function computeCoupleProgress(
     beat_the_funicular: 200,
     capodimonte_woodland_run: 150,
     break_out_of_naples_english: 180,
+    daily_step_gelato_duel: 150,
+    sleep_score_coffee_bet: 120,
     quest_caffe_sospeso: 120,
     quest_cornicello: 120,
     quest_board_game: 150,
@@ -263,6 +265,180 @@ export function computeCoupleProgress(
     avgSleep: sleepCount > 0 ? Math.round(sleepSum / sleepCount) : null,
     avgStress: stressCount > 0 ? Math.round(stressSum / stressCount) : null,
   };
+}
+
+export type WagerOutcome = "david" | "ale" | "tie" | "pending";
+
+export type DailyWagers = {
+  steps: {
+    status: WagerOutcome;
+    winner: Player | null;
+    buyer: Player | null;
+    summary: string;
+    detail: string;
+  };
+  sleep: {
+    status: WagerOutcome;
+    betterSleeper: Player | null;
+    buyer: Player | null;
+    recipient: Player | null;
+    summary: string;
+    detail: string;
+  };
+};
+
+export type TripWagerTally = {
+  gelatoEarned: { david: number; ale: number };
+  coffeeOwedBy: { david: number; ale: number };
+  decidedCount: number;
+};
+
+export function computeDailyWagers(
+  davidEntry?: VitalEntry,
+  aleEntry?: VitalEntry,
+): DailyWagers {
+  const dSteps = typeof davidEntry?.steps === "number" && davidEntry.steps > 0 ? davidEntry.steps : null;
+  const aSteps = typeof aleEntry?.steps === "number" && aleEntry.steps > 0 ? aleEntry.steps : null;
+
+  let steps: DailyWagers["steps"];
+  if (dSteps != null && aSteps != null) {
+    if (dSteps === aSteps) {
+      steps = {
+        status: "tie",
+        winner: null,
+        buyer: null,
+        summary: "Step tie: split a gelato together",
+        detail: `${dSteps.toLocaleString()} steps each`,
+      };
+    } else if (dSteps > aSteps) {
+      steps = {
+        status: "david",
+        winner: "david",
+        buyer: "ale",
+        summary: "David wins gelato (Ale's treat)",
+        detail: `${dSteps.toLocaleString()} vs ${aSteps.toLocaleString()} steps`,
+      };
+    } else {
+      steps = {
+        status: "ale",
+        winner: "ale",
+        buyer: "david",
+        summary: "Ale wins gelato (David's treat)",
+        detail: `${aSteps.toLocaleString()} vs ${dSteps.toLocaleString()} steps`,
+      };
+    }
+  } else if (dSteps != null) {
+    steps = {
+      status: "pending",
+      winner: null,
+      buyer: null,
+      summary: "More steps in one day: winner earns gelato",
+      detail: `David logged ${dSteps.toLocaleString()} steps · waiting on Ale`,
+    };
+  } else if (aSteps != null) {
+    steps = {
+      status: "pending",
+      winner: null,
+      buyer: null,
+      summary: "More steps in one day: winner earns gelato",
+      detail: `Ale logged ${aSteps.toLocaleString()} steps · waiting on David`,
+    };
+  } else {
+    steps = {
+      status: "pending",
+      winner: null,
+      buyer: null,
+      summary: "More steps in one day: winner earns gelato",
+      detail: "Log both daily step counts above to crown today's winner",
+    };
+  }
+
+  const dSleep = typeof davidEntry?.sleepScore === "number" ? davidEntry.sleepScore : null;
+  const aSleep = typeof aleEntry?.sleepScore === "number" ? aleEntry.sleepScore : null;
+
+  let sleep: DailyWagers["sleep"];
+  if (dSleep != null && aSleep != null) {
+    if (dSleep === aSleep) {
+      sleep = {
+        status: "tie",
+        betterSleeper: null,
+        buyer: null,
+        recipient: null,
+        summary: "Sleep tie: buy each other a coffee",
+        detail: `Sleep ${dSleep} each`,
+      };
+    } else if (dSleep > aSleep) {
+      sleep = {
+        status: "david",
+        betterSleeper: "david",
+        buyer: "david",
+        recipient: "ale",
+        summary: "David buys Ale a coffee",
+        detail: `David slept better (${dSleep} vs ${aSleep})`,
+      };
+    } else {
+      sleep = {
+        status: "ale",
+        betterSleeper: "ale",
+        buyer: "ale",
+        recipient: "david",
+        summary: "Ale buys David a coffee",
+        detail: `Ale slept better (${aSleep} vs ${dSleep})`,
+      };
+    }
+  } else if (dSleep != null) {
+    sleep = {
+      status: "pending",
+      betterSleeper: null,
+      buyer: null,
+      recipient: null,
+      summary: "Better sleep score buys the other a coffee",
+      detail: `David logged Sleep ${dSleep} · waiting on Ale`,
+    };
+  } else if (aSleep != null) {
+    sleep = {
+      status: "pending",
+      betterSleeper: null,
+      buyer: null,
+      recipient: null,
+      summary: "Better sleep score buys the other a coffee",
+      detail: `Ale logged Sleep ${aSleep} · waiting on David`,
+    };
+  } else {
+    sleep = {
+      status: "pending",
+      betterSleeper: null,
+      buyer: null,
+      recipient: null,
+      summary: "Better sleep score buys the other a coffee",
+      detail: "Log both sleep scores above to see who buys espresso",
+    };
+  }
+
+  return { steps, sleep };
+}
+
+export function computeTripWagerTally(vitals: VitalsMap): TripWagerTally {
+  const gelatoEarned = { david: 0, ale: 0 };
+  const coffeeOwedBy = { david: 0, ale: 0 };
+  let decidedCount = 0;
+
+  for (const d of TRIP_DAYS) {
+    const wagers = computeDailyWagers(
+      vitals[vitalDocId(d.id, "david")],
+      vitals[vitalDocId(d.id, "ale")],
+    );
+    if (wagers.steps.winner) {
+      gelatoEarned[wagers.steps.winner] += 1;
+      decidedCount += 1;
+    }
+    if (wagers.sleep.buyer) {
+      coffeeOwedBy[wagers.sleep.buyer] += 1;
+      decidedCount += 1;
+    }
+  }
+
+  return { gelatoEarned, coffeeOwedBy, decidedCount };
 }
 
 export function loadGrokApiKey(): string {

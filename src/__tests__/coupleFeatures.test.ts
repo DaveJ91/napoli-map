@@ -17,7 +17,7 @@ describe("coupleFeatures", () => {
     for (const q of MINI_QUESTS) expect(idSet.has(q.id)).toBe(true);
     for (const c of FITNESS_CHALLENGES) expect(idSet.has(c.id)).toBe(true);
     for (const s of LOCAL_SIDE_QUESTS) expect(idSet.has(s.id)).toBe(true);
-    expect(ALL_QUEST_IDS.length).toBe(17);
+    expect(ALL_QUEST_IDS.length).toBe(19);
   });
 
   it("computeChampions reveals only spots scored by both players and ranks by average", () => {
