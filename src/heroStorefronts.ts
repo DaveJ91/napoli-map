@@ -3,6 +3,8 @@ import { MercatorCoordinate } from "maplibre-gl";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap, MapSourceDataEvent } from "maplibre-gl";
 import type { Spot } from "./spots";
 import type { LightingMood } from "./coupleFeatures";
+import { createDioramaTextureAtlas, type DioramaTextureAtlas } from "./dioramaTextures";
+import { buildRestaurantDiorama, createDioramaContext, type DioramaContext } from "./restaurantDioramas";
 
 export type HeroStorefrontState = {
   selectedId: string | null;
@@ -160,6 +162,8 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   let sotterraneaGlowMat: THREE.MeshStandardMaterial | null = null;
   let vesuviusConeMat: THREE.MeshStandardMaterial | null = null;
   let steamMat: THREE.MeshBasicMaterial | null = null;
+  let dioramaAtlas: DioramaTextureAtlas | null = null;
+  let dioramaCtx: DioramaContext | null = null;
 
   // Base accent lantern intensity tracked for smooth per-building selection brightening
   let baseAccentEmissive = 1.1;
@@ -169,11 +173,13 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   const mergedGeometries: THREE.BufferGeometry[] = [];
 
   // Pre-allocated matrices (zero per-frame allocations)
+  // Negative Y scale converts left-handed Mercator (+y South) into standard right-handed Three.js
+  // (+X East, +Y Up, +Z South toward viewer) so outward normals, culling & signboard text are exact.
   const originMc = MercatorCoordinate.fromLngLat([ORIGIN_LNG, ORIGIN_LAT], 0);
   const meterScale = originMc.meterInMercatorCoordinateUnits();
   const sceneMatrix = new THREE.Matrix4()
     .makeTranslation(originMc.x, originMc.y, originMc.z)
-    .multiply(new THREE.Matrix4().makeScale(meterScale, meterScale, meterScale))
+    .multiply(new THREE.Matrix4().makeScale(meterScale, -meterScale, meterScale))
     .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
   const mvpMatrix = new THREE.Matrix4();
   const finalMatrix = new THREE.Matrix4();
@@ -531,7 +537,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     scene = new THREE.Scene();
     camera = new THREE.Camera();
 
-    // Bright, warm golden-hour Neapolitan lighting (key aimed onto South-facing -Z hero facades)
+    // Bright, warm golden-hour Neapolitan lighting (key aimed onto South-facing +Z hero facades)
     ambientLight = new THREE.AmbientLight(0xfff3df, 1.05);
     scene.add(ambientLight);
 
@@ -539,11 +545,11 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     scene.add(hemiLight);
 
     sunLight = new THREE.DirectionalLight(0xffe1b0, 1.75);
-    sunLight.position.set(-90, 210, -260);
+    sunLight.position.set(-90, 210, 260);
     scene.add(sunLight);
 
     fillLight = new THREE.DirectionalLight(0xf6ead6, 0.85);
-    fillLight.position.set(180, 150, 160);
+    fillLight.position.set(180, 150, -160);
     scene.add(fillLight);
 
     // Shared architectural materials (Driftwood / Warm Parchment / Hammered Copper / Sea-Glass Teal)
@@ -668,25 +674,28 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       depthWrite: false,
     });
 
-    const pizzeriaPalette = [matTuff, matOchre, matApricot, matSienna, matParchment];
-    const coffeePalette = [matParchment, matTuff, matApricot, matOchre];
-    const trattoriaPalette = [matOchre, matSienna, matApricot, matTuff];
+    dioramaAtlas = createDioramaTextureAtlas();
+    dioramaCtx = createDioramaContext(dioramaAtlas, {
+      windowAmberMat,
+      doorwayGlowMat,
+      lanternMat,
+      festoonBulbMat,
+      brassPlaqueMat,
+    });
 
-    let pIdx = 0;
-    let cIdx = 0;
+    const palazzoPalette = [matOchre, matSienna, matApricot, matTuff];
     let tIdx = 0;
 
     for (const spot of spots) {
       const mc = MercatorCoordinate.fromLngLat([spot.lng, spot.lat], 0);
       const x = (mc.x - originMc.x) / meterScale;
-      const z = -(mc.y - originMc.y) / meterScale;
+      const z = (mc.y - originMc.y) / meterScale;
 
       const root = new THREE.Group();
       root.position.set(x, 0, z);
 
-      // Rotate so intuitive +Z facade faces South (-Z in scene) toward the bay & default viewer camera
+      // +Z facade naturally faces South toward the bay & default viewer camera
       const model = new THREE.Group();
-      model.rotation.y = Math.PI;
       root.add(model);
 
       const haloMat = new THREE.MeshBasicMaterial({
@@ -1201,81 +1210,20 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         addChalkboardMenu(model, -8.6, 1.4, 8.4, matWood, matChalkboard, matCreamAwning);
         addBox(model, 2.2, 1.2, 1.6, 8.4, 2.0, 8.6, matWood);
         addSphere(model, 1.8, 0.8, 1.2, 8.4, 2.8, 8.6, matApricot);
-      } else if (spot.cat === "Pizza") {
-        // ---- Pizzerias (Da Michele, Sorbillo, 50 Kalò, Starita, Concettina) ----
-        const wallMat = pizzeriaPalette[pIdx++ % pizzeriaPalette.length];
-        const awningPrimary = spot.id === "kalo" ? matTealAwning : matCopper;
-        addBox(model, 23, 1.4, 20, 0, 0.7, 1.6, matPlinth);
-        // Main warm Neapolitan palazzo facade
-        addBox(model, 19, 18.6, 14, 0, 10.7, -0.8, wallMat);
-        addPitchedRoof(model, 19, 14, 20.0, 3.6, matRoof, matTrim, matRoofDark);
-        // Warm backlit brass signage frieze above the awning
-        addBox(model, 13.6, 1.45, 0.45, 0, 10.7, 6.32, matIron);
-        addBox(model, 12.6, 0.95, 0.56, 0, 10.7, 6.4, brassPlaqueMat);
-        // Striped canvas awning + warm festoon string lights draped across patio!
-        addStripedAwning(model, 17.2, 9.6, 6.2, 6, awningPrimary, matCreamAwning);
-        addFestoonString(model, -8.0, 8.0, 8.45, 9.2, 7, matIron, festoonBulbMat);
-        // Glowing amber shop windows + warm entrance doorway + brass sconces
-        addBox(model, 4.1, 5.5, 0.55, -5.5, 4.6, 6.25, windowAmberMat);
-        addBox(model, 4.1, 5.5, 0.55, 5.5, 4.6, 6.25, windowAmberMat);
-        addBox(model, 3.7, 6.5, 0.55, 0, 4.6, 6.25, doorwayGlowMat);
-        addCyl(model, 0.42, 1.15, -2.5, 6.9, 6.65, accentMat, true);
-        addCyl(model, 0.42, 1.15, 2.5, 6.9, 6.65, accentMat, true);
-        // Second-storey Neapolitan Juliet balconies with wrought-iron railings & shuttered French doors
-        for (const ux of [-5.6, 0, 5.6]) {
-          addShutteredWindow(model, ux, 15.2, 6.25, 2.6, 4.4, windowAmberMat, matShutter, matTrim);
-          addJulietBalcony(model, ux, 12.7, 6.25, 3.4, matIron, matTrim, matTerracottaPot, matFoliage);
-        }
-        // Terracotta planters with miniature Amalfi lemon trees flanking the entrance!
-        addPottedCitrusTree(model, -8.4, 1.4, 8.0, matTerracottaPot, matWood, matFoliage, matFoliageLight, matLemon);
-        addPottedCitrusTree(model, 8.4, 1.4, 8.0, matTerracottaPot, matWood, matFoliage, matFoliageLight, matLemon);
-        // Stacked wood-fired oven logs + chalkboard A-frame menu beside door
-        addFirewoodStack(model, -2.9, 1.4, 7.1, matWood, matFirewood);
-        addChalkboardMenu(model, 3.0, 1.4, 7.4, matWood, matChalkboard, matCreamAwning);
-        // Outdoor sidewalk bistro tables with tiny glowing candles
-        addBistroTable(model, -5.6, 1.4, 9.5, matParchment, matIron, matCopper, accentMat);
-        addBistroTable(model, 5.6, 1.4, 9.5, matParchment, matIron, matCopper, accentMat);
-        // Wood-fired oven brick chimney flue + clay chimney pot + animated steam wisps!
-        addBox(model, 2.5, 6.2, 2.5, 6.0, 24.4, -3.5, matRoofDark);
-        addBox(model, 3.0, 0.72, 3.0, 6.0, 27.7, -3.5, matTrim);
-        addCyl(model, 0.65, 1.45, 6.0, 28.7, -3.5, matTerracottaPot, true);
-        addSteamStack(model, steams, 6.0, 29.8, -3.5, 3, 9.8, 1.6, steamMat);
-      } else if (spot.cat === "Coffee") {
-        // ---- Coffee & Pastry bars (Mexico, Sansone, Diaz, Venti, Attanasio, Poppella, Esterina) ----
-        const wallMat = coffeePalette[cIdx++ % coffeePalette.length];
-        addBox(model, 21, 1.4, 19, 0, 0.7, 1.4, matPlinth);
-        addBox(model, 17.5, 17.0, 13.5, 0, 9.9, -0.8, wallMat);
-        addPitchedRoof(model, 17.5, 13.5, 18.4, 3.0, matRoof, matTrim, matRoofDark);
-        // Brass signage plaque above espresso bar awning
-        addBox(model, 11.4, 1.25, 0.42, 0, 10.2, 6.05, matWood);
-        addBox(model, 10.4, 0.82, 0.52, 0, 10.2, 6.14, brassPlaqueMat);
-        // Scalloped espresso-bar awning (warm walnut & cream) + soft festoon bulbs
-        addStripedAwning(model, 15.6, 9.2, 6.0, 5, matWood, matCreamAwning);
-        addFestoonString(model, -7.0, 7.0, 8.1, 8.95, 6, matIron, festoonBulbMat);
-        // Brass-framed pastry display vitrine glow + espresso counter entrance
-        addBox(model, 14.2, 5.9, 0.48, 0, 4.7, 6.0, matBrass);
-        addBox(model, 5.2, 4.9, 0.62, -3.8, 4.7, 6.12, windowAmberMat);
-        addBox(model, 3.4, 5.7, 0.62, 1.4, 4.4, 6.12, doorwayGlowMat);
-        addBox(model, 3.0, 4.8, 0.62, 5.3, 4.7, 6.12, windowAmberMat);
-        addCyl(model, 0.36, 1.0, -0.75, 6.8, 6.5, accentMat, true);
-        addCyl(model, 0.36, 1.0, 3.55, 6.8, 6.5, accentMat, true);
-        // Upper-storey shuttered windows with wrought-iron flower boxes
-        for (const ux of [-4.8, 0, 4.8]) {
-          addShutteredWindow(model, ux, 14.0, 6.0, 2.3, 3.7, windowAmberMat, matShutter, matTrim);
-          addBox(model, 2.4, 0.42, 0.58, ux, 11.95, 6.38, matIron);
-          addSphere(model, 2.2, 0.58, 0.68, ux, 12.35, 6.38, matFoliageLight);
-        }
-        // Potted citrus trees framing the cafe terrace
-        addPottedCitrusTree(model, -7.6, 1.4, 7.8, matTerracottaPot, matWood, matFoliage, matFoliageLight, matLemon);
-        addPottedCitrusTree(model, 7.6, 1.4, 7.8, matTerracottaPot, matWood, matFoliage, matFoliageLight, matLemon);
-        // Marble-top sidewalk bistro tables with tiny espresso cups!
-        addBistroTable(model, -4.6, 1.4, 9.0, matMarble, matIron, matWood, undefined, matCreamAwning);
-        addBistroTable(model, 4.6, 1.4, 9.0, matMarble, matIron, matWood, undefined, matCreamAwning);
-        // Subtle rising espresso steam wisps
-        addSteamStack(model, steams, 1.4, 10.8, 7.2, 2, 6.4, 1.08, steamMat);
+      } else if (
+        buildRestaurantDiorama(
+          dioramaCtx,
+          spot,
+          model,
+          accentMat,
+          (sx, sy, sz, count, rise, baseScale) =>
+            addSteamStack(model, steams, sx, sy, sz, count, rise, baseScale, steamMat!),
+        )
+      ) {
+        // Realistic bespoke or category-tailored 3D architectural restaurant/cafe diorama
       } else {
-        // ---- Trattorias (Mattonella, Tandem, Da Maria, Da Carmela) ----
-        const wallMat = trattoriaPalette[tIdx++ % trattoriaPalette.length];
+        // ---- Non-food Neapolitan Palazzo (Sights, Spas, Viewpoints) ----
+        const wallMat = palazzoPalette[tIdx++ % palazzoPalette.length];
         addBox(model, 22, 1.4, 19.5, 0, 0.7, 1.5, matPlinth);
         addBox(model, 18.5, 18.5, 14, 0, 10.6, -0.8, wallMat);
         addPitchedRoof(model, 18.5, 14, 19.8, 3.5, matRoof, matTrim, matRoofDark);
@@ -1465,6 +1413,28 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       vesuviusConeMat.color.setHex(0x9c6e4c);
     }
 
+    // Sync procedural diorama texture atlas and neon/oven accent emissives with lighting mood
+    dioramaAtlas?.setMood(state.mood, state.rainy);
+    if (dioramaCtx) {
+      if (state.mood === "evening") {
+        dioramaCtx.pal.neonGold.emissiveIntensity = 3.2;
+        dioramaCtx.pal.ovenGlow.emissiveIntensity = 2.6;
+        dioramaCtx.pal.passalacquaGold.emissiveIntensity = 1.4;
+      } else if (state.rainy) {
+        dioramaCtx.pal.neonGold.emissiveIntensity = 2.4;
+        dioramaCtx.pal.ovenGlow.emissiveIntensity = 2.0;
+        dioramaCtx.pal.passalacquaGold.emissiveIntensity = 0.9;
+      } else if (state.mood === "morning") {
+        dioramaCtx.pal.neonGold.emissiveIntensity = 1.05;
+        dioramaCtx.pal.ovenGlow.emissiveIntensity = 1.1;
+        dioramaCtx.pal.passalacquaGold.emissiveIntensity = 0.35;
+      } else {
+        dioramaCtx.pal.neonGold.emissiveIntensity = 1.9;
+        dioramaCtx.pal.ovenGlow.emissiveIntensity = 1.5;
+        dioramaCtx.pal.passalacquaGold.emissiveIntensity = 0.55;
+      }
+    }
+
     // Immediately sync resting emissive on each building's accent lanterns
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i];
@@ -1548,7 +1518,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       const cityLod = smoothstep(13.2, 14.9, zoom);
       const dayTripLod = smoothstep(9.2, 10.6, zoom);
       // Miniature architectural diorama scale at close street zoom so facades, awnings & tables stand proud of OSM blocks
-      const cityZoomScale = cityLod * (1.28 + 0.34 * smoothstep(15.2, 17.2, zoom));
+      const cityZoomScale = cityLod * (1.26 + 0.36 * smoothstep(15.2, 17.4, zoom));
       // Regional landmark scale for Vesuvius & Pompeii eases down as you zoom closer
       const dayTripScale = dayTripLod * (1.0 + 1.15 * (1 - smoothstep(10.5, 13.8, zoom)));
 
@@ -1671,6 +1641,10 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       ]) {
         if (sharedMat) materials.add(sharedMat);
       }
+      dioramaCtx?.dispose();
+      dioramaCtx = null;
+      dioramaAtlas?.dispose();
+      dioramaAtlas = null;
       for (const mat of materials) {
         mat.dispose();
       }
