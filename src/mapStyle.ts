@@ -1,0 +1,282 @@
+import type { StyleSpecification, ExpressionSpecification } from "maplibre-gl";
+
+// Driftwood / Warm Oak / Sea-Glass Teal map style over OpenFreeMap's free
+// OpenStreetMap vector tiles (no API key).
+export const TILE_SOURCE_URL = "https://tiles.openfreemap.org/planet";
+
+const P = {
+  driftwood: "#EAE0D2",
+  driftwoodDeep: "#D8C8B4",
+  oakLight: "#C8A986",
+  oak: "#B48D64",
+  oakDeep: "#9E774F",
+  teal: "#2F6D72",
+  tealDeep: "#1D4E52",
+  tealLight: "#4A8B8F",
+  copper: "#C76E3B",
+  parchment: "#F6F0E4",
+  parchmentLight: "#FBF7F0",
+  ink: "#3B2618",
+  inkSoft: "#5C4332",
+};
+
+const nameField: ExpressionSpecification = ["coalesce", ["get", "name:latin"], ["get", "name"]];
+
+const lineGeom: ExpressionSpecification = ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false];
+
+export const napoliStyle: StyleSpecification = {
+  version: 8,
+  name: "Napoli Driftwood",
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  sources: {
+    openmaptiles: {
+      type: "vector",
+      url: TILE_SOURCE_URL,
+      attribution:
+        '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
+    },
+  },
+  light: { anchor: "viewport", color: "#FFF4E2", intensity: 0.35, position: [1.2, 200, 35] },
+  layers: [
+    { id: "background", type: "background", paint: { "background-color": P.driftwood } },
+    {
+      id: "landcover-green",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "landcover",
+      filter: ["match", ["get", "class"], ["wood", "grass"], true, false],
+      paint: { "fill-color": "#DCD3B4", "fill-opacity": 0.7 },
+    },
+    {
+      id: "park",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "park",
+      paint: { "fill-color": "#D9D0B0", "fill-opacity": 0.75 },
+    },
+    {
+      id: "landuse-built",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "landuse",
+      filter: ["match", ["get", "class"], ["residential", "commercial", "industrial", "retail"], true, false],
+      paint: { "fill-color": "#E6DAC8", "fill-opacity": 0.55 },
+    },
+    {
+      id: "landcover-sand",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "landcover",
+      filter: ["==", ["get", "class"], "sand"],
+      paint: { "fill-color": "#E8D6B0" },
+    },
+    {
+      id: "water",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "water",
+      filter: ["!=", ["get", "brunnel"], "tunnel"],
+      paint: { "fill-color": P.teal },
+    },
+    {
+      id: "waterway",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "waterway",
+      paint: { "line-color": P.tealLight, "line-width": 1 },
+    },
+    {
+      id: "pier",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      filter: ["==", ["get", "class"], "pier"],
+      paint: { "fill-color": P.driftwoodDeep },
+    },
+    // Roads: soft casing then parchment fill
+    {
+      id: "road-path",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 14,
+      filter: ["all", lineGeom, ["match", ["get", "class"], ["path", "pedestrian", "track"], true, false]],
+      paint: {
+        "line-color": P.parchment,
+        "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 14, 0.8, 18, 5],
+        "line-dasharray": [2, 1.2],
+      },
+    },
+    {
+      id: "road-casing",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 11,
+      filter: [
+        "all",
+        lineGeom,
+        ["match", ["get", "class"], ["minor", "service", "secondary", "tertiary", "primary", "trunk", "motorway"], true, false],
+      ],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": P.driftwoodDeep,
+        "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 11, 1.2, 14, 4, 18, 22],
+      },
+    },
+    {
+      id: "road-minor",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 12,
+      filter: ["all", lineGeom, ["match", ["get", "class"], ["minor", "service"], true, false]],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": P.parchmentLight,
+        "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 12, 0.4, 14, 2.4, 18, 17],
+      },
+    },
+    {
+      id: "road-major",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 9,
+      filter: [
+        "all",
+        lineGeom,
+        ["match", ["get", "class"], ["secondary", "tertiary", "primary", "trunk", "motorway"], true, false],
+      ],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#FFFCF5",
+        "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 9, 0.6, 14, 3.6, 18, 20],
+      },
+    },
+    {
+      id: "rail",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 12,
+      filter: ["all", lineGeom, ["==", ["get", "class"], "rail"]],
+      paint: {
+        "line-color": "#B9A58A",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 18, 3],
+        "line-dasharray": [3, 2],
+      },
+    },
+    // Flat building footprints at lower zooms, extruded 3D buildings from z14.
+    {
+      id: "building-flat",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "building",
+      minzoom: 13,
+      maxzoom: 14,
+      paint: { "fill-color": P.oakLight, "fill-outline-color": P.oak },
+    },
+    {
+      id: "building-3d",
+      type: "fill-extrusion",
+      source: "openmaptiles",
+      "source-layer": "building",
+      minzoom: 14,
+      filter: ["!", ["has", "hide_3d"]],
+      paint: {
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+        "fill-extrusion-height": ["coalesce", ["get", "render_height"], 9],
+        "fill-extrusion-color": [
+          "interpolate",
+          ["linear"],
+          ["coalesce", ["get", "render_height"], 9],
+          0, "#D2B694",
+          10, P.oakLight,
+          20, P.oak,
+          35, P.oakDeep,
+          60, "#8A6642",
+        ],
+        "fill-extrusion-opacity": 0.94,
+        "fill-extrusion-vertical-gradient": true,
+      },
+    },
+    // Labels
+    {
+      id: "road-label-minor",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "transportation_name",
+      minzoom: 15,
+      filter: ["match", ["get", "class"], ["minor", "service", "path", "pedestrian", "track"], true, false],
+      layout: {
+        "symbol-placement": "line",
+        "text-field": nameField,
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 15, 10, 18, 12.5],
+        "text-max-angle": 30,
+      },
+      paint: { "text-color": P.inkSoft, "text-halo-color": P.parchmentLight, "text-halo-width": 1.4 },
+    },
+    {
+      id: "road-label-major",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "transportation_name",
+      minzoom: 13,
+      filter: ["match", ["get", "class"], ["secondary", "tertiary", "primary", "trunk", "motorway"], true, false],
+      layout: {
+        "symbol-placement": "line",
+        "text-field": nameField,
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10.5, 18, 13.5],
+        "text-max-angle": 30,
+      },
+      paint: { "text-color": P.ink, "text-halo-color": P.parchmentLight, "text-halo-width": 1.6 },
+    },
+    {
+      id: "water-label",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "water_name",
+      layout: {
+        "text-field": nameField,
+        "text-font": ["Noto Sans Italic"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 14, 16],
+        "text-letter-spacing": 0.12,
+      },
+      paint: { "text-color": "#DCEBE8", "text-halo-color": P.tealDeep, "text-halo-width": 1 },
+    },
+    {
+      id: "place-neighbourhood",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "place",
+      minzoom: 12,
+      maxzoom: 17,
+      filter: ["match", ["get", "class"], ["suburb", "neighbourhood", "quarter"], true, false],
+      layout: {
+        "text-field": nameField,
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 16, 14],
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.14,
+        "text-max-width": 8,
+      },
+      paint: { "text-color": "#7A5A3E", "text-halo-color": P.parchment, "text-halo-width": 1.5, "text-opacity": 0.85 },
+    },
+    {
+      id: "place-town",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "place",
+      filter: ["match", ["get", "class"], ["city", "town", "village"], true, false],
+      layout: {
+        "text-field": nameField,
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 14, 18],
+      },
+      paint: { "text-color": P.ink, "text-halo-color": P.parchmentLight, "text-halo-width": 1.6 },
+    },
+  ],
+};

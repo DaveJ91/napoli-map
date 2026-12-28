@@ -1,0 +1,591 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Map as MLMap,
+  Marker,
+  setWorkerUrl,
+  type StyleSpecification,
+} from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import "maplibre-gl/dist/maplibre-gl.css";
+import {
+  BookOpen,
+  Check,
+  ChevronRight,
+  Coffee,
+  Compass,
+  Landmark,
+  List,
+  LocateFixed,
+  MapPin,
+  Minus,
+  Navigation,
+  Pizza,
+  Plus,
+  Stamp,
+  UtensilsCrossed,
+  X,
+} from "lucide-react";
+import { CATS, OPENING_NOTES, PRESETS, SPOTS, mapsUrl, type Cat, type Preset, type Spot } from "./spots";
+import { napoliStyle } from "./mapStyle";
+import "./App.css";
+
+// MapLibre v6 loads its worker from a separate file; bundle it through Vite so it
+// resolves correctly under the GitHub Pages base path.
+setWorkerUrl(workerUrl);
+
+const STORE_KEY = "napoli-map:visited:v1";
+const TILT_3D = 55;
+
+type Visited = Record<string, boolean>;
+type DrawerTab = "directory" | "days";
+type VisitFilter = "all" | "todo" | "done";
+
+function loadVisited(): Visited {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object") return parsed as Visited;
+  } catch {
+    /* storage unavailable */
+  }
+  return {};
+}
+
+function catIcon(cat: Cat, size = 14) {
+  switch (cat) {
+    case "Pizza":
+      return <Pizza size={size} strokeWidth={1.8} />;
+    case "Coffee":
+      return <Coffee size={size} strokeWidth={1.8} />;
+    case "Eats":
+      return <UtensilsCrossed size={size} strokeWidth={1.8} />;
+    case "Sights":
+      return <Landmark size={size} strokeWidth={1.8} />;
+  }
+}
+
+function zoomForSpan(map: MLMap, span: number, lat: number) {
+  const w = map.getContainer().clientWidth || 800;
+  const mpp0 = 156543.03392 * Math.cos((lat * Math.PI) / 180);
+  return Math.max(9, Math.min(17.5, Math.log2((mpp0 * w) / span)));
+}
+
+function isMobile() {
+  return window.innerWidth < 760;
+}
+
+export default function App() {
+  const mapNode = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<MLMap | null>(null);
+  const markersRef = useRef<Map<string, { marker: Marker; el: HTMLButtonElement }>>(new Map());
+  const gpsMarkerRef = useRef<Marker | null>(null);
+  const watchRef = useRef<number | null>(null);
+
+  const [ready, setReady] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"All" | Cat>("All");
+  const [preset, setPreset] = useState<string>("all");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [visited, setVisited] = useState<Visited>(() => loadVisited());
+  const [is3D, setIs3D] = useState(true);
+  const [bearing, setBearing] = useState(0);
+  const [drawer, setDrawer] = useState<DrawerTab | null>(null);
+  const [visitFilter, setVisitFilter] = useState<VisitFilter>("all");
+  const [dirCat, setDirCat] = useState<"All" | Cat>("All");
+  const [gpsState, setGpsState] = useState<"off" | "locating" | "on">("off");
+  const [toast, setToast] = useState<string | null>(null);
+
+  const selectedSpot = SPOTS.find((s) => s.id === selected) ?? null;
+  const cardRef = useRef<HTMLElement | null>(null);
+  const appRef = useRef<HTMLDivElement | null>(null);
+
+  // Track the bottom sheet height so mobile map controls can sit just above it.
+  useEffect(() => {
+    const card = cardRef.current;
+    const app = appRef.current;
+    if (!card || !app) return;
+    const update = () => app.style.setProperty("--card-h", card.offsetHeight + "px");
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(card);
+    return () => ro.disconnect();
+  }, [selected]);
+  const visitedCount = SPOTS.filter((s) => visited[s.id]).length;
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 4200);
+  }, []);
+
+  // Persist visited stamps.
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(visited));
+    } catch {
+      /* ignore */
+    }
+  }, [visited]);
+
+  const flyToSpot = useCallback((s: Spot) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const mobile = isMobile();
+    map.flyTo({
+      center: [s.lng, s.lat],
+      zoom: Math.max(map.getZoom(), 16.6),
+      pitch: map.getPitch() < 5 ? 0 : Math.max(map.getPitch(), 50),
+      duration: 1400,
+      curve: 1.3,
+      padding: mobile ? { top: 120, bottom: 330, left: 0, right: 0 } : { top: 110, bottom: 0, left: 0, right: 380 },
+      essential: true,
+    });
+  }, []);
+
+  const selectSpot = useCallback(
+    (id: string, fly = true) => {
+      const s = SPOTS.find((q) => q.id === id);
+      if (!s) return;
+      setSelected(id);
+      setPreset("");
+      if (filter !== "All" && s.cat !== filter) setFilter("All");
+      if (fly) flyToSpot(s);
+    },
+    [filter, flyToSpot],
+  );
+  const selectRef = useRef(selectSpot);
+  selectRef.current = selectSpot;
+
+  // Create the map once.
+  useEffect(() => {
+    if (!mapNode.current || mapRef.current) return;
+    const all = PRESETS[0];
+    let map: MLMap;
+    try {
+      map = new MLMap({
+        container: mapNode.current,
+        style: napoliStyle as StyleSpecification,
+        center: [all.lng, all.lat],
+        zoom: 11.5,
+        pitch: all.pitch,
+        bearing: all.bearing,
+        maxPitch: 70,
+        minZoom: 9,
+        maxZoom: 19,
+        attributionControl: { compact: true },
+        canvasContextAttributes: { antialias: true },
+      });
+    } catch (e) {
+      setMapError("This browser could not start the 3D map (WebGL unavailable).");
+      console.error(e);
+      return;
+    }
+    mapRef.current = map;
+    (window as unknown as { __napoliMap?: MLMap }).__napoliMap = map;
+
+    map.on("load", () => {
+      setReady(true);
+      map.jumpTo({ zoom: zoomForSpan(map, all.span, all.lat) });
+    });
+    map.on("rotate", () => setBearing(map.getBearing()));
+    map.on("pitchend", () => setIs3D(map.getPitch() > 5));
+    map.on("error", (e) => {
+      console.warn("Map error:", e.error?.message ?? e);
+    });
+    map.on("dragstart", () => setPreset(""));
+
+    // Pins
+    for (const s of SPOTS) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "pin";
+      el.dataset.spot = s.id;
+      el.dataset.cat = s.cat;
+      el.setAttribute("aria-label", s.name);
+      el.innerHTML =
+        '<span class="pin-glow"></span>' +
+        '<span class="pin-head"><span class="pin-dot"></span><span class="pin-check">&#10003;</span></span>' +
+        '<span class="pin-stem"></span>' +
+        '<span class="pin-label"></span>';
+      (el.querySelector(".pin-label") as HTMLElement).textContent = s.name;
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        selectRef.current(s.id);
+      });
+      const marker = new Marker({ element: el, anchor: "bottom" }).setLngLat([s.lng, s.lat]).addTo(map);
+      markersRef.current.set(s.id, { marker, el });
+    }
+
+    map.on("click", () => setSelected(null));
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Reflect filter, selection and visited state on pins.
+  useEffect(() => {
+    markersRef.current.forEach(({ el }, id) => {
+      const s = SPOTS.find((q) => q.id === id)!;
+      const hidden = filter !== "All" && s.cat !== filter;
+      el.classList.toggle("is-hidden", hidden);
+      el.classList.toggle("is-selected", selected === id);
+      el.classList.toggle("is-visited", !!visited[id]);
+      el.classList.toggle("show-label", selected === id);
+    });
+  }, [filter, selected, visited, ready]);
+
+  const goPreset = (p: Preset) => {
+    const map = mapRef.current;
+    if (!map) return;
+    setPreset(p.id);
+    setSelected(null);
+    const pitch = is3D ? p.pitch : 0;
+    map.flyTo({
+      center: [p.lng, p.lat],
+      zoom: zoomForSpan(map, p.span, p.lat),
+      pitch,
+      bearing: p.bearing,
+      duration: 1800,
+      padding: { top: 0, bottom: 0, left: 0, right: 0 },
+      essential: true,
+    });
+  };
+
+  const toggle3D = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    const next = !is3D;
+    setIs3D(next);
+    map.easeTo({ pitch: next ? TILT_3D : 0, duration: 700 });
+  };
+
+  const resetNorth = () => {
+    mapRef.current?.easeTo({ bearing: 0, duration: 500 });
+  };
+
+  const toggleGps = () => {
+    if (gpsState === "on") {
+      if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+      watchRef.current = null;
+      gpsMarkerRef.current?.remove();
+      gpsMarkerRef.current = null;
+      setGpsState("off");
+      return;
+    }
+    if (!("geolocation" in navigator)) {
+      showToast("Location is not available in this browser.");
+      return;
+    }
+    setGpsState("locating");
+    let first = true;
+    watchRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const map = mapRef.current;
+        if (!map) return;
+        const ll: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+        if (!gpsMarkerRef.current) {
+          const el = document.createElement("div");
+          el.className = "gps-dot";
+          el.innerHTML = '<span class="gps-pulse"></span><span class="gps-core"></span>';
+          gpsMarkerRef.current = new Marker({ element: el }).setLngLat(ll).addTo(map);
+        } else {
+          gpsMarkerRef.current.setLngLat(ll);
+        }
+        setGpsState("on");
+        if (first) {
+          first = false;
+          map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 16), duration: 1400, essential: true });
+        }
+      },
+      (err) => {
+        setGpsState("off");
+        watchRef.current = null;
+        if (err.code === err.PERMISSION_DENIED) {
+          showToast("Location permission denied. Allow location access to see where you are.");
+        } else {
+          showToast("Could not get your location right now. Try again in a moment.");
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    );
+  };
+
+  const toggleVisited = (id: string) => setVisited((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const dirSpots = useMemo(
+    () =>
+      SPOTS.filter((s) => (dirCat === "All" || s.cat === dirCat)).filter((s) =>
+        visitFilter === "all" ? true : visitFilter === "done" ? !!visited[s.id] : !visited[s.id],
+      ),
+    [dirCat, visitFilter, visited],
+  );
+
+  const openFromList = (id: string) => {
+    setDrawer(null);
+    selectSpot(id);
+  };
+
+  return (
+    <div ref={appRef} className={"app" + (selectedSpot ? " has-card" : "") + (drawer ? " has-drawer" : "")}>
+      <div ref={mapNode} className="map" />
+      {mapError && <div className="map-error">{mapError}</div>}
+
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-text">
+            <h1>Napoli</h1>
+            <p>David &amp; Alejandra · Fri 15 to Mon 18 Jan 2027</p>
+          </div>
+          <div className="brand-actions">
+            <button
+              type="button"
+              className={"icon-btn" + (drawer === "directory" ? " is-active" : "")}
+              aria-label="Spot directory"
+              onClick={() => setDrawer(drawer === "directory" ? null : "directory")}
+            >
+              <List size={18} strokeWidth={1.9} />
+            </button>
+            <button
+              type="button"
+              className={"icon-btn" + (drawer === "days" ? " is-active" : "")}
+              aria-label="Opening days, Fri to Mon"
+              onClick={() => setDrawer(drawer === "days" ? null : "days")}
+            >
+              <BookOpen size={18} strokeWidth={1.9} />
+            </button>
+          </div>
+        </div>
+
+        <div className="pill-row" role="group" aria-label="Category filter">
+          {CATS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={"pill" + (filter === c ? " is-active" : "")}
+              aria-pressed={filter === c}
+              onClick={() => setFilter(c)}
+            >
+              {c !== "All" && catIcon(c, 13)}
+              <span>{c}</span>
+            </button>
+          ))}
+          <span className="progress-chip" title="Spots stamped as visited">
+            <Stamp size={13} strokeWidth={1.9} />
+            {visitedCount} / {SPOTS.length}
+          </span>
+        </div>
+
+        <div className="pill-row hoods" role="group" aria-label="Neighbourhood">
+          {PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={"pill pill-ghost" + (preset === p.id ? " is-active" : "")}
+              onClick={() => goPreset(p)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="controls" aria-label="Map controls">
+        <button type="button" className="ctl ctl-mode" onClick={toggle3D} aria-label={is3D ? "Switch to 2D" : "Switch to 3D"}>
+          {is3D ? "2D" : "3D"}
+        </button>
+        <div className="ctl-group">
+          <button type="button" className="ctl" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn({ duration: 300 })}>
+            <Plus size={18} strokeWidth={2} />
+          </button>
+          <button type="button" className="ctl" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut({ duration: 300 })}>
+            <Minus size={18} strokeWidth={2} />
+          </button>
+        </div>
+        <button type="button" className="ctl" aria-label="Reset north" onClick={resetNorth}>
+          <Compass size={19} strokeWidth={1.8} style={{ transform: `rotate(${-bearing}deg)`, transition: "transform 120ms linear" }} />
+        </button>
+        <button
+          type="button"
+          className={"ctl ctl-gps" + (gpsState === "on" ? " is-active" : "") + (gpsState === "locating" ? " is-busy" : "")}
+          aria-label={gpsState === "on" ? "Hide my location" : "Show my location"}
+          onClick={toggleGps}
+        >
+          <LocateFixed size={18} strokeWidth={1.9} />
+        </button>
+      </div>
+
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+
+      {selectedSpot && (
+        <aside ref={cardRef} className="card" aria-live="polite" data-spot={selectedSpot.id}>
+          <div className="card-grip" />
+          <button type="button" className="card-close" aria-label="Close card" onClick={() => setSelected(null)}>
+            <X size={17} strokeWidth={2} />
+          </button>
+          <div className="card-kicker">
+            <span className="tag">
+              {catIcon(selectedSpot.cat, 12)}
+              {selectedSpot.cat}
+              {selectedSpot.starter ? " · starter pick" : ""}
+            </span>
+            {selectedSpot.caveat && <span className="badge">{selectedSpot.caveat}</span>}
+            {visited[selectedSpot.id] && <span className="stamp-mini">Visited</span>}
+          </div>
+          <h2>{selectedSpot.name}</h2>
+          <p className="card-address">
+            <MapPin size={14} strokeWidth={1.8} />
+            <span>
+              {selectedSpot.address} <span className="muted">· {selectedSpot.area}</span>
+            </span>
+          </p>
+          <p className="card-tip">{selectedSpot.tip}</p>
+          {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id) && (
+            <p className="card-days">
+              <strong>Fri 15 to Mon 18 Jan:</strong> {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id)!.note}
+            </p>
+          )}
+          <div className="card-actions">
+            <button
+              type="button"
+              className={"btn btn-copper" + (visited[selectedSpot.id] ? " is-stamped" : "")}
+              onClick={() => toggleVisited(selectedSpot.id)}
+              aria-pressed={!!visited[selectedSpot.id]}
+            >
+              {visited[selectedSpot.id] ? <Check size={16} strokeWidth={2.4} /> : <Stamp size={16} strokeWidth={1.9} />}
+              {visited[selectedSpot.id] ? "Stamped · tap to undo" : "Mark Visited"}
+            </button>
+            <a className="btn btn-teal" href={mapsUrl(selectedSpot)} target="_blank" rel="noopener noreferrer">
+              <Navigation size={15} strokeWidth={2} />
+              Open in Google Maps
+            </a>
+          </div>
+        </aside>
+      )}
+
+      {drawer && (
+        <>
+          <div className="scrim" onClick={() => setDrawer(null)} />
+          <section className="drawer" aria-label="Spot directory">
+            <div className="drawer-head">
+              <div className="tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={drawer === "directory"}
+                  className={"tab" + (drawer === "directory" ? " is-active" : "")}
+                  onClick={() => setDrawer("directory")}
+                >
+                  Directory
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={drawer === "days"}
+                  className={"tab" + (drawer === "days" ? " is-active" : "")}
+                  onClick={() => setDrawer("days")}
+                >
+                  Opening days
+                </button>
+              </div>
+              <button type="button" className="card-close in-flow" aria-label="Close directory" onClick={() => setDrawer(null)}>
+                <X size={17} strokeWidth={2} />
+              </button>
+            </div>
+
+            {drawer === "directory" ? (
+              <>
+                <div className="drawer-progress">
+                  <div className="drawer-progress-text">
+                    <span className="big">
+                      {visitedCount} / {SPOTS.length}
+                    </span>{" "}
+                    stamped
+                  </div>
+                  <div className="bar">
+                    <div className="bar-fill" style={{ width: `${(visitedCount / SPOTS.length) * 100}%` }} />
+                  </div>
+                </div>
+                <div className="pill-row drawer-filters">
+                  {CATS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={"pill pill-sm" + (dirCat === c ? " is-active" : "")}
+                      onClick={() => setDirCat(c)}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <div className="seg" role="group" aria-label="Visited filter">
+                  {(
+                    [
+                      ["all", "All"],
+                      ["todo", "Not yet"],
+                      ["done", "Stamped"],
+                    ] as [VisitFilter, string][]
+                  ).map(([k, label]) => (
+                    <button key={k} type="button" className={visitFilter === k ? "is-active" : ""} onClick={() => setVisitFilter(k)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <ul className="spot-list">
+                  {dirSpots.map((s) => (
+                    <li key={s.id}>
+                      <button type="button" className={"spot-row" + (visited[s.id] ? " is-visited" : "")} onClick={() => openFromList(s.id)}>
+                        <span className={"row-mark" + (visited[s.id] ? " is-done" : "")}>
+                          {visited[s.id] ? <Check size={13} strokeWidth={2.6} /> : catIcon(s.cat, 14)}
+                        </span>
+                        <span className="row-main">
+                          <span className="row-name">{s.name}</span>
+                          <span className="row-sub">
+                            {s.address} · {s.area}
+                          </span>
+                        </span>
+                        {s.caveat && <span className="badge badge-sm">{s.caveat}</span>}
+                        <ChevronRight size={16} className="row-chev" />
+                      </button>
+                    </li>
+                  ))}
+                  {dirSpots.length === 0 && <li className="empty">Nothing here yet.</li>}
+                </ul>
+              </>
+            ) : (
+              <div className="days">
+                <h2>Opening days, Fri 15 to Mon 18 Jan</h2>
+                <p className="days-intro">What the listings say for the four trip days. Worth a quick check before heading out.</p>
+                <ul className="days-list">
+                  {OPENING_NOTES.map((n) => {
+                    const s = SPOTS.find((q) => q.id === n.spotId);
+                    return (
+                      <li key={n.spotId}>
+                        <button type="button" className="day-row" onClick={() => openFromList(n.spotId)}>
+                          <span className="day-name">
+                            {s && catIcon(s.cat, 14)}
+                            {n.name}
+                            {visited[n.spotId] && <span className="stamp-mini">Visited</span>}
+                          </span>
+                          <span className="day-note">{n.note}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="days-foot">
+                  Cappella Sansevero requires a booking, and online tickets open 60 days ahead, so a slot for the trip can be booked now.
+                </p>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
