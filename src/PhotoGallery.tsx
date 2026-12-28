@@ -23,8 +23,15 @@ function PhotoGalleryInner({ spotId, spotName, cat }: Props) {
       const url = photoUrl(p.src);
       const img = new Image();
       img.decoding = "async";
-      img.onload = () => {
+      const markReady = () => {
         if (alive) setLoadedSrcs((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+      };
+      img.onload = () => {
+        if (typeof img.decode === "function") {
+          img.decode().then(markReady, markReady);
+        } else {
+          markReady();
+        }
       };
       img.src = url;
       if (img.complete && img.naturalWidth > 0) {

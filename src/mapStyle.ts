@@ -104,6 +104,13 @@ export const napoliStyle: StyleSpecification = {
       tileSize: 256,
       maxzoom: 15,
     },
+    "naples-hillshade-dem": {
+      type: "raster-dem",
+      tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+      encoding: "terrarium",
+      tileSize: 256,
+      maxzoom: 15,
+    },
     openmaptiles: {
       type: "vector",
       url: TILE_SOURCE_URL,
@@ -366,7 +373,7 @@ export const napoliStyle: StyleSpecification = {
     {
       id: "naples-hillshade",
       type: "hillshade",
-      source: "naples-dem",
+      source: "naples-hillshade-dem",
       paint: {
         "hillshade-illumination-anchor": "viewport",
         "hillshade-highlight-color": "#FFF8EE",

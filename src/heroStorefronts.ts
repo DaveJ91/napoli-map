@@ -1353,6 +1353,27 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     }
   }
 
+  const elevCache = new Map<string, number>();
+  let elevTimer: number | null = null;
+  function refreshTerrainElevations() {
+    if (!mapRef) return;
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      const elev = mapRef.queryTerrainElevation?.([e.spot.lng, e.spot.lat]);
+      if (typeof elev === "number" && Number.isFinite(elev)) {
+        elevCache.set(e.id, elev);
+        e.root.position.y = elev;
+      }
+    }
+  }
+  function scheduleElevationRefresh() {
+    if (elevTimer !== null) return;
+    elevTimer = window.setTimeout(() => {
+      elevTimer = null;
+      refreshTerrainElevations();
+    }, 180);
+  }
+
   const layer: CustomLayerInterface = {
     id: "hero-storefronts",
     type: "custom",
@@ -1368,12 +1389,18 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       renderer.autoClear = false;
       buildScene();
       applyLightingMood();
+      map.on("idle", scheduleElevationRefresh);
+      map.on("sourcedata", (ev) => {
+        if (ev.sourceId === "naples-dem" && ev.isSourceLoaded) scheduleElevationRefresh();
+      });
+      scheduleElevationRefresh();
     },
 
     render(_gl: WebGL2RenderingContext, options: CustomRenderMethodInput) {
       if (!renderer || !scene || !camera || !mapRef) return;
 
       const zoom = mapRef.getZoom();
+      if (zoom < 9.2) return;
       const now = performance.now() * 0.001;
       const reduced = !!reducedMotionQuery?.matches;
       const cityLod = smoothstep(13.2, 14.9, zoom);
@@ -1393,9 +1420,9 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
           continue;
         }
         e.root.visible = true;
-        const terrElev = mapRef.queryTerrainElevation?.([e.spot.lng, e.spot.lat]);
-        if (typeof terrElev === "number" && Number.isFinite(terrElev)) {
-          e.root.position.y = terrElev;
+        const cachedElev = elevCache.get(e.id);
+        if (cachedElev !== undefined) {
+          e.root.position.y = cachedElev;
         }
 
         const isActive = state.selectedId === e.id || state.hoveredId === e.id;

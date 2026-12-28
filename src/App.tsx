@@ -281,7 +281,7 @@ export default function App() {
   const heroLayerRef = useRef<{ setState: (next: Partial<HeroStorefrontState>) => void } | null>(null);
   const [ready, setReady] = useState(false);
   const [curtainHidden, setCurtainHidden] = useState(false);
-  const [hovered, setHovered] = useState<string | null>(null);
+  const hoveredRef = useRef<string | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"All" | Cat>("All");
   const [preset, setPreset] = useState<string>("all");
@@ -661,7 +661,15 @@ export default function App() {
         else placed.push(r);
       }
     };
-    map.on("moveend", declutter);
+    const setMoving = (moving: boolean) => {
+      (window as unknown as { __napoliMapMoving?: boolean }).__napoliMapMoving = moving;
+      window.dispatchEvent(new Event("napoli-map-move"));
+    };
+    map.on("movestart", () => setMoving(true));
+    map.on("moveend", () => {
+      setMoving(false);
+      declutter();
+    });
     map.on("zoomend", declutter);
     window.setTimeout(declutter, 1500);
     setMapZoom(map.getZoom());
@@ -694,8 +702,16 @@ export default function App() {
         ev.stopPropagation();
         selectRef.current(s.id);
       });
-      el.addEventListener("mouseenter", () => setHovered(s.id));
-      el.addEventListener("mouseleave", () => setHovered((cur) => (cur === s.id ? null : cur)));
+      el.addEventListener("mouseenter", () => {
+        hoveredRef.current = s.id;
+        heroLayerRef.current?.setState({ hoveredId: s.id });
+      });
+      el.addEventListener("mouseleave", () => {
+        if (hoveredRef.current === s.id) {
+          hoveredRef.current = null;
+          heroLayerRef.current?.setState({ hoveredId: null });
+        }
+      });
       const marker = new Marker({ element: el, anchor: "bottom" }).setLngLat([s.lng, s.lat]).addTo(map);
       markersRef.current.set(s.id, { marker, el });
     }
@@ -794,13 +810,13 @@ export default function App() {
         : new Set(stopsForDay(dayFilter).map((s) => s.id));
     heroLayerRef.current?.setState({
       selectedId: selected,
-      hoveredId: hovered,
+      hoveredId: hoveredRef.current,
       rainy,
       mood,
       dayFilter: procida ? "procida" : dayFilter,
       dayMatchIds,
     });
-  }, [selected, hovered, rainy, mood, dayFilter, stopsForDay, ready, procida]);
+  }, [selected, rainy, mood, dayFilter, stopsForDay, ready, procida]);
 
   // Lighting mood (Morning Espresso / Golden Hour / Evening Lanterns) + Rainy weather shift.
   useEffect(() => {
@@ -1419,7 +1435,7 @@ export default function App() {
         setSelected(null);
         setSelectedCustom(null);
         setSelectedStory(st);
-        map.flyTo({ center: [st.lng, st.lat], zoom: Math.max(map.getZoom(), 15.8), pitch: is3D ? 48 : 0, duration: 900, essential: true });
+        map.flyTo({ center: [st.lng, st.lat], zoom: Math.max(map.getZoom(), 15.8), pitch: map.getPitch() > 5 ? 48 : 0, duration: 900, essential: true });
       });
       const marker = new Marker({ element: btn, anchor: "bottom" }).setLngLat([st.lng, st.lat]).addTo(map);
       storyMarkersRef.current.push(marker);
@@ -1428,7 +1444,7 @@ export default function App() {
       for (const m of storyMarkersRef.current) m.remove();
       storyMarkersRef.current = [];
     };
-  }, [showStories, ready, is3D]);
+  }, [showStories, ready]);
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -2457,7 +2473,7 @@ export default function App() {
           <button type="button" className="card-close" aria-label="Close card" onClick={() => setSelected(null)}>
             <X size={17} strokeWidth={2} />
           </button>
-          <PhotoGallery key={selectedSpot.id} spotId={selectedSpot.id} spotName={selectedSpot.name} cat={selectedSpot.cat} />
+          <PhotoGallery spotId={selectedSpot.id} spotName={selectedSpot.name} cat={selectedSpot.cat} />
           <div className="card-kicker">
             <span className="tag">
               {catIcon(selectedSpot.cat, 12)}
