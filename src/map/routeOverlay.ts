@@ -1,6 +1,12 @@
-import { LngLatBounds, Marker, type Map as MLMap } from "maplibre-gl";
+import {
+  LngLatBounds,
+  Marker,
+  type ExpressionSpecification,
+  type Map as MLMap,
+  type SkySpecification,
+} from "maplibre-gl";
 import type { LightingMood, Player, WalkRoute } from "../coupleFeatures";
-import { napoliStyle, overviewLayerColor } from "../mapStyle";
+import { GOLDEN_SKY, napoliStyle, overviewLayerColor } from "../mapStyle";
 import { RUN_ROUTES } from "../runsAndTours";
 import { SPOT_BY_ID, SPOTS, type Spot } from "../spots";
 
@@ -74,6 +80,46 @@ export function addAreaLabels(map: MLMap): void {
   }
 }
 
+const MORNING_SKY: SkySpecification = {
+  "sky-color": "#6EAAD6",
+  "sky-horizon-blend": 0.58,
+  "horizon-color": "#E9F1F2",
+  "horizon-fog-blend": 0.75,
+  "fog-color": "#F3EFE4",
+  "fog-ground-blend": 0.68,
+};
+
+const EVENING_SKY: SkySpecification = {
+  "sky-color": "#111A30",
+  "sky-horizon-blend": 0.62,
+  "horizon-color": "#2C3B5E",
+  "horizon-fog-blend": 0.78,
+  "fog-color": "#1E283D",
+  "fog-ground-blend": 0.58,
+};
+
+const EVENING_RAIN_SKY: SkySpecification = {
+  "sky-color": "#141D2D",
+  "sky-horizon-blend": 0.68,
+  "horizon-color": "#28364A",
+  "horizon-fog-blend": 0.84,
+  "fog-color": "#1D2634",
+  "fog-ground-blend": 0.46,
+};
+
+const RAINY_SKY: SkySpecification = {
+  "sky-color": "#7E949E",
+  "sky-horizon-blend": 0.72,
+  "horizon-color": "#BCC9CC",
+  "horizon-fog-blend": 0.85,
+  "fog-color": "#CBD4D4",
+  "fog-ground-blend": 0.44,
+};
+
+function shadowOpacity(peak: number): ExpressionSpecification {
+  return ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15.5, peak];
+}
+
 export function applyMapAtmosphere(map: MLMap, mood: LightingMood, rainy: boolean): void {
   const setPaint = (layer: string, prop: string, value: unknown) => {
     if (map.getLayer(layer)) map.setPaintProperty(layer, prop as never, value as never);
@@ -85,7 +131,8 @@ export function applyMapAtmosphere(map: MLMap, mood: LightingMood, rainy: boolea
     }
   };
   if (mood === "evening") {
-    map.setLight({ anchor: "map", color: "#8BA3C7", intensity: 0.28, position: [1.25, 210, 48] });
+    map.setSky(rainy ? EVENING_RAIN_SKY : EVENING_SKY);
+    map.setLight({ anchor: "map", color: "#8BA3C7", intensity: 0.3, position: [1.25, 210, 48] });
     setPaint("background", "background-color", rainy ? "#222731" : "#272B36");
     setPaint("landuse-built", "fill-color", "#2E3340");
     setPaint("piazza", "fill-color", "#353B49");
@@ -95,8 +142,16 @@ export function applyMapAtmosphere(map: MLMap, mood: LightingMood, rainy: boolea
     setPaint("road-minor", "line-color", "#363C4B");
     setPaint("lane-footway", "line-color", "#323846");
     setPaint("water", "fill-color", "#142B38");
+    setPaint("shore-deep-band", "line-color", "#173242");
     setPaint("shore-shallow", "line-color", "#1E3F50");
     setPaint("shore-shallow-wide", "line-color", "#193544");
+    setPaint("shore-edge", "line-color", "#384A5C");
+    setPaint("pier", "fill-color", "#343B4B");
+    setPaint("pier-outline", "line-color", "#4F5D73");
+    setPaint("pier-line", "line-color", "#343B4B");
+    setPaint("building-shadow", "fill-color", "#0B101A");
+    setPaint("building-shadow", "fill-opacity", shadowOpacity(0.32));
+    setPaint("building-shadow", "fill-translate", [2, 3.5]);
     setPaint("building-3d", "fill-extrusion-color", EVENING_BUILDING);
     setPaint("building-3d-overview", "fill-extrusion-color", EVENING_BUILDING);
     return;
@@ -109,25 +164,42 @@ export function applyMapAtmosphere(map: MLMap, mood: LightingMood, rainy: boolea
   restoreOriginal("road-major", "line-color");
   restoreOriginal("road-minor", "line-color");
   restoreOriginal("lane-footway", "line-color");
+  restoreOriginal("shore-deep-band", "line-color");
   restoreOriginal("shore-shallow", "line-color");
   restoreOriginal("shore-shallow-wide", "line-color");
+  restoreOriginal("shore-edge", "line-color");
+  restoreOriginal("pier", "fill-color");
+  restoreOriginal("pier-outline", "line-color");
+  restoreOriginal("pier-line", "line-color");
 
   if (rainy) {
+    map.setSky(RAINY_SKY);
     map.setLight({ anchor: "map", color: "#D6DEE3", intensity: 0.3, position: [1.3, 200, 62] });
     setPaint("background", "background-color", "#DCD8CC");
     setPaint("water", "fill-color", "#3F6F76");
+    setPaint("building-shadow", "fill-color", "#4B555B");
+    setPaint("building-shadow", "fill-opacity", shadowOpacity(0.06));
+    setPaint("building-shadow", "fill-translate", [1.5, 2.5]);
     setPaint("building-3d", "fill-extrusion-color", RAIN_BUILDING);
     setPaint("building-3d-overview", "fill-extrusion-color", RAIN_BUILDING);
   } else if (mood === "morning") {
-    map.setLight({ anchor: "map", color: "#FFF7E8", intensity: 0.48, position: [1.1, 125, 42] });
+    map.setSky(MORNING_SKY);
+    map.setLight({ anchor: "map", color: "#FFF7E8", intensity: 0.52, position: [1.1, 125, 42] });
     setPaint("background", "background-color", "#F1E9DB");
     setPaint("water", "fill-color", "#357B82");
+    setPaint("building-shadow", "fill-color", "#6B5744");
+    setPaint("building-shadow", "fill-opacity", shadowOpacity(0.14));
+    setPaint("building-shadow", "fill-translate", [-2.5, 3.5]);
     setPaint("building-3d", "fill-extrusion-color", MORNING_BUILDING);
     setPaint("building-3d-overview", "fill-extrusion-color", MORNING_BUILDING);
   } else {
-    map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.42, position: [1.15, 245, 28] });
+    map.setSky(GOLDEN_SKY);
+    map.setLight({ anchor: "map", color: "#FFD9A6", intensity: 0.54, position: [1.15, 242, 26] });
     setPaint("background", "background-color", "#EADFCC");
-    setPaint("water", "fill-color", "#2C6A70");
+    restoreOriginal("water", "fill-color");
+    setPaint("building-shadow", "fill-color", "#5A3D28");
+    setPaint("building-shadow", "fill-opacity", shadowOpacity(0.16));
+    setPaint("building-shadow", "fill-translate", [3.5, 4]);
     restoreOriginal("building-3d", "fill-extrusion-color");
     setPaint("building-3d-overview", "fill-extrusion-color", overviewLayerColor);
   }

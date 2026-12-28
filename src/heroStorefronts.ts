@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MercatorCoordinate } from "maplibre-gl";
-import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap } from "maplibre-gl";
+import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap, MapSourceDataEvent } from "maplibre-gl";
 import type { Spot } from "./spots";
 import type { LightingMood } from "./coupleFeatures";
 
@@ -46,6 +46,89 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+function mergeMeshGroup(meshes: THREE.Mesh[]): THREE.BufferGeometry {
+  let totalVerts = 0;
+  let totalIndices = 0;
+
+  for (let i = 0; i < meshes.length; i++) {
+    const geo = meshes[i].geometry;
+    const pos = geo.getAttribute("position");
+    if (!pos) continue;
+    totalVerts += pos.count;
+    totalIndices += geo.index ? geo.index.count : pos.count;
+  }
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const indices = totalVerts > 65535 ? new Uint32Array(totalIndices) : new Uint16Array(totalIndices);
+
+  const vec = new THREE.Vector3();
+  const normalMatrix = new THREE.Matrix3();
+  let vertOffset = 0;
+  let indexOffset = 0;
+
+  for (let i = 0; i < meshes.length; i++) {
+    const mesh = meshes[i];
+    mesh.updateMatrix();
+    const mat4 = mesh.matrix;
+    normalMatrix.getNormalMatrix(mat4);
+
+    const geo = mesh.geometry;
+    const posAttr = geo.getAttribute("position");
+    const normAttr = geo.getAttribute("normal");
+    const uvAttr = geo.getAttribute("uv");
+    if (!posAttr) continue;
+
+    const count = posAttr.count;
+    for (let v = 0; v < count; v++) {
+      const dst3 = (vertOffset + v) * 3;
+      const dst2 = (vertOffset + v) * 2;
+
+      vec.set(posAttr.getX(v), posAttr.getY(v), posAttr.getZ(v)).applyMatrix4(mat4);
+      positions[dst3] = vec.x;
+      positions[dst3 + 1] = vec.y;
+      positions[dst3 + 2] = vec.z;
+
+      if (normAttr) {
+        vec.set(normAttr.getX(v), normAttr.getY(v), normAttr.getZ(v)).applyMatrix3(normalMatrix).normalize();
+        normals[dst3] = vec.x;
+        normals[dst3 + 1] = vec.y;
+        normals[dst3 + 2] = vec.z;
+      }
+
+      if (uvAttr) {
+        uvs[dst2] = uvAttr.getX(v);
+        uvs[dst2 + 1] = uvAttr.getY(v);
+      }
+    }
+
+    const idxAttr = geo.index;
+    if (idxAttr) {
+      const idxCount = idxAttr.count;
+      for (let k = 0; k < idxCount; k++) {
+        indices[indexOffset + k] = idxAttr.getX(k) + vertOffset;
+      }
+      indexOffset += idxCount;
+    } else {
+      for (let k = 0; k < count; k++) {
+        indices[indexOffset + k] = vertOffset + k;
+      }
+      indexOffset += count;
+    }
+
+    vertOffset += count;
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  merged.setIndex(new THREE.BufferAttribute(indices, 1));
+  merged.computeBoundingSphere();
+  return merged;
+}
+
 export function createHeroStorefrontsLayer(spots: Spot[]): {
   layer: CustomLayerInterface;
   setState: (next: Partial<HeroStorefrontState>) => void;
@@ -83,6 +166,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
 
   const entries: BuildingEntry[] = [];
   const entriesById = new Map<string, BuildingEntry>();
+  const mergedGeometries: THREE.BufferGeometry[] = [];
 
   // Pre-allocated matrices (zero per-frame allocations)
   const originMc = MercatorCoordinate.fromLngLat([ORIGIN_LNG, ORIGIN_LAT], 0);
@@ -392,20 +476,54 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     mat: THREE.Material,
   ) {
     for (let i = 0; i < count; i++) {
+      const phase = (i / count) * Math.PI * 2 + Math.random() * 1.4;
+      const t0 = (i + 0.35) / count;
       const m = new THREE.Mesh(sphereGeo, mat);
-      m.position.set(x, y, z);
-      m.scale.setScalar(baseScale);
+      m.position.set(
+        x + Math.sin(t0 * Math.PI * 2 + phase) * baseScale * 0.45,
+        y + t0 * rise,
+        z + Math.cos(t0 * Math.PI * 2) * baseScale * 0.25,
+      );
+      const sc0 = baseScale * (0.65 + t0 * 0.95) * (1 - t0 * 0.45);
+      m.scale.setScalar(Math.max(0.05, sc0));
       parent.add(m);
       steams.push({
         mesh: m,
         baseX: x,
         baseY: y,
         baseZ: z,
-        phase: (i / count) * Math.PI * 2 + Math.random() * 1.4,
+        phase,
         speed: 0.75 + (i % 3) * 0.18,
         rise,
         baseScale,
       });
+    }
+  }
+
+  function batchModelStaticMeshes(model: THREE.Group, steams: SteamWisp[]) {
+    const steamMeshes = new Set<THREE.Object3D>();
+    for (let i = 0; i < steams.length; i++) {
+      steamMeshes.add(steams[i].mesh);
+    }
+
+    const byMaterial = new Map<THREE.Material, THREE.Mesh[]>();
+    for (let i = 0; i < model.children.length; i++) {
+      const child = model.children[i];
+      if (!(child instanceof THREE.Mesh) || steamMeshes.has(child)) continue;
+      if (Array.isArray(child.material)) continue;
+      const list = byMaterial.get(child.material);
+      if (list) list.push(child);
+      else byMaterial.set(child.material, [child]);
+    }
+
+    for (const [mat, meshes] of byMaterial) {
+      if (meshes.length <= 1) continue;
+      const mergedGeo = mergeMeshGroup(meshes);
+      mergedGeometries.push(mergedGeo);
+      for (let i = 0; i < meshes.length; i++) {
+        model.remove(meshes[i]);
+      }
+      model.add(new THREE.Mesh(mergedGeo, mat));
     }
   }
 
@@ -1189,6 +1307,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         addBistroTable(model, 5.2, 1.4, 9.4, matOchre, matIron, matWood, accentMat);
       }
 
+      batchModelStaticMeshes(model, steams);
       scene.add(root);
       const entry: BuildingEntry = {
         id: spot.id,
@@ -1374,6 +1493,27 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     }, 180);
   }
 
+  let pendingHighlight = false;
+
+  function hasActiveSteamSpot(): boolean {
+    const sel = state.selectedId ? entriesById.get(state.selectedId) : undefined;
+    if (sel && sel.steams.length > 0) return true;
+    const hov = state.hoveredId ? entriesById.get(state.hoveredId) : undefined;
+    if (hov && hov.steams.length > 0) return true;
+    return false;
+  }
+
+  function onSourceData(ev: MapSourceDataEvent) {
+    if (ev.sourceId === "naples-dem" && ev.isSourceLoaded) scheduleElevationRefresh();
+  }
+
+  function onMoveEnd() {
+    if (!mapRef) return;
+    if (pendingHighlight || (!reducedMotionQuery?.matches && !document.hidden && hasActiveSteamSpot())) {
+      mapRef.triggerRepaint();
+    }
+  }
+
   const layer: CustomLayerInterface = {
     id: "hero-storefronts",
     type: "custom",
@@ -1390,9 +1530,8 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       buildScene();
       applyLightingMood();
       map.on("idle", scheduleElevationRefresh);
-      map.on("sourcedata", (ev) => {
-        if (ev.sourceId === "naples-dem" && ev.isSourceLoaded) scheduleElevationRefresh();
-      });
+      map.on("sourcedata", onSourceData);
+      map.on("moveend", onMoveEnd);
       scheduleElevationRefresh();
     },
 
@@ -1403,6 +1542,9 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       if (zoom < 9.2) return;
       const now = performance.now() * 0.001;
       const reduced = !!reducedMotionQuery?.matches;
+      const isMapMoving =
+        typeof window !== "undefined" &&
+        Boolean((window as unknown as { __napoliMapMoving?: boolean }).__napoliMapMoving);
       const cityLod = smoothstep(13.2, 14.9, zoom);
       const dayTripLod = smoothstep(9.2, 10.6, zoom);
       // Miniature architectural diorama scale at close street zoom so facades, awnings & tables stand proud of OSM blocks
@@ -1411,6 +1553,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       const dayTripScale = dayTripLod * (1.0 + 1.15 * (1 - smoothstep(10.5, 13.8, zoom)));
 
       let needsContinue = false;
+      let hasActiveSteam = false;
 
       for (let i = 0; i < entries.length; i++) {
         const e = entries[i];
@@ -1457,11 +1600,13 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
           e.halo.visible = false;
         }
 
-        // Animate wood-fired oven / espresso / volcanic steam wisps when visible
-        if (e.steams.length > 0 && (!e.isDayTrip ? zoom >= 14.5 : zoom >= 10.5)) {
+        // Animate wood-fired oven / espresso / volcanic steam wisps only on active spots while stationary
+        const steamInZoom = e.steams.length > 0 && (!e.isDayTrip ? zoom >= 14.5 : zoom >= 10.5);
+        if (steamInZoom && isActive && !isMapMoving && !reduced && !document.hidden) {
+          hasActiveSteam = true;
           for (let j = 0; j < e.steams.length; j++) {
             const st = e.steams[j];
-            const t = reduced ? 0.35 : ((now * st.speed + st.phase) % 1);
+            const t = (now * st.speed + st.phase) % 1;
             st.mesh.position.set(
               st.baseX + Math.sin(t * Math.PI * 2 + st.phase) * st.baseScale * 0.45,
               st.baseY + t * st.rise,
@@ -1481,14 +1626,75 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       renderer.resetState();
       renderer.render(scene, camera);
 
-      // Gate continuous repaint strictly to close zoom with steam or active transitions
-      const animateSteam = !reduced && !document.hidden && zoom >= 14.5;
-      if (animateSteam || needsContinue) {
+      // Gate continuous repaint strictly to active steam spots or settling highlight transitions while stationary
+      pendingHighlight = needsContinue;
+      if (!isMapMoving && !document.hidden && (hasActiveSteam || needsContinue)) {
         mapRef.triggerRepaint();
       }
     },
 
     onRemove() {
+      if (elevTimer !== null) {
+        window.clearTimeout(elevTimer);
+        elevTimer = null;
+      }
+      if (mapRef) {
+        mapRef.off("idle", scheduleElevationRefresh);
+        mapRef.off("sourcedata", onSourceData);
+        mapRef.off("moveend", onMoveEnd);
+      }
+      const materials = new Set<THREE.Material>();
+      if (scene) {
+        scene.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            if (Array.isArray(obj.material)) {
+              for (const m of obj.material) materials.add(m);
+            } else if (obj.material) {
+              materials.add(obj.material);
+            }
+          }
+        });
+      }
+      for (let i = 0; i < entries.length; i++) {
+        materials.add(entries[i].haloMat);
+        materials.add(entries[i].accentMat);
+      }
+      for (const sharedMat of [
+        windowAmberMat,
+        doorwayGlowMat,
+        lanternMat,
+        festoonBulbMat,
+        brassPlaqueMat,
+        sotterraneaGlowMat,
+        vesuviusConeMat,
+        steamMat,
+      ]) {
+        if (sharedMat) materials.add(sharedMat);
+      }
+      for (const mat of materials) {
+        mat.dispose();
+      }
+      for (let i = 0; i < mergedGeometries.length; i++) {
+        mergedGeometries[i].dispose();
+      }
+      mergedGeometries.length = 0;
+      boxGeo.dispose();
+      cylGeo.dispose();
+      cylLowGeo.dispose();
+      coneGeo.dispose();
+      domeGeo.dispose();
+      sphereGeo.dispose();
+      haloGeo.dispose();
+      entries.length = 0;
+      entriesById.clear();
+      windowAmberMat = null;
+      doorwayGlowMat = null;
+      lanternMat = null;
+      festoonBulbMat = null;
+      brassPlaqueMat = null;
+      sotterraneaGlowMat = null;
+      vesuviusConeMat = null;
+      steamMat = null;
       renderer?.dispose();
       renderer = null;
       scene = null;
