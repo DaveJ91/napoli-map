@@ -147,6 +147,34 @@ service cloud.firestore {
         && (!('loggedBy' in request.resource.data) || request.resource.data.loggedBy in ['david', 'ale']);
     }
 
+    match /pizza_swipe_sessions/{sessionId} {
+      allow read: if sessionId == 'napoli-2027';
+      allow delete: if sessionId == 'napoli-2027';
+    }
+
+    // Cotta (Napoli Margherita blind swipe). Separate from the map app data.
+    match /pizza_swipe_sessions/{sessionId}/swipes/{swipeId} {
+      allow read: if sessionId == 'napoli-2027';
+      allow delete: if sessionId == 'napoli-2027'
+        && swipeId.matches('^(david|ale)_[a-z0-9-]{1,64}$');
+      allow create, update: if sessionId == 'napoli-2027'
+        && swipeId.matches('^(david|ale)_[a-z0-9-]{1,64}$')
+        && request.resource.data.keys().hasOnly([
+          'user', 'pizzaId', 'decision', 'dwellMs', 'blindMode', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.user in ['david', 'ale']
+        && swipeId == request.resource.data.user + '_' + request.resource.data.pizzaId
+        && request.resource.data.pizzaId is string
+        && request.resource.data.pizzaId.size() <= 64
+        && request.resource.data.decision in ['left', 'right', 'up']
+        && request.resource.data.dwellMs is number
+        && request.resource.data.dwellMs >= 0
+        && request.resource.data.dwellMs <= 3600000
+        && request.resource.data.blindMode is bool
+        && request.resource.data.createdAt is number
+        && request.resource.data.updatedAt is number;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

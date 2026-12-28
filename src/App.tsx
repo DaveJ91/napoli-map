@@ -1,3 +1,4 @@
+import { getSpotOpenStatus, getRightNowPicks } from "./openingHours";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LngLatBounds,
@@ -40,6 +41,8 @@ import {
   Trophy,
   UtensilsCrossed,
   X,
+  Clock,
+  WifiOff,
 } from "lucide-react";
 import {
   CATS,
@@ -354,6 +357,24 @@ export default function App() {
   const [bookings, setBookings] = useState<BookingState>(() => loadBookings());
   const [online, setOnline] = useState<boolean>(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [offlineReady, setOfflineReady] = useState(false);
+  const [swReady, setSwReady] = useState(false);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const [rightNowOpen, setRightNowOpen] = useState<boolean>(false);
+
+  const openStatusMap = useMemo(() => {
+    const now = new Date(nowTick);
+    const map: Record<string, ReturnType<typeof getSpotOpenStatus>> = {};
+    for (const s of SPOTS) {
+      const st = getSpotOpenStatus(s.id, now);
+      if (st) map[s.id] = st;
+    }
+    return map;
+  }, [nowTick]);
+
+  const rightNowData = useMemo(
+    () => getRightNowPicks(SPOTS, { userLngLat: gpsPos ? [gpsPos.lng, gpsPos.lat] : null, rainy, now: new Date(nowTick) }),
+    [gpsPos, rainy, nowTick]
+  );
   const [showRoutes, setShowRoutes] = useState<boolean>(true);
   const [vitals, setVitals] = useState<VitalsMap>({});
   const [activeRunIds, setActiveRunIds] = useState<string[]>([]);
@@ -1370,7 +1391,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
+    const tickId = window.setInterval(() => setNowTick(Date.now()), 60_000);
+    if (!("serviceWorker" in navigator)) return () => window.clearInterval(tickId);
     const onMessage = (e: MessageEvent) => {
       const d = e.data as { type?: string; cached?: number; total?: number } | undefined;
       if (d && d.type === "PHOTOS_STATUS" && typeof d.cached === "number" && typeof d.total === "number") {
@@ -1379,9 +1401,12 @@ export default function App() {
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     navigator.serviceWorker.ready
-      .then((reg) => reg.active?.postMessage({ type: "PHOTOS_STATUS" }))
+      .then((reg) => {
+        setSwReady(true);
+        reg.active?.postMessage({ type: "PHOTOS_STATUS" });
+      })
       .catch(() => undefined);
-    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+    return () => { window.clearInterval(tickId); navigator.serviceWorker.removeEventListener("message", onMessage); };
   }, []);
 
   // Live sync: bookings and tickets.
@@ -2615,6 +2640,15 @@ export default function App() {
               {selectedSpot.cat}
               {selectedSpot.starter ? " · starter pick" : ""}
             </span>
+            {openStatusMap[selectedSpot.id] && (
+              <span
+                className={"open-pill is-" + openStatusMap[selectedSpot.id]!.state}
+                data-open-status={openStatusMap[selectedSpot.id]!.state}
+              >
+                {openStatusMap[selectedSpot.id]!.label}
+                {openStatusMap[selectedSpot.id]!.detail ? " · " + openStatusMap[selectedSpot.id]!.detail : ""}
+              </span>
+            )}
             {selectedSpot.caveat && <span className="badge">{selectedSpot.caveat}</span>}
             {visited[selectedSpot.id] && <span className="stamp-mini">Visited</span>}
             <button
@@ -2657,6 +2691,12 @@ export default function App() {
               )}
             </span>
           </p>
+          {openStatusMap[selectedSpot.id]?.closureWarning && (
+            <p className="card-closure-warn" data-closure-warning>
+              <Clock size={13} strokeWidth={2} />
+              <span>{openStatusMap[selectedSpot.id]!.closureWarning}</span>
+            </p>
+          )}
           {!IS_GUEST && selectedSpot.friendShoutout && (
             <p className="friend-shoutout" data-shoutout>
               <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
@@ -2792,6 +2832,20 @@ export default function App() {
               </button>
             </div>
               <div className="drawer-tools">
+                <button
+                  type="button"
+                  className={"drawer-tool drawer-tool-now" + (rightNowOpen ? " is-active" : "")}
+                  data-right-now-toggle
+                  aria-expanded={rightNowOpen}
+                  onClick={() => {
+                    setDrawer("directory");
+                    setRightNowOpen((v) => !v);
+                  }}
+                  title="Top 3 open spots nearby right now"
+                >
+                  <Compass size={14} strokeWidth={2.1} />
+                  <span>Right Now</span>
+                </button>
                 {!IS_GUEST && (
                   <button type="button" className="drawer-tool" data-open-log onClick={openLogPlace} title="Log a place">
                     <Plus size={14} strokeWidth={2.2} />
@@ -2829,6 +2883,16 @@ export default function App() {
                     <Stamp size={14} strokeWidth={2} />
                     <span>Wrapped</span>
                   </button>
+                )}
+                {(!online || swReady) && (
+                  <span
+                    className={"offline-pill" + (!online ? " is-offline" : " is-ready")}
+                    data-offline-status={!online ? "offline" : "ready"}
+                    title={!online ? "Working from cached trip data" : "App shell and viewed photos cached for offline use"}
+                  >
+                    {!online ? <WifiOff size={12} strokeWidth={2.1} /> : <span className="offline-dot" aria-hidden="true" />}
+                    <span>{!online ? "Offline mode" : "Ready offline"}</span>
+                  </span>
                 )}
               </div>
 
@@ -2974,6 +3038,51 @@ export default function App() {
                     </button>
                   ))}
                 </div>
+                {rightNowOpen && (
+                  <section className="right-now-panel" data-right-now-panel aria-label="Open nearby right now">
+                    <div className="right-now-head">
+                      <div>
+                        <strong>Open right now</strong>
+                        <span className="right-now-near">
+                          {rightNowData.nearLabel}
+                          {rainy ? " · Rainy picks boosted" : ""}
+                        </span>
+                      </div>
+                      <button type="button" className="pill pill-sm pill-ghost" onClick={() => setRightNowOpen(false)}>
+                        Hide
+                      </button>
+                    </div>
+                    {rightNowData.picks.length > 0 ? (
+                      <ul className="right-now-list">
+                        {rightNowData.picks.map((pick) => (
+                          <li key={pick.spot.id}>
+                            <button
+                              type="button"
+                              className="right-now-row"
+                              data-right-now-pick={pick.spot.id}
+                              onClick={() => openFromList(pick.spot.id)}
+                            >
+                              <span className="right-now-main">
+                                <span className="right-now-name">{pick.spot.name}</span>
+                                <span className="right-now-sub">
+                                  {pick.spot.cat} · {pick.distanceLabel}
+                                  {pick.indoorNote ? " · " + pick.indoorNote : ""}
+                                </span>
+                              </span>
+                              <span className={"open-pill open-pill-sm is-" + pick.status.state}>
+                                {pick.status.label}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="right-now-empty">
+                        Everything with known hours is closed right now. Check back in the morning.
+                      </p>
+                    )}
+                  </section>
+                )}
                 <ul className="spot-list">
                   {dirSpots.map((s) => (
                     <li key={s.id}>
@@ -2988,6 +3097,14 @@ export default function App() {
                           </span>
                         </span>
                         <span className="row-meta">
+                          {openStatusMap[s.id] && (
+                            <span
+                              className={"open-pill open-pill-sm is-" + openStatusMap[s.id]!.state}
+                              data-open-status={openStatusMap[s.id]!.state}
+                            >
+                              {openStatusMap[s.id]!.todayClosed ? "Closed today" : openStatusMap[s.id]!.label}
+                            </span>
+                          )}
                           {plannedDay(s.id) && <span className="day-badge day-badge-sm">{dayBadge(plannedDay(s.id)).replace(" Jan", "")}</span>}
                           {s.time && plannedDay(s.id) && <span className="time-chip time-chip-sm">{s.time}</span>}
                           {s.rainyBackup && <span className="badge badge-sm">Rainy backup</span>}
