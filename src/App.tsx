@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LngLatBounds,
   Map as MLMap,
@@ -59,21 +59,23 @@ import { db, TRIP_CUSTOM_PINS_PATH, TRIP_LOGGED_PLACES_PATH, TRIP_BOOKINGS_PATH,
 import PhotoGallery from "./PhotoGallery";
 import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL, overviewLayerColor } from "./mapStyle";
-import { createHeroStorefrontsLayer, type HeroStorefrontState } from "./heroStorefronts";
+import type { HeroStorefrontState } from "./heroStorefronts";
 import { pinSvg } from "./pinIcons";
-import RainCanvas from "./RainCanvas";
+const RainCanvas = lazy(() => import("./RainCanvas"));
 import { RUN_ROUTES } from "./runsAndTours";
 import SignatureMenu from "./SignatureMenu";
 import storiesData from "./stories.json";
 import { TRIP_VITALS_PATH, vitalDocId, type VitalEntry, type VitalsMap } from "./vitals";
 import type { CipherKey, CipherState } from "./NapoliCipher";
-import SpotCouplePanel from "./SpotCouplePanel";
-import JournalTab from "./JournalTab";
-import RunsToursPanel from "./RunsToursPanel";
-import CheatSheet from "./CheatSheet";
-import WrappedModal from "./WrappedModal";
-import CustomPinModal, { type CustomPinDraft } from "./CustomPinModal";
-import GuideModal, { type GuideKind } from "./GuideModal";
+import type { CustomPinDraft } from "./CustomPinModal";
+import type { GuideKind } from "./GuideModal";
+const SpotCouplePanel = lazy(() => import("./SpotCouplePanel"));
+const JournalTab = lazy(() => import("./JournalTab"));
+const RunsToursPanel = lazy(() => import("./RunsToursPanel"));
+const CheatSheet = lazy(() => import("./CheatSheet"));
+const WrappedModal = lazy(() => import("./WrappedModal"));
+const CustomPinModal = lazy(() => import("./CustomPinModal"));
+const GuideModal = lazy(() => import("./GuideModal"));
 import {
   isLoggedCategory,
   loadLoggedPlaces,
@@ -597,15 +599,18 @@ export default function App() {
       fitAllSpots(map, false, all.pitch, all.bearing);
       addAreaLabels(map);
 
-      // Add bespoke Three.js 3D hero storefronts layer right beneath street labels.
-      try {
-        const hero = createHeroStorefrontsLayer(SPOTS);
-        heroLayerRef.current = hero;
-        const beforeLabel = map.getLayer("road-label-minor") ? "road-label-minor" : undefined;
-        map.addLayer(hero.layer, beforeLabel);
-      } catch (err) {
-        console.warn("Hero storefronts layer unavailable:", err);
-      }
+      // Lazily load Three.js 3D hero storefronts layer after initial paint so three.js never blocks mobile boot.
+      import("./heroStorefronts")
+        .then(({ createHeroStorefrontsLayer }) => {
+          if (!mapRef.current) return;
+          const hero = createHeroStorefrontsLayer(SPOTS);
+          heroLayerRef.current = hero;
+          const beforeLabel = map.getLayer("road-label-minor") ? "road-label-minor" : undefined;
+          if (!map.getLayer(hero.layer.id)) map.addLayer(hero.layer, beforeLabel);
+        })
+        .catch((err) => {
+          console.warn("Hero storefronts layer unavailable:", err);
+        });
 
       // Dismiss warm-parchment curtain once the first full frame is idle, then gently warm central Naples z=14 vector tiles.
       map.once("idle", () => {
@@ -2507,12 +2512,14 @@ export default function App() {
         </aside>
       )}
 
-      {pendingDrop && <CustomPinModal lat={pendingDrop.lat} lng={pendingDrop.lng} onCancel={() => setPendingDrop(null)} onSave={saveCustomPin} onError={showToast} />}
-      {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
-      {guide && <GuideModal kind={guide} isGuest={IS_GUEST} onClose={() => setGuide(null)} />}
-      {wrappedOpen && (
-        <WrappedModal visited={visited} records={records} routes={routes} vitals={vitals} onClose={() => setWrappedOpen(false)} onError={showToast} />
-      )}
+      <Suspense fallback={null}>
+        {pendingDrop && <CustomPinModal lat={pendingDrop.lat} lng={pendingDrop.lng} onCancel={() => setPendingDrop(null)} onSave={saveCustomPin} onError={showToast} />}
+        {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
+        {guide && <GuideModal kind={guide} isGuest={IS_GUEST} onClose={() => setGuide(null)} />}
+        {wrappedOpen && (
+          <WrappedModal visited={visited} records={records} routes={routes} vitals={vitals} onClose={() => setWrappedOpen(false)} onError={showToast} />
+        )}
+      </Suspense>
 
       {toast && (
         <div className="toast" role="status">
@@ -2681,6 +2688,7 @@ export default function App() {
             </a>
           </div>
           {!IS_GUEST && (
+            <Suspense fallback={null}>
             <SpotCouplePanel
               spot={selectedSpot}
               record={records[selectedSpot.id]}
@@ -2691,6 +2699,7 @@ export default function App() {
               onRemovePolaroid={removePolaroid}
               onError={showToast}
             />
+            </Suspense>
           )}
         </aside>
       )}
@@ -2964,6 +2973,7 @@ export default function App() {
                 </ul>
               </>
             ) : drawer === "bookings" ? (
+              <Suspense fallback={<div className="drawer-loading">Loading…</div>}>
               <BookingsTab
                 bookings={bookings}
                 onToggle={(id, booked) => saveBooking(id, { booked })}
@@ -2971,7 +2981,9 @@ export default function App() {
                 onShowOnMap={openFromList}
                 offlineLabel={offlineLabel}
               />
+              </Suspense>
             ) : drawer === "journal" && IS_GUEST ? (
+              <Suspense fallback={<div className="drawer-loading">Loading…</div>}>
               <RunsToursPanel
                 activeRunIds={activeRunIds}
                 onToggleRun={toggleRun}
@@ -2979,7 +2991,9 @@ export default function App() {
                 onToggleRunParks={() => setShowRunParks((v) => !v)}
                 onFlyTo={flyToLocation}
               />
+              </Suspense>
             ) : drawer === "journal" ? (
+              <Suspense fallback={<div className="drawer-loading">Loading…</div>}>
               <JournalTab
                 player={player}
                 onPlayerChange={setPlayer}
@@ -3011,6 +3025,7 @@ export default function App() {
                 onDeleteLogged={deleteLoggedPlace}
                 logFocusSignal={logFocusSignal}
               />
+              </Suspense>
             ) : (
               <div className="days">
                 <h2>Opening days, Fri 15 to Mon 18 Jan</h2>

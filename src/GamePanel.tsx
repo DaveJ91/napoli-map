@@ -1,4 +1,4 @@
-import { memo,  useEffect, useRef, useState  } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Award, Camera, Check, Flame, KeyRound, Moon, ShieldCheck, Sparkles, Wind } from "lucide-react";
 import { playerAvatar, type Player, type QuestId, type QuestState, type SpotRecord } from "./coupleFeatures";
 import { FITNESS_CHALLENGES, LOCAL_SIDE_QUESTS } from "./runsAndTours";
