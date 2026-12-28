@@ -76,7 +76,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: "vendor-maplibre", test: /node_modules\/maplibre-gl/ },
-            { name: "vendor-firebase", test: /node_modules\/(firebase|@firebase)/ },
+            { name: "vendor-supabase", test: /node_modules\/@supabase/ },
             { name: "vendor-three", test: /node_modules\/three/ },
             { name: "vendor-react", test: /node_modules\/(react|react-dom|scheduler)/ },
           ],

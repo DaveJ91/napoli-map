@@ -1,14 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  TRIP_BOOKINGS_PATH,
-  TRIP_CIPHER_PATH,
-  TRIP_CUSTOM_PINS_PATH,
-  TRIP_LOGGED_PLACES_PATH,
-  TRIP_QUESTS_PATH,
-  TRIP_ROUTES_PATH,
-  TRIP_SPOTS_PATH,
-  TRIP_VITALS_PATH,
-} from "../firestorePaths";
 import { DEFAULT_DAY, SPOTS, isTripDay, type TripDay } from "../spots";
 import {
   ALL_QUEST_IDS,
@@ -38,41 +28,23 @@ export type Visited = Record<string, boolean>;
 export type DayOverrides = Record<string, TripDay>;
 export type SyncState = "connecting" | "live" | "offline";
 
-type FirestoreRuntime = {
-  db: import("firebase/firestore").Firestore;
-  collection: typeof import("firebase/firestore").collection;
-  deleteDoc: typeof import("firebase/firestore").deleteDoc;
-  deleteField: typeof import("firebase/firestore").deleteField;
-  doc: typeof import("firebase/firestore").doc;
-  onSnapshot: typeof import("firebase/firestore").onSnapshot;
-  serverTimestamp: typeof import("firebase/firestore").serverTimestamp;
-  setDoc: typeof import("firebase/firestore").setDoc;
-};
-
-let firestoreRuntimePromise: Promise<FirestoreRuntime> | null = null;
+type SupabaseModule = typeof import("../supabase");
+let supabaseModulePromise: Promise<SupabaseModule> | null = null;
 
 /**
- * Dynamically load Firebase + Firestore on demand so Guest Mode (?guest=1) never
- * downloads the Firebase SDK bundle and normal mode does not block initial map paint.
+ * Dynamically load Supabase on demand so Guest Mode (?guest=1) never
+ * downloads @supabase/supabase-js and normal mode does not block map paint.
  */
-function loadFirestore(): Promise<FirestoreRuntime> {
-  if (!firestoreRuntimePromise) {
-    firestoreRuntimePromise = Promise.all([import("../firebase"), import("firebase/firestore")]).then(([fb, fs]) => ({
-      db: fb.db,
-      collection: fs.collection,
-      deleteDoc: fs.deleteDoc,
-      deleteField: fs.deleteField,
-      doc: fs.doc,
-      onSnapshot: fs.onSnapshot,
-      serverTimestamp: fs.serverTimestamp,
-      setDoc: fs.setDoc,
-    }));
+function loadSupabase(): Promise<SupabaseModule> {
+  if (!supabaseModulePromise) {
+    supabaseModulePromise = import("../supabase");
   }
-  return firestoreRuntimePromise;
+  return supabaseModulePromise;
 }
 
 const STORE_KEY = "napoli-map:visited:v1";
 const DAY_STORE_KEY = "napoli-map:days:v1";
+const QUEST_ID_SET = new Set<string>(ALL_QUEST_IDS);
 
 function loadVisited(): Visited {
   try {
@@ -102,6 +74,142 @@ function loadDays(): DayOverrides {
   return {};
 }
 
+type SpotRow = {
+  spot_id: string;
+  visited: boolean;
+  day: string | null;
+  david_score: number | null;
+  ale_score: number | null;
+  david_tag: string | null;
+  ale_tag: string | null;
+  polaroid_photo: string | null;
+  polaroid_note: string | null;
+  polaroid_by: string | null;
+};
+
+type QuestRow = { quest_id: string; completed: boolean };
+type CipherRow = {
+  c1: boolean;
+  c2: boolean;
+  c3: boolean;
+  c4: boolean;
+  c5: boolean;
+  c6: boolean;
+  secret_note: string | null;
+};
+type VitalRow = {
+  day: string;
+  player: string;
+  active_calories: number;
+  sleep_score: number;
+  stress_level: number;
+  steps: number | null;
+  protein_grams: number | null;
+};
+type RouteRow = {
+  player: string;
+  points: unknown;
+  total_km: number | string;
+  file_name: string;
+};
+type BookingRow = {
+  spot_id: string;
+  booked: boolean | null;
+  ref: string | null;
+  note: string | null;
+};
+type CustomPinRow = {
+  id: string;
+  title: string;
+  category: string;
+  lat: number;
+  lng: number;
+  note: string | null;
+  photo: string | null;
+  created_by: string | null;
+};
+type LoggedPlaceRow = {
+  id: string;
+  name: string;
+  note: string | null;
+  category: string | null;
+  rating: number | null;
+  logged_by: string | null;
+  created_at: string | null;
+};
+
+function rowToSpotRecord(row: SpotRow): SpotRecord {
+  return {
+    visited: row.visited === true,
+    day: isTripDay(row.day) ? row.day : undefined,
+    davidScore: typeof row.david_score === "number" ? row.david_score : undefined,
+    aleScore: typeof row.ale_score === "number" ? row.ale_score : undefined,
+    davidTag: typeof row.david_tag === "string" && row.david_tag ? row.david_tag : undefined,
+    aleTag: typeof row.ale_tag === "string" && row.ale_tag ? row.ale_tag : undefined,
+    polaroidPhoto: typeof row.polaroid_photo === "string" && row.polaroid_photo ? row.polaroid_photo : undefined,
+    polaroidNote: typeof row.polaroid_note === "string" && row.polaroid_note ? row.polaroid_note : undefined,
+    polaroidBy: isPlayer(row.polaroid_by) ? row.polaroid_by : undefined,
+  };
+}
+
+function rowToVital(row: VitalRow): VitalEntry | null {
+  if (!isTripDay(row.day) || !isPlayer(row.player)) return null;
+  return {
+    day: row.day,
+    player: row.player,
+    activeCalories: Number(row.active_calories) || 0,
+    sleepScore: Number(row.sleep_score) || 0,
+    stressLevel: Number(row.stress_level) || 0,
+    steps: typeof row.steps === "number" ? row.steps : undefined,
+    proteinGrams: typeof row.protein_grams === "number" ? row.protein_grams : undefined,
+  };
+}
+
+function rowToRoute(row: RouteRow): WalkRoute | null {
+  if (!Array.isArray(row.points)) return null;
+  const pts: WalkPoint[] = row.points.filter(
+    (pt: unknown): pt is WalkPoint =>
+      !!pt &&
+      typeof pt === "object" &&
+      typeof (pt as WalkPoint).lat === "number" &&
+      typeof (pt as WalkPoint).lng === "number",
+  );
+  if (pts.length < 2) return null;
+  return {
+    points: pts,
+    totalKm: Number(row.total_km) || 0,
+    fileName: typeof row.file_name === "string" && row.file_name ? row.file_name : "walk.gpx",
+  };
+}
+
+function rowToCustomPin(row: CustomPinRow): CustomPin | null {
+  if (typeof row.title !== "string" || typeof row.lat !== "number" || typeof row.lng !== "number") return null;
+  return {
+    id: row.id,
+    title: row.title,
+    category: isCustomCategory(row.category) ? row.category : "eats",
+    lat: row.lat,
+    lng: row.lng,
+    note: typeof row.note === "string" && row.note ? row.note : undefined,
+    photo: typeof row.photo === "string" && row.photo ? row.photo : undefined,
+    createdBy: isPlayer(row.created_by) ? row.created_by : undefined,
+  };
+}
+
+function rowToLoggedPlace(row: LoggedPlaceRow): LoggedPlace | null {
+  if (typeof row.name !== "string" || !row.name) return null;
+  const ts = row.created_at ? Date.parse(row.created_at) : undefined;
+  return {
+    id: row.id,
+    name: row.name,
+    note: typeof row.note === "string" && row.note ? row.note : undefined,
+    category: isLoggedCategory(row.category) ? row.category : undefined,
+    rating: typeof row.rating === "number" ? row.rating : undefined,
+    loggedBy: isPlayer(row.logged_by) ? row.logged_by : undefined,
+    createdAt: ts && Number.isFinite(ts) ? ts : undefined,
+  };
+}
+
 type UseTripSyncOptions = {
   isGuest: boolean;
   player: Player;
@@ -124,7 +232,6 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
   );
 
   const migratedRef = useRef(false);
-  // Stamps stored on this phone before live sync existed, captured before snapshots can rewrite localStorage.
   const initialLocalRef = useRef<Visited>(isGuest ? {} : loadVisited());
 
   // Persist visited stamps locally.
@@ -145,276 +252,340 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
     }
   }, [dayOverrides, isGuest]);
 
-  // Lazily initialize Firestore and subscribe to all shared trip collections.
+  // Lazily load Supabase, fetch all 8 trip tables in parallel, and subscribe via one multiplexed Realtime channel.
   useEffect(() => {
     if (isGuest) return;
     let disposed = false;
-    const unsubs: (() => void)[] = [];
+    let removeChannel: (() => void) | null = null;
 
-    const goOnline = () => setSync((v) => (v === "offline" ? "connecting" : v));
+    const hydrateAll = async (mod: SupabaseModule) => {
+      const { supabase, TRIP_ID } = mod;
+      const [
+        spotsRes,
+        questsRes,
+        cipherRes,
+        vitalsRes,
+        routesRes,
+        bookingsRes,
+        pinsRes,
+        loggedRes,
+      ] = await Promise.all([
+        supabase.from("trip_spots").select("*").eq("trip_id", TRIP_ID),
+        supabase.from("trip_quests").select("*").eq("trip_id", TRIP_ID),
+        supabase.from("trip_cipher").select("*").eq("trip_id", TRIP_ID).maybeSingle(),
+        supabase.from("trip_vitals").select("*").eq("trip_id", TRIP_ID),
+        supabase.from("trip_routes").select("*").eq("trip_id", TRIP_ID),
+        supabase.from("trip_bookings").select("*").eq("trip_id", TRIP_ID),
+        supabase.from("trip_custom_pins").select("*").eq("trip_id", TRIP_ID),
+        supabase.from("trip_logged_places").select("*").eq("trip_id", TRIP_ID),
+      ]);
+
+      if (disposed) return;
+
+      if (
+        spotsRes.error ||
+        questsRes.error ||
+        cipherRes.error ||
+        vitalsRes.error ||
+        routesRes.error ||
+        bookingsRes.error ||
+        pinsRes.error ||
+        loggedRes.error
+      ) {
+        setSync("offline");
+        return;
+      }
+
+      // 1. Spots
+      const seenSpots = new Set<string>();
+      const remoteVisited: Visited = {};
+      const remoteDays: DayOverrides = {};
+      const remoteRecords: Record<string, SpotRecord> = {};
+      for (const row of (spotsRes.data ?? []) as SpotRow[]) {
+        seenSpots.add(row.spot_id);
+        remoteVisited[row.spot_id] = row.visited === true;
+        if (isTripDay(row.day) && row.day !== DEFAULT_DAY[row.spot_id]) remoteDays[row.spot_id] = row.day;
+        remoteRecords[row.spot_id] = rowToSpotRecord(row);
+      }
+      setRecords(remoteRecords);
+      setDayOverrides(remoteDays);
+      setVisited(() => {
+        const next: Visited = {};
+        for (const s of SPOTS) next[s.id] = seenSpots.has(s.id) ? remoteVisited[s.id] : false;
+        return next;
+      });
+
+      // One-time migration: push local-only stamps from before Supabase sync existed.
+      if (!migratedRef.current) {
+        migratedRef.current = true;
+        const local = initialLocalRef.current;
+        const toSeed = SPOTS.filter((s) => local[s.id] && !seenSpots.has(s.id)).map((s) => ({
+          trip_id: TRIP_ID,
+          spot_id: s.id,
+          visited: true,
+        }));
+        if (toSeed.length > 0) {
+          supabase
+            .from("trip_spots")
+            .upsert(toSeed, { onConflict: "trip_id,spot_id" })
+            .then(() => undefined);
+        }
+      }
+
+      // 2. Quests
+      const nextQuests: QuestState = {};
+      for (const row of (questsRes.data ?? []) as QuestRow[]) {
+        if (row.completed && QUEST_ID_SET.has(row.quest_id)) {
+          nextQuests[row.quest_id as QuestId] = true;
+        }
+      }
+      setQuests(nextQuests);
+
+      // 3. Cipher
+      if (cipherRes.data) {
+        const c = cipherRes.data as CipherRow;
+        setCipher({
+          c1: !!c.c1,
+          c2: !!c.c2,
+          c3: !!c.c3,
+          c4: !!c.c4,
+          c5: !!c.c5,
+          c6: !!c.c6,
+          secretNote: typeof c.secret_note === "string" ? c.secret_note : undefined,
+        });
+      }
+
+      // 4. Vitals
+      const nextVitals: VitalsMap = {};
+      for (const row of (vitalsRes.data ?? []) as VitalRow[]) {
+        const entry = rowToVital(row);
+        if (entry) nextVitals[vitalDocId(entry.day, entry.player)] = entry;
+      }
+      setVitals(nextVitals);
+
+      // 5. Routes
+      const nextRoutes: Partial<Record<Player, WalkRoute>> = {};
+      for (const row of (routesRes.data ?? []) as RouteRow[]) {
+        if (!isPlayer(row.player)) continue;
+        const rt = rowToRoute(row);
+        if (rt) nextRoutes[row.player] = rt;
+      }
+      setRoutes(nextRoutes);
+
+      // 6. Bookings
+      const nextBookings: BookingState = {};
+      for (const row of (bookingsRes.data ?? []) as BookingRow[]) {
+        nextBookings[row.spot_id] = {
+          booked: typeof row.booked === "boolean" ? row.booked : undefined,
+          ref: typeof row.ref === "string" && row.ref ? row.ref : undefined,
+          note: typeof row.note === "string" && row.note ? row.note : undefined,
+        };
+      }
+      setBookings(nextBookings);
+      try {
+        localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(nextBookings));
+      } catch {
+        /* ignore */
+      }
+
+      // 7. Custom Pins
+      const nextPins: Record<string, CustomPin> = {};
+      for (const row of (pinsRes.data ?? []) as CustomPinRow[]) {
+        const pin = rowToCustomPin(row);
+        if (pin) nextPins[pin.id] = pin;
+      }
+      setCustomPins(nextPins);
+      saveCustomPinsLocal(nextPins);
+
+      // 8. Logged Places
+      const nextLogged: Record<string, LoggedPlace> = {};
+      for (const row of (loggedRes.data ?? []) as LoggedPlaceRow[]) {
+        const place = rowToLoggedPlace(row);
+        if (place) nextLogged[place.id] = place;
+      }
+      setLoggedPlaces(nextLogged);
+      saveLoggedPlacesLocal(nextLogged);
+
+      setSync("live");
+    };
+
+    const goOnline = () => {
+      setSync("connecting");
+      loadSupabase()
+        .then((mod) => hydrateAll(mod))
+        .catch(() => {
+          if (!disposed) setSync("offline");
+        });
+    };
     const goOffline = () => setSync("offline");
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
 
-    loadFirestore()
-      .then(({ db, collection, doc, onSnapshot, serverTimestamp, setDoc }) => {
+    loadSupabase()
+      .then((mod) => {
         if (disposed) return;
+        if (navigator.onLine) {
+          hydrateAll(mod).catch(() => {
+            if (!disposed) setSync("offline");
+          });
+        }
 
-        // 1. Spots (visited stamps, day overrides, blind taste scores, Polaroids)
-        unsubs.push(
-          onSnapshot(
-            collection(db, ...TRIP_SPOTS_PATH),
-            { includeMetadataChanges: true },
-            (snap) => {
-              const remote: Visited = {};
-              const remoteDays: DayOverrides = {};
-              const remoteRecords: Record<string, SpotRecord> = {};
-              const seen = new Set<string>();
-              snap.forEach((d) => {
-                seen.add(d.id);
-                const data = d.data();
-                remote[d.id] = data.visited === true;
-                const rd = data.day;
-                if (isTripDay(rd) && rd !== DEFAULT_DAY[d.id]) remoteDays[d.id] = rd;
-                remoteRecords[d.id] = {
-                  visited: data.visited === true,
-                  day: isTripDay(rd) ? rd : undefined,
-                  davidScore: typeof data.davidScore === "number" ? data.davidScore : undefined,
-                  aleScore: typeof data.aleScore === "number" ? data.aleScore : undefined,
-                  davidTag: typeof data.davidTag === "string" ? data.davidTag : undefined,
-                  aleTag: typeof data.aleTag === "string" ? data.aleTag : undefined,
-                  polaroidPhoto: typeof data.polaroidPhoto === "string" ? data.polaroidPhoto : undefined,
-                  polaroidNote: typeof data.polaroidNote === "string" ? data.polaroidNote : undefined,
-                  polaroidBy: isPlayer(data.polaroidBy) ? data.polaroidBy : undefined,
-                };
-              });
-              if (!(snap.metadata.fromCache && snap.empty)) {
-                setRecords(remoteRecords);
+        const { supabase, TRIP_ID } = mod;
+        const filter = `trip_id=eq.${TRIP_ID}`;
+        const channel = supabase
+          .channel(`sogni-${TRIP_ID}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "trip_spots", filter }, (payload) => {
+            const row = payload.new as SpotRow | undefined;
+            if (!row?.spot_id) return;
+            setVisited((prev) => ({ ...prev, [row.spot_id]: row.visited === true }));
+            setRecords((prev) => ({ ...prev, [row.spot_id]: rowToSpotRecord(row) }));
+            setDayOverrides((prev) => {
+              const next = { ...prev };
+              if (isTripDay(row.day) && row.day !== DEFAULT_DAY[row.spot_id]) next[row.spot_id] = row.day;
+              else delete next[row.spot_id];
+              return next;
+            });
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "trip_quests", filter }, (payload) => {
+            const row = payload.new as QuestRow | undefined;
+            if (!row?.quest_id || !QUEST_ID_SET.has(row.quest_id)) return;
+            setQuests((prev) => ({ ...prev, [row.quest_id as QuestId]: row.completed === true }));
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "trip_cipher", filter }, (payload) => {
+            const c = payload.new as CipherRow | undefined;
+            if (!c) return;
+            setCipher({
+              c1: !!c.c1,
+              c2: !!c.c2,
+              c3: !!c.c3,
+              c4: !!c.c4,
+              c5: !!c.c5,
+              c6: !!c.c6,
+              secretNote: typeof c.secret_note === "string" ? c.secret_note : undefined,
+            });
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "trip_vitals", filter }, (payload) => {
+            if (payload.eventType === "DELETE") {
+              const old = payload.old as Partial<VitalRow> | undefined;
+              if (old && isTripDay(old.day) && isPlayer(old.player)) {
+                const key = vitalDocId(old.day, old.player);
+                setVitals((prev) => {
+                  const next = { ...prev };
+                  delete next[key];
+                  return next;
+                });
               }
-              setDayOverrides((prev) => {
-                if (snap.metadata.fromCache && snap.empty) return prev;
-                const next: DayOverrides = { ...remoteDays };
-                if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
-                  for (const [k, v] of Object.entries(prev)) if (!seen.has(k)) next[k] = v;
-                }
-                return next;
-              });
-              setVisited((prev) => {
-                if (snap.metadata.fromCache && snap.empty) return prev;
-                const next: Visited = { ...prev };
-                for (const s of SPOTS) next[s.id] = seen.has(s.id) ? remote[s.id] : false;
-                return next;
-              });
-              if (!snap.metadata.fromCache) {
-                setSync("live");
-                if (!migratedRef.current) {
-                  migratedRef.current = true;
-                  const local = initialLocalRef.current;
-                  for (const s of SPOTS) {
-                    if (local[s.id] && !seen.has(s.id)) {
-                      setDoc(doc(db, ...TRIP_SPOTS_PATH, s.id), { visited: true, updatedAt: serverTimestamp() }, { merge: true }).catch(
-                        () => undefined,
-                      );
-                    }
+              return;
+            }
+            const entry = rowToVital(payload.new as VitalRow);
+            if (entry) setVitals((prev) => ({ ...prev, [vitalDocId(entry.day, entry.player)]: entry }));
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "trip_routes", filter }, (payload) => {
+            if (payload.eventType === "DELETE") {
+              const old = payload.old as Partial<RouteRow> | undefined;
+              if (old && isPlayer(old.player)) {
+                setRoutes((prev) => {
+                  const next = { ...prev };
+                  delete next[old.player as Player];
+                  return next;
+                });
+              }
+              return;
+            }
+            const row = payload.new as RouteRow;
+            if (!isPlayer(row?.player)) return;
+            const rt = rowToRoute(row);
+            if (rt) setRoutes((prev) => ({ ...prev, [row.player as Player]: rt }));
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "trip_bookings", filter }, (payload) => {
+            if (payload.eventType === "DELETE") {
+              const old = payload.old as Partial<BookingRow> | undefined;
+              if (old?.spot_id) {
+                setBookings((prev) => {
+                  const next = { ...prev };
+                  delete next[old.spot_id!];
+                  try {
+                    localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(next));
+                  } catch {
+                    /* ignore */
                   }
-                }
-              } else if (!navigator.onLine) {
-                setSync("offline");
+                  return next;
+                });
               }
-            },
-            () => setSync("offline"),
-          ),
-        );
-
-        // 2. Spontaneous custom pins
-        unsubs.push(
-          onSnapshot(
-            collection(db, ...TRIP_CUSTOM_PINS_PATH),
-            { includeMetadataChanges: true },
-            (snap) => {
-              if (snap.metadata.fromCache && snap.empty) return;
-              const next: Record<string, CustomPin> = {};
-              snap.forEach((d) => {
-                const data = d.data();
-                if (typeof data.title !== "string" || typeof data.lat !== "number" || typeof data.lng !== "number") return;
-                next[d.id] = {
-                  id: d.id,
-                  title: data.title,
-                  category: isCustomCategory(data.category) ? data.category : "eats",
-                  lat: data.lat,
-                  lng: data.lng,
-                  note: typeof data.note === "string" && data.note ? data.note : undefined,
-                  photo: typeof data.photo === "string" && data.photo ? data.photo : undefined,
-                  createdBy: isPlayer(data.createdBy) ? data.createdBy : undefined,
-                };
-              });
-              setCustomPins(next);
-              saveCustomPinsLocal(next);
-            },
-            () => undefined,
-          ),
-        );
-
-        // 3. Places logged along the way
-        unsubs.push(
-          onSnapshot(
-            collection(db, ...TRIP_LOGGED_PLACES_PATH),
-            { includeMetadataChanges: true },
-            (snap) => {
-              if (snap.metadata.fromCache && snap.empty) return;
-              const next: Record<string, LoggedPlace> = {};
-              snap.forEach((d) => {
-                const data = d.data();
-                if (typeof data.name !== "string" || !data.name) return;
-                const ts = data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : undefined;
-                next[d.id] = {
-                  id: d.id,
-                  name: data.name,
-                  note: typeof data.note === "string" && data.note ? data.note : undefined,
-                  category: isLoggedCategory(data.category) ? data.category : undefined,
-                  rating: typeof data.rating === "number" ? data.rating : undefined,
-                  loggedBy: isPlayer(data.loggedBy) ? data.loggedBy : undefined,
-                  createdAt: ts,
-                };
-              });
-              setLoggedPlaces(next);
-              saveLoggedPlacesLocal(next);
-            },
-            () => undefined,
-          ),
-        );
-
-        // 4. Bookings and tickets
-        unsubs.push(
-          onSnapshot(
-            collection(db, ...TRIP_BOOKINGS_PATH),
-            { includeMetadataChanges: true },
-            (snap) => {
-              if (snap.metadata.fromCache && snap.empty) return;
-              const next: BookingState = {};
-              snap.forEach((d) => {
-                const data = d.data();
-                next[d.id] = {
-                  booked: typeof data.booked === "boolean" ? data.booked : undefined,
-                  ref: typeof data.ref === "string" && data.ref ? data.ref : undefined,
-                  note: typeof data.note === "string" && data.note ? data.note : undefined,
-                };
-              });
-              setBookings(next);
+              return;
+            }
+            const row = payload.new as BookingRow;
+            if (!row?.spot_id) return;
+            setBookings((prev) => {
+              const next: BookingState = {
+                ...prev,
+                [row.spot_id]: {
+                  booked: typeof row.booked === "boolean" ? row.booked : undefined,
+                  ref: typeof row.ref === "string" && row.ref ? row.ref : undefined,
+                  note: typeof row.note === "string" && row.note ? row.note : undefined,
+                },
+              };
               try {
                 localStorage.setItem(BOOKINGS_STORE_KEY, JSON.stringify(next));
               } catch {
-                /* storage unavailable */
+                /* ignore */
               }
-            },
-            () => undefined,
-          ),
-        );
-
-        // 5. All 17 couple mini-quests, side quests, and fitness challenges
-        unsubs.push(
-          onSnapshot(
-            doc(db, ...TRIP_QUESTS_PATH),
-            (snap) => {
-              if (!snap.exists()) {
-                setQuests({});
-                return;
+              return next;
+            });
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "trip_custom_pins", filter }, (payload) => {
+            if (payload.eventType === "DELETE") {
+              const old = payload.old as Partial<CustomPinRow> | undefined;
+              if (old?.id) {
+                setCustomPins((prev) => {
+                  const next = { ...prev };
+                  delete next[old.id!];
+                  saveCustomPinsLocal(next);
+                  return next;
+                });
               }
-              const data = snap.data();
-              const next: QuestState = {};
-              for (const id of ALL_QUEST_IDS) {
-                if (data[id] === true) next[id] = true;
+              return;
+            }
+            const pin = rowToCustomPin(payload.new as CustomPinRow);
+            if (pin) {
+              setCustomPins((prev) => {
+                const next = { ...prev, [pin.id]: pin };
+                saveCustomPinsLocal(next);
+                return next;
+              });
+            }
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "trip_logged_places", filter }, (payload) => {
+            if (payload.eventType === "DELETE") {
+              const old = payload.old as Partial<LoggedPlaceRow> | undefined;
+              if (old?.id) {
+                setLoggedPlaces((prev) => {
+                  const next = { ...prev };
+                  delete next[old.id!];
+                  saveLoggedPlacesLocal(next);
+                  return next;
+                });
               }
-              setQuests(next);
-            },
-            () => undefined,
-          ),
-        );
-
-        // 6. Walked Garmin GPX trails
-        unsubs.push(
-          onSnapshot(
-            collection(db, ...TRIP_ROUTES_PATH),
-            (snap) => {
-              const next: Partial<Record<Player, WalkRoute>> = {};
-              snap.forEach((d) => {
-                if (!isPlayer(d.id)) return;
-                const data = d.data();
-                if (Array.isArray(data.points) && typeof data.totalKm === "number") {
-                  const pts: WalkPoint[] = data.points.filter(
-                    (pt: unknown): pt is WalkPoint =>
-                      !!pt &&
-                      typeof pt === "object" &&
-                      typeof (pt as WalkPoint).lat === "number" &&
-                      typeof (pt as WalkPoint).lng === "number",
-                  );
-                  if (pts.length >= 2) {
-                    next[d.id] = {
-                      points: pts,
-                      totalKm: data.totalKm,
-                      fileName: typeof data.fileName === "string" ? data.fileName : "walk.gpx",
-                    };
-                  }
-                }
+              return;
+            }
+            const place = rowToLoggedPlace(payload.new as LoggedPlaceRow);
+            if (place) {
+              setLoggedPlaces((prev) => {
+                const next = { ...prev, [place.id]: place };
+                saveLoggedPlacesLocal(next);
+                return next;
               });
-              setRoutes(next);
-            },
-            () => undefined,
-          ),
-        );
+            }
+          })
+          .subscribe((status) => {
+            if (disposed) return;
+            if (status === "SUBSCRIBED" && navigator.onLine) setSync("live");
+            else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setSync("offline");
+          });
 
-        // 7. Daily Garmin vitals + protein intake
-        unsubs.push(
-          onSnapshot(
-            collection(db, ...TRIP_VITALS_PATH),
-            (snap) => {
-              const next: VitalsMap = {};
-              snap.forEach((d) => {
-                const v = d.data();
-                if (
-                  isTripDay(v.day) &&
-                  isPlayer(v.player) &&
-                  typeof v.activeCalories === "number" &&
-                  typeof v.sleepScore === "number" &&
-                  typeof v.stressLevel === "number"
-                ) {
-                  next[d.id] = {
-                    day: v.day,
-                    player: v.player,
-                    activeCalories: v.activeCalories,
-                    sleepScore: v.sleepScore,
-                    stressLevel: v.stressLevel,
-                    steps: typeof v.steps === "number" ? v.steps : undefined,
-                    proteinGrams: typeof v.proteinGrams === "number" ? v.proteinGrams : undefined,
-                  };
-                }
-              });
-              setVitals(next);
-            },
-            () => undefined,
-          ),
-        );
-
-        // 8. The Napoli Cipher
-        unsubs.push(
-          onSnapshot(
-            doc(db, ...TRIP_CIPHER_PATH),
-            (snap) => {
-              if (!snap.exists()) return;
-              const d = snap.data();
-              setCipher({
-                c1: !!d.c1,
-                c2: !!d.c2,
-                c3: !!d.c3,
-                c4: !!d.c4,
-                c5: !!d.c5,
-                c6: !!d.c6,
-                secretNote: typeof d.secretNote === "string" ? d.secretNote : undefined,
-              });
-            },
-            () => undefined,
-          ),
-        );
+        removeChannel = () => {
+          supabase.removeChannel(channel);
+        };
       })
       .catch(() => {
         if (!disposed) setSync("offline");
@@ -422,7 +593,7 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
 
     return () => {
       disposed = true;
-      for (const unsub of unsubs) unsub();
+      removeChannel?.();
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
     };
@@ -438,10 +609,13 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
       if (next && id === "concettina") {
         showToast("World Pizza Day Champion · Sun 17 Jan!");
       }
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) =>
-          setDoc(doc(db, ...TRIP_SPOTS_PATH, id), { visited: next, updatedAt: serverTimestamp() }, { merge: true }),
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_spots").upsert({ trip_id: TRIP_ID, spot_id: id, visited: next }, { onConflict: "trip_id,spot_id" }),
         )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
       return next;
     },
@@ -458,14 +632,18 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         else next[id] = day;
         return next;
       });
-      loadFirestore()
-        .then(({ db, deleteField, doc, serverTimestamp, setDoc }) =>
-          setDoc(
-            doc(db, ...TRIP_SPOTS_PATH, id),
-            { visited: !!visited[id], day: isDefault ? deleteField() : day, updatedAt: serverTimestamp() },
-            { merge: true },
-          ),
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase
+            .from("trip_spots")
+            .upsert(
+              { trip_id: TRIP_ID, spot_id: id, visited: !!visited[id], day: isDefault ? null : day },
+              { onConflict: "trip_id,spot_id" },
+            ),
         )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
     },
     [isGuest, visited],
@@ -480,19 +658,26 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         ...prev,
         [spotId]: { ...prev[spotId], [scoreKey]: score, [tagKey]: tag || undefined },
       }));
-      loadFirestore()
-        .then(({ db, deleteField, doc, serverTimestamp, setDoc }) =>
-          setDoc(
-            doc(db, ...TRIP_SPOTS_PATH, spotId),
-            {
-              visited: !!visited[spotId],
-              [scoreKey]: score,
-              [tagKey]: tag ? tag : deleteField(),
-              updatedAt: serverTimestamp(),
-            },
-            { merge: true },
-          ),
+      const colScore = who === "david" ? "david_score" : "ale_score";
+      const colTag = who === "david" ? "david_tag" : "ale_tag";
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase
+            .from("trip_spots")
+            .upsert(
+              {
+                trip_id: TRIP_ID,
+                spot_id: spotId,
+                visited: !!visited[spotId],
+                [colScore]: score,
+                [colTag]: tag || null,
+              },
+              { onConflict: "trip_id,spot_id" },
+            ),
         )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
     },
     [isGuest, visited],
@@ -510,20 +695,24 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
           polaroidBy: who,
         },
       }));
-      loadFirestore()
-        .then(({ db, deleteField, doc, serverTimestamp, setDoc }) =>
-          setDoc(
-            doc(db, ...TRIP_SPOTS_PATH, spotId),
+      loadSupabase()
+        .then(async ({ supabase, TRIP_ID, uploadTripPhoto }) => {
+          const photoUrl = await uploadTripPhoto("polaroids", spotId, photoDataUrl);
+          return supabase.from("trip_spots").upsert(
             {
+              trip_id: TRIP_ID,
+              spot_id: spotId,
               visited: !!visited[spotId],
-              polaroidPhoto: photoDataUrl,
-              polaroidNote: note ? note : deleteField(),
-              polaroidBy: who,
-              updatedAt: serverTimestamp(),
+              polaroid_photo: photoUrl,
+              polaroid_note: note || null,
+              polaroid_by: who,
             },
-            { merge: true },
-          ),
-        )
+            { onConflict: "trip_id,spot_id" },
+          );
+        })
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
       showToast("Polaroid stamped!");
     },
@@ -542,20 +731,24 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
           polaroidBy: undefined,
         },
       }));
-      loadFirestore()
-        .then(({ db, deleteField, doc, serverTimestamp, setDoc }) =>
-          setDoc(
-            doc(db, ...TRIP_SPOTS_PATH, spotId),
+      loadSupabase()
+        .then(async ({ supabase, TRIP_ID, removeTripPhoto }) => {
+          await removeTripPhoto("polaroids", spotId);
+          return supabase.from("trip_spots").upsert(
             {
+              trip_id: TRIP_ID,
+              spot_id: spotId,
               visited: !!visited[spotId],
-              polaroidPhoto: deleteField(),
-              polaroidNote: deleteField(),
-              polaroidBy: deleteField(),
-              updatedAt: serverTimestamp(),
+              polaroid_photo: null,
+              polaroid_note: null,
+              polaroid_by: null,
             },
-            { merge: true },
-          ),
-        )
+            { onConflict: "trip_id,spot_id" },
+          );
+        })
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
     },
     [isGuest, visited],
@@ -566,10 +759,15 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
       if (isGuest) return;
       const next = !quests[id];
       setQuests((prev) => ({ ...prev, [id]: next }));
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) =>
-          setDoc(doc(db, ...TRIP_QUESTS_PATH), { [id]: next, updatedAt: serverTimestamp() }, { merge: true }),
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase
+            .from("trip_quests")
+            .upsert({ trip_id: TRIP_ID, quest_id: id, completed: next }, { onConflict: "trip_id,quest_id" }),
         )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
     },
     [isGuest, quests],
@@ -579,15 +777,22 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
     (who: Player, route: WalkRoute) => {
       if (isGuest) return;
       setRoutes((prev) => ({ ...prev, [who]: route }));
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) =>
-          setDoc(doc(db, ...TRIP_ROUTES_PATH, who), {
-            points: route.points,
-            totalKm: route.totalKm,
-            fileName: route.fileName,
-            updatedAt: serverTimestamp(),
-          }),
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_routes").upsert(
+            {
+              trip_id: TRIP_ID,
+              player: who,
+              points: route.points,
+              total_km: route.totalKm,
+              file_name: route.fileName,
+            },
+            { onConflict: "trip_id,player" },
+          ),
         )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
       showToast(`${who === "david" ? "David" : "Ale"}'s walk loaded (${route.totalKm.toFixed(2)} km)`);
     },
@@ -602,8 +807,13 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         delete next[who];
         return next;
       });
-      loadFirestore()
-        .then(({ db, deleteDoc, doc }) => deleteDoc(doc(db, ...TRIP_ROUTES_PATH, who)))
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_routes").delete().eq("trip_id", TRIP_ID).eq("player", who),
+        )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
     },
     [isGuest],
@@ -625,13 +835,16 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         }
         return next;
       });
-      loadFirestore()
-        .then(({ db, deleteField, doc, serverTimestamp, setDoc }) => {
-          const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) => {
+          const payload: Record<string, unknown> = { trip_id: TRIP_ID, spot_id: spotId };
           if (patch.booked !== undefined) payload.booked = patch.booked;
-          if (patch.ref !== undefined) payload.ref = patch.ref ? patch.ref : deleteField();
-          if (patch.note !== undefined) payload.note = patch.note ? patch.note : deleteField();
-          return setDoc(doc(db, ...TRIP_BOOKINGS_PATH, spotId), payload, { merge: true });
+          if (patch.ref !== undefined) payload.ref = patch.ref || null;
+          if (patch.note !== undefined) payload.note = patch.note || null;
+          return supabase.from("trip_bookings").upsert(payload, { onConflict: "trip_id,spot_id" });
+        })
+        .then((res) => {
+          if (res?.error) setSync("offline");
         })
         .catch(() => setSync("offline"));
     },
@@ -657,21 +870,26 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         saveCustomPinsLocal(next);
         return next;
       });
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) => {
-          const payload: Record<string, unknown> = {
-            id,
-            title: pin.title,
-            category: pin.category,
-            lat: pin.lat,
-            lng: pin.lng,
-            createdBy: player,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          };
-          if (pin.note) payload.note = pin.note;
-          if (pin.photo) payload.photo = pin.photo;
-          return setDoc(doc(db, ...TRIP_CUSTOM_PINS_PATH, id), payload);
+      loadSupabase()
+        .then(async ({ supabase, TRIP_ID, uploadTripPhoto }) => {
+          const photoUrl = pin.photo ? await uploadTripPhoto("custom-pins", id, pin.photo) : null;
+          return supabase.from("trip_custom_pins").upsert(
+            {
+              trip_id: TRIP_ID,
+              id,
+              title: pin.title,
+              category: pin.category,
+              lat: pin.lat,
+              lng: pin.lng,
+              note: pin.note || null,
+              photo: photoUrl,
+              created_by: player,
+            },
+            { onConflict: "trip_id,id" },
+          );
+        })
+        .then((res) => {
+          if (res?.error) setSync("offline");
         })
         .catch(() => setSync("offline"));
       showToast("Pin dropped: " + pin.title);
@@ -689,8 +907,14 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         saveCustomPinsLocal(next);
         return next;
       });
-      loadFirestore()
-        .then(({ db, deleteDoc, doc }) => deleteDoc(doc(db, ...TRIP_CUSTOM_PINS_PATH, id)))
+      loadSupabase()
+        .then(async ({ supabase, TRIP_ID, removeTripPhoto }) => {
+          await removeTripPhoto("custom-pins", id);
+          return supabase.from("trip_custom_pins").delete().eq("trip_id", TRIP_ID).eq("id", id);
+        })
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
       showToast("Pin deleted");
     },
@@ -707,19 +931,23 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         saveLoggedPlacesLocal(next);
         return next;
       });
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) => {
-          const payload: Record<string, unknown> = {
-            id,
-            name: input.name,
-            loggedBy: player,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          };
-          if (input.note) payload.note = input.note;
-          if (input.category) payload.category = input.category;
-          if (typeof input.rating === "number") payload.rating = input.rating;
-          return setDoc(doc(db, ...TRIP_LOGGED_PLACES_PATH, id), payload);
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_logged_places").upsert(
+            {
+              trip_id: TRIP_ID,
+              id,
+              name: input.name,
+              note: input.note || null,
+              category: input.category || null,
+              rating: typeof input.rating === "number" ? input.rating : null,
+              logged_by: player,
+            },
+            { onConflict: "trip_id,id" },
+          ),
+        )
+        .then((res) => {
+          if (res?.error) setSync("offline");
         })
         .catch(() => setSync("offline"));
       showToast("Logged: " + input.name);
@@ -736,8 +964,13 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         saveLoggedPlacesLocal(next);
         return next;
       });
-      loadFirestore()
-        .then(({ db, deleteDoc, doc }) => deleteDoc(doc(db, ...TRIP_LOGGED_PLACES_PATH, id)))
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_logged_places").delete().eq("trip_id", TRIP_ID).eq("id", id),
+        )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
       showToast("Logged place deleted");
     },
@@ -749,19 +982,24 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
       if (isGuest) return;
       const docId = vitalDocId(entry.day, entry.player);
       setVitals((prev) => ({ ...prev, [docId]: entry }));
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) => {
-          const payload: Record<string, unknown> = {
-            day: entry.day,
-            player: entry.player,
-            activeCalories: entry.activeCalories,
-            sleepScore: entry.sleepScore,
-            stressLevel: entry.stressLevel,
-            updatedAt: serverTimestamp(),
-          };
-          if (typeof entry.steps === "number") payload.steps = entry.steps;
-          if (typeof entry.proteinGrams === "number") payload.proteinGrams = entry.proteinGrams;
-          return setDoc(doc(db, ...TRIP_VITALS_PATH, docId), payload, { merge: true });
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_vitals").upsert(
+            {
+              trip_id: TRIP_ID,
+              day: entry.day,
+              player: entry.player,
+              active_calories: entry.activeCalories,
+              sleep_score: entry.sleepScore,
+              stress_level: entry.stressLevel,
+              steps: typeof entry.steps === "number" ? entry.steps : null,
+              protein_grams: typeof entry.proteinGrams === "number" ? entry.proteinGrams : null,
+            },
+            { onConflict: "trip_id,day,player" },
+          ),
+        )
+        .then((res) => {
+          if (res?.error) setSync("offline");
         })
         .catch(() => setSync("offline"));
       showToast(
@@ -789,10 +1027,25 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
         proteinGrams: nextProtein,
       };
       setVitals((prev) => ({ ...prev, [docId]: nextEntry }));
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) =>
-          setDoc(doc(db, ...TRIP_VITALS_PATH, docId), { ...nextEntry, updatedAt: serverTimestamp() }, { merge: true }),
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_vitals").upsert(
+            {
+              trip_id: TRIP_ID,
+              day,
+              player,
+              active_calories: nextEntry.activeCalories,
+              sleep_score: nextEntry.sleepScore,
+              stress_level: nextEntry.stressLevel,
+              steps: typeof nextEntry.steps === "number" ? nextEntry.steps : null,
+              protein_grams: nextProtein,
+            },
+            { onConflict: "trip_id,day,player" },
+          ),
         )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
       showToast(`+${Math.round(grams)}g protein (${dishName}) · ${nextProtein}g / ${DAILY_PROTEIN_GOAL}g`);
     },
@@ -803,10 +1056,13 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
     (key: CipherKey) => {
       if (isGuest) return;
       setCipher((prev) => ({ ...prev, [key]: true }));
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) =>
-          setDoc(doc(db, ...TRIP_CIPHER_PATH), { [key]: true, updatedAt: serverTimestamp() }, { merge: true }),
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_cipher").upsert({ trip_id: TRIP_ID, [key]: true }, { onConflict: "trip_id" }),
         )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
     },
     [isGuest],
@@ -816,10 +1072,13 @@ export function useTripSync({ isGuest, player, showToast }: UseTripSyncOptions) 
     (note: string) => {
       if (isGuest) return;
       setCipher((prev) => ({ ...prev, secretNote: note }));
-      loadFirestore()
-        .then(({ db, doc, serverTimestamp, setDoc }) =>
-          setDoc(doc(db, ...TRIP_CIPHER_PATH), { secretNote: note, updatedAt: serverTimestamp() }, { merge: true }),
+      loadSupabase()
+        .then(({ supabase, TRIP_ID }) =>
+          supabase.from("trip_cipher").upsert({ trip_id: TRIP_ID, secret_note: note }, { onConflict: "trip_id" }),
         )
+        .then((res) => {
+          if (res?.error) setSync("offline");
+        })
         .catch(() => setSync("offline"));
       showToast("Secret note saved!");
     },

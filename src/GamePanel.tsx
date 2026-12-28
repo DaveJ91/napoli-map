@@ -329,7 +329,7 @@ function GamePanel({
               />
             </label>
             <p className="grok-settings-note">
-              <ShieldCheck size={13} strokeWidth={2} /> Saved in this browser's localStorage only. Never synced to Firestore or committed to GitHub.
+              <ShieldCheck size={13} strokeWidth={2} /> Saved in this browser's localStorage only. Never synced to Supabase or committed to GitHub.
             </p>
           </div>
         )}
