@@ -79,7 +79,7 @@ const TILT_3D = 55;
 // Building hues for Rainy, Morning Espresso and Evening Lanterns lighting moods.
 const RAIN_BUILDING = "#B9AA98";
 const MORNING_BUILDING = "#EDE0CC";
-const EVENING_BUILDING = "#5A4E47";
+const EVENING_BUILDING = "#444B5C";
 
 type Visited = Record<string, boolean>;
 /** Day reassignments that differ from the draft itinerary in spots.ts. */
