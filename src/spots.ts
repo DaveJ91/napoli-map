@@ -87,7 +87,7 @@ export const SPOTS: Spot[] = [
     "address": "Via dei Tribunali 25",
     "area": "Centro Storico",
     "tip": "Mon 15:00, with San Gregorio Armeno nearby. Order a single-origin espresso, tiramisù and a coffee negroni.",
-    "caveat": "Closed day differs by listing",
+    "caveat": "Closed day unclear",
     "maps": "Diaz Microtorrefazione Via dei Tribunali 25 Napoli",
     "lat": 40.8502142,
     "lng": 14.2548599,
@@ -102,7 +102,7 @@ export const SPOTS: Spot[] = [
     "address": "Via Gianlorenzo Bernini 64/a",
     "area": "Vomero",
     "tip": "Third-wave specialty coffee and pour-over in Vomero.",
-    "caveat": "Closed day differs by listing",
+    "caveat": "Closed day unclear",
     "maps": "Ventimetriquadri Via Gianlorenzo Bernini 64 Napoli",
     "lat": 40.8453234,
     "lng": 14.2316852

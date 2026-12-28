@@ -3254,7 +3254,6 @@ button {
     transform 190ms var(--ease-silk),
     background-color 200ms var(--ease-silk),
     border-color 200ms var(--ease-silk),
-    box-shadow 220ms var(--ease-silk),
     color 180ms ease;
 }
 
@@ -3555,8 +3554,9 @@ button {
 }
 
 .booking-card.is-booked {
-  border-color: rgba(47, 109, 114, 0.38);
-  background: linear-gradient(180deg, rgba(240, 246, 243, 0.85), rgba(251, 247, 240, 0.8));
+  border-color: rgba(44, 106, 112, 0.32);
+  background: var(--well, #F4ECE0);
+  box-shadow: inset 2px 2px 5px rgba(158, 119, 79, 0.2), inset -2px -2px 5px rgba(255, 252, 245, 0.82);
 }
 
 .booking-top {
@@ -3665,8 +3665,7 @@ button {
   font-size: 13px;
   outline: none;
   transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease;
+    border-color 180ms ease;
 }
 
 .booking-field input::placeholder {
@@ -5305,8 +5304,14 @@ button {
   gap: 6px;
 }
 
-.app.has-drawer .topbar {
-  visibility: hidden;
+.topbar {
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (max-width: 759px) {
+  .app.has-drawer:not(:has(.drawer.is-peek)) .topbar {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 @media (max-width: 640px) {
@@ -5655,7 +5660,7 @@ iframe[name="nl-badge-frame"] {
   align-items: center;
   gap: 6px;
   margin: 0 0 6px;
-  font-family: var(--serif, "Fraunces", Georgia, serif);
+  font-family: var(--serif);
   font-size: 16px;
   color: #3b2618;
 }
@@ -5753,7 +5758,7 @@ iframe[name="nl-badge-frame"] {
   text-align: center;
 }
 .kcal-ring-center strong {
-  font-family: var(--serif, "Fraunces", Georgia, serif);
+  font-family: var(--serif);
   font-size: 20px;
   color: #3b2618;
   line-height: 1.1;
@@ -6213,7 +6218,7 @@ iframe[name="nl-badge-frame"] {
   gap: 6px;
   margin: 0;
   font-size: 14px;
-  font-family: var(--serif, "Fraunces", Georgia, serif);
+  font-family: var(--serif);
   color: #3b2618;
 }
 .sig-menu-toggle {
@@ -6401,7 +6406,7 @@ iframe[name="nl-badge-frame"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--serif, "Fraunces", Georgia, serif);
+  font-family: var(--serif);
   font-size: 16px;
   font-weight: 700;
   background: #ede2cf;
@@ -6435,7 +6440,7 @@ iframe[name="nl-badge-frame"] {
 }
 .cipher-secret-text {
   margin: 0;
-  font-family: var(--serif, "Fraunces", Georgia, serif);
+  font-family: var(--serif);
   font-size: 15px;
   line-height: 1.48;
   color: #3b2618;
@@ -6563,16 +6568,7 @@ iframe[name="nl-badge-frame"] {
   resize: vertical;
 }
 
-/* Pass 9: Smooth GPU-composited transitions, zero-jank dioramas, elevation & selfie chips */
-.diorama-canvas {
-  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity;
-}
-.diorama.is-loading {
-  background: linear-gradient(110deg, #F4ECE0 25%, #FAF4EA 50%, #F4ECE0 75%);
-  background-size: 200% 100%;
-  animation: warmShimmer 1.4s ease-in-out infinite;
-}
+/* Pass 9: Elevation & selfie chips */
 .gallery-frame {
   aspect-ratio: 16 / 10;
 }
@@ -6635,7 +6631,6 @@ iframe[name="nl-badge-frame"] {
 .card,
 .drawer {
   contain: layout style;
-  will-change: transform, opacity;
 }
 
 /* Pass 11: Guest Mode copper Vesuvius monogram badge */
@@ -6787,4 +6782,185 @@ iframe[name="nl-badge-frame"] {
   font-size: 12.5px;
   line-height: 1.45;
   color: #5C4332;
+}
+
+/* Pass 16: Final Visual & Motion Polish */
+
+/* P0-2: Desktop pin card breathing room (never clip at top edge) */
+@media (min-width: 760px) {
+  .card {
+    max-height: calc(100dvh - 56px);
+  }
+}
+
+/* P0-3: Spot list CSS Grid : chevron stays pinned in col 3 row 1 */
+.spot-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 16px;
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: center;
+}
+.spot-row .row-mark {
+  grid-column: 1;
+  grid-row: 1;
+}
+.spot-row .row-main {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.spot-row .row-chev {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+}
+.spot-row .row-meta {
+  grid-column: 2 / 3;
+  padding-left: 0;
+}
+
+/* P0-4: Mobile map attribution sits cleanly above the bottom dock */
+@media (max-width: 640px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .maplibregl-ctrl-attrib {
+    font-size: 10.5px;
+    opacity: 0.85;
+  }
+}
+
+/* P0-5: Fade non-selected pin labels while a pin card is open */
+.app.has-card .pin:not(.is-selected) .pin-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* P1-6: GPU transform-based drawer peek snap (82dvh fixed + translateY) with full inner list scrollability */
+@media (max-width: 759px) {
+  .drawer {
+    height: 82dvh;
+    max-height: 82dvh;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .drawer.is-peek {
+    height: 82dvh !important;
+    max-height: 82dvh !important;
+    transform: translateY(calc(82dvh - 45dvh));
+  }
+  .drawer.is-peek .spot-list,
+  .drawer.is-peek .journal,
+  .drawer.is-peek .days,
+  .drawer.is-peek .bookings {
+    padding-bottom: calc(37dvh + 32px);
+  }
+}
+
+/* P1-7 & P1-8: Scoped will-change & crisp GPU press feedback */
+.card.is-dragging,
+.drawer.is-animating {
+  will-change: transform, opacity;
+}
+.tab:active,
+.card-close:active,
+.brand-btn:active,
+.day-badge:active,
+.spot-row:active,
+.day-row:active {
+  transform: scale(0.97);
+}
+
+/* P1-10: Cleaner photo carousel : counter top-left, desktop hover arrows, 32px+ dot hit areas */
+.gallery-counter {
+  top: 10px;
+  left: 10px;
+  right: auto;
+  font-size: 12px;
+}
+.gallery-nav {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .gallery-stage:hover .gallery-nav:not(:disabled),
+  .gallery-stage:focus-within .gallery-nav:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.gallery-nav:disabled {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.gallery-dots {
+  gap: 0;
+  margin-top: 2px;
+}
+.gallery-dot {
+  width: 32px;
+  height: 32px;
+  padding: 12px 10px;
+  background-color: transparent;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gallery-dot::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(122, 75, 34, 0.28);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+.gallery-dot.is-active {
+  width: 32px;
+  background-color: transparent;
+}
+.gallery-dot.is-active::after {
+  width: 18px;
+  background: #C76E3B;
+}
+
+/* P2-11: Single horizontal scroll row for .drawer-tools with right-edge fade */
+.drawer-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 6px;
+  padding-right: 18px;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+}
+.drawer-tools::-webkit-scrollbar {
+  display: none;
+}
+.drawer-tool {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* P2-12: Raise micro-labels to 12px */
+.tab-count,
+.taste-hint,
+.taste-status,
+.qtag,
+.badge,
+.day-badge,
+.player-label {
+  font-size: 12px;
+}
+
+/* P2-13: Flatten Peak Neapolitan Mode / vibe status panel to recessed warm parchment with Sea-Glass Teal text */
+.vibe-banner,
+.vital-vibe,
+.vibe-pill {
+  background: var(--well, #F4ECE0) !important;
+  border-color: rgba(44, 106, 112, 0.28) !important;
+  color: #2C6A70 !important;
+  box-shadow: inset 2px 2px 5px rgba(158, 119, 79, 0.2), inset -2px -2px 5px rgba(255, 252, 245, 0.82);
 }

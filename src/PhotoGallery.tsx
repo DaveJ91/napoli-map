@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { photoUrl, photosFor } from "./gallery";
 
 type Props = { spotId: string; spotName: string };
@@ -52,12 +52,13 @@ function PhotoGalleryInner({ spotId, spotName }: Props) {
   const go = useCallback(
     (next: number) => {
       if (total === 0) return;
-      const clamped = (next + total) % total;
+      const clamped = Math.max(0, Math.min(total - 1, next));
+      if (clamped === index) return;
       setIndex(clamped);
       const el = trackRef.current;
       if (el) el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
     },
-    [total],
+    [total, index],
   );
 
   // Sync active dot on touch/trackpad swipe
@@ -109,21 +110,13 @@ function PhotoGalleryInner({ spotId, spotName }: Props) {
           {index + 1} / {total}
         </span>
 
-        <button
-          type="button"
-          className="gallery-expand"
-          aria-label="Open photo fullscreen"
-          onClick={() => setLightbox(true)}
-        >
-          <Expand size={14} strokeWidth={2} />
-        </button>
-
         {total > 1 && (
           <>
             <button
               type="button"
               className="gallery-nav gallery-prev"
               aria-label="Previous photo"
+              disabled={index === 0}
               onClick={() => go(index - 1)}
             >
               <ChevronLeft size={16} strokeWidth={2.2} />
@@ -132,6 +125,7 @@ function PhotoGalleryInner({ spotId, spotName }: Props) {
               type="button"
               className="gallery-nav gallery-next"
               aria-label="Next photo"
+              disabled={index >= total - 1}
               onClick={() => go(index + 1)}
             >
               <ChevronRight size={16} strokeWidth={2.2} />

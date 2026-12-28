@@ -370,9 +370,7 @@ export default function App() {
   const [guestLinkCopied, setGuestLinkCopied] = useState(false);
 
   useEffect(() => {
-    if (IS_GUEST) {
-      document.title = "Sogni di Napoli · 3D Map & Guide";
-    }
+    document.title = IS_GUEST ? "Sogni di Napoli · 3D Map & Guide" : "Sogni di Napoli · David & Ale";
   }, []);
   const [cipher, setCipher] = useState<CipherState>({});
   const storyMarkersRef = useRef<Marker[]>([]);
@@ -2087,7 +2085,7 @@ export default function App() {
             <h1>Sogni di Napoli</h1>
             <p>
               <span className="brand-sub-desktop">{IS_GUEST ? "Naples 3D Map & Guide" : "David & Ale · Fri 15 to Mon 18 Jan 2027"}</span>
-              <span className="brand-sub-mobile">{IS_GUEST ? "Naples 3D Guide" : "David & Ale · 15–18 Jan 2027"}</span>
+              <span className="brand-sub-mobile">{IS_GUEST ? "Naples 3D Guide" : "David & Ale · 15 to 18 Jan 2027"}</span>
             </p>
           </div>
           <div className="brand-actions">
@@ -2626,7 +2624,10 @@ export default function App() {
           <p className="card-address">
             <MapPin size={14} strokeWidth={1.8} />
             <span>
-              {selectedSpot.address} <span className="muted">· {selectedSpot.area}</span>
+              {selectedSpot.address}
+              {!selectedSpot.address.toLowerCase().includes(selectedSpot.area.toLowerCase()) && (
+                <span className="muted"> · {selectedSpot.area}</span>
+              )}
             </span>
           </p>
           {!IS_GUEST && selectedSpot.friendShoutout && (
@@ -2956,7 +2957,7 @@ export default function App() {
                         <span className="row-main">
                           <span className="row-name">{s.name}</span>
                           <span className="row-sub">
-                            {s.address} · {s.area}
+                            {s.address.toLowerCase().includes(s.area.toLowerCase()) ? s.address : `${s.address} · ${s.area}`}
                           </span>
                         </span>
                         <span className="row-meta">
