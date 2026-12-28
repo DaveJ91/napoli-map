@@ -23,6 +23,8 @@ import {
   Pizza,
   Plus,
   Stamp,
+  Sunset,
+  Trophy,
   UtensilsCrossed,
   X,
 } from "lucide-react";
@@ -40,13 +42,28 @@ import {
   type Spot,
   type TripDay,
 } from "./spots";
-import { db, TRIP_SPOTS_PATH } from "./firebase";
+import { db, TRIP_QUESTS_PATH, TRIP_ROUTES_PATH, TRIP_SPOTS_PATH } from "./firebase";
 import PhotoGallery from "./PhotoGallery";
-import { collection, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL, overviewLayerColor } from "./mapStyle";
 import { createHeroStorefrontsLayer, type HeroStorefrontState } from "./heroStorefronts";
 import { pinSvg } from "./pinIcons";
 import RainCanvas from "./RainCanvas";
+import ConfettiBurst from "./ConfettiBurst";
+import SpotCouplePanel from "./SpotCouplePanel";
+import JournalTab from "./JournalTab";
+import {
+  getNaplesSunsetLabel,
+  isLightingMood,
+  isPlayer,
+  type LightingMood,
+  type Player,
+  type QuestId,
+  type QuestState,
+  type SpotRecord,
+  type WalkPoint,
+  type WalkRoute,
+} from "./coupleFeatures";
 import "./App.css";
 
 // MapLibre v6 loads its worker from a separate file; bundle it through Vite so it
@@ -56,15 +73,19 @@ setWorkerUrl(workerUrl);
 const STORE_KEY = "napoli-map:visited:v1";
 const DAY_STORE_KEY = "napoli-map:days:v1";
 const WEATHER_STORE_KEY = "napoli-map:weather:v1";
+const MOOD_STORE_KEY = "napoli-map:mood:v1";
+const PLAYER_STORE_KEY = "napoli-map:player:v1";
 const TILT_3D = 55;
-// Damp, cooler stone for the 3D buildings in Rainy mode.
+// Building hues for Rainy, Morning Espresso and Evening Lanterns lighting moods.
 const RAIN_BUILDING = "#B9AA98";
+const MORNING_BUILDING = "#EDE0CC";
+const EVENING_BUILDING = "#5A4E47";
 
 type Visited = Record<string, boolean>;
 /** Day reassignments that differ from the draft itinerary in spots.ts. */
 type DayOverrides = Record<string, TripDay>;
 type DayFilter = "all" | TripDay;
-type DrawerTab = "directory" | "days";
+type DrawerTab = "directory" | "journal" | "days";
 type SyncState = "connecting" | "live" | "offline";
 
 const spotsCollection = () => collection(db, ...TRIP_SPOTS_PATH);
@@ -202,9 +223,33 @@ export default function App() {
       return false;
     }
   });
+  const [mood, setMood] = useState<LightingMood>(() => {
+    try {
+      const saved = localStorage.getItem(MOOD_STORE_KEY);
+      return isLightingMood(saved) ? saved : "golden";
+    } catch {
+      return "golden";
+    }
+  });
+  const [player, setPlayer] = useState<Player>(() => {
+    try {
+      const saved = localStorage.getItem(PLAYER_STORE_KEY);
+      return isPlayer(saved) ? saved : "david";
+    } catch {
+      return "david";
+    }
+  });
+  const [records, setRecords] = useState<Record<string, SpotRecord>>({});
+  const [quests, setQuests] = useState<QuestState>({});
+  const [routes, setRoutes] = useState<Partial<Record<Player, WalkRoute>>>({});
+  const [showRoutes, setShowRoutes] = useState<boolean>(true);
+  const [confettiTrigger, setConfettiTrigger] = useState<number>(0);
+  const [sunsetInfo, setSunsetInfo] = useState(() => getNaplesSunsetLabel());
 
   const rainyRef = useRef(rainy);
   rainyRef.current = rainy;
+  const moodRef = useRef(mood);
+  moodRef.current = mood;
   const selectedSpot = SPOTS.find((s) => s.id === selected) ?? null;
   const cardRef = useRef<HTMLElement | null>(null);
   const routeRef = useRef<SVGSVGElement | null>(null);
@@ -255,6 +300,27 @@ export default function App() {
       /* ignore */
     }
   }, [rainy]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MOOD_STORE_KEY, mood);
+    } catch {
+      /* ignore */
+    }
+  }, [mood]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PLAYER_STORE_KEY, player);
+    } catch {
+      /* ignore */
+    }
+  }, [player]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setSunsetInfo(getNaplesSunsetLabel()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Stops for a day, in draft order, with spots moved onto the day appended.
   const stopsForDay = useCallback(
@@ -384,10 +450,15 @@ export default function App() {
             attribution: "",
           });
           const before3d = map.getLayer("building-3d") ? "building-3d" : undefined;
-          map.addLayer(
-            createOverviewLayerSpec(rainyRef.current ? RAIN_BUILDING : undefined) as never,
-            before3d,
-          );
+          const initBuilding =
+            moodRef.current === "evening"
+              ? EVENING_BUILDING
+              : rainyRef.current
+                ? RAIN_BUILDING
+                : moodRef.current === "morning"
+                  ? MORNING_BUILDING
+                  : undefined;
+          map.addLayer(createOverviewLayerSpec(initBuilding) as never, before3d);
           window.requestAnimationFrame(() => {
             if (mapRef.current && map.getLayer("building-3d-overview")) {
               map.setPaintProperty("building-3d-overview", "fill-extrusion-opacity", 0.92);
@@ -401,7 +472,14 @@ export default function App() {
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("class", "day-route");
         svg.setAttribute("aria-hidden", "true");
-        for (const cls of ["day-route-casing", "day-route-line"]) {
+        for (const cls of [
+          "walk-route-david-glow",
+          "walk-route-david",
+          "walk-route-ale-glow",
+          "walk-route-ale",
+          "day-route-casing",
+          "day-route-line",
+        ]) {
           const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
           path.setAttribute("class", cls);
           svg.appendChild(path);
@@ -481,7 +559,7 @@ export default function App() {
     });
   }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy]);
 
-  // Sync selection, hover, day filter, and rainy mood into the Three.js hero storefronts layer.
+  // Sync selection, hover, day filter, lighting mood, and rainy state into the Three.js hero storefronts layer.
   useEffect(() => {
     const dayMatchIds =
       dayFilter === "all" ? null : new Set(stopsForDay(dayFilter).map((s) => s.id));
@@ -489,10 +567,11 @@ export default function App() {
       selectedId: selected,
       hoveredId: hovered,
       rainy,
+      mood,
       dayFilter,
       dayMatchIds,
     });
-  }, [selected, hovered, rainy, dayFilter, stopsForDay, ready]);
+  }, [selected, hovered, rainy, mood, dayFilter, stopsForDay, ready]);
 
   // Rainy mood: cooler, overcast light, damp driftwood ground and a sea-glass bay.
   useEffect(() => {
@@ -610,13 +689,29 @@ export default function App() {
       (snap) => {
         const remote: Visited = {};
         const remoteDays: DayOverrides = {};
+        const remoteRecords: Record<string, SpotRecord> = {};
         const seen = new Set<string>();
         snap.forEach((d) => {
           seen.add(d.id);
-          remote[d.id] = d.data().visited === true;
-          const rd = d.data().day;
+          const data = d.data();
+          remote[d.id] = data.visited === true;
+          const rd = data.day;
           if (isTripDay(rd) && rd !== DEFAULT_DAY[d.id]) remoteDays[d.id] = rd;
+          remoteRecords[d.id] = {
+            visited: data.visited === true,
+            day: isTripDay(rd) ? rd : undefined,
+            davidScore: typeof data.davidScore === "number" ? data.davidScore : undefined,
+            aleScore: typeof data.aleScore === "number" ? data.aleScore : undefined,
+            davidTag: typeof data.davidTag === "string" ? data.davidTag : undefined,
+            aleTag: typeof data.aleTag === "string" ? data.aleTag : undefined,
+            polaroidPhoto: typeof data.polaroidPhoto === "string" ? data.polaroidPhoto : undefined,
+            polaroidNote: typeof data.polaroidNote === "string" ? data.polaroidNote : undefined,
+            polaroidBy: isPlayer(data.polaroidBy) ? data.polaroidBy : undefined,
+          };
         });
+        if (!(snap.metadata.fromCache && snap.empty)) {
+          setRecords(remoteRecords);
+        }
         setDayOverrides((prev) => {
           // Before the first server answer, keep day changes saved on this phone.
           if (snap.metadata.fromCache && snap.empty) return prev;
@@ -666,12 +761,181 @@ export default function App() {
     };
   }, []);
 
+  // Live sync: couple mini-quests.
+  useEffect(() => {
+    const unsub = onSnapshot(
+      doc(db, ...TRIP_QUESTS_PATH),
+      (snap) => {
+        if (!snap.exists()) {
+          setQuests({});
+          return;
+        }
+        const data = snap.data();
+        setQuests({
+          pedamentina: data.pedamentina === true,
+          maradona: data.maradona === true,
+          espresso: data.espresso === true,
+          ricciaFrolla: data.ricciaFrolla === true,
+          lego: data.lego === true,
+        });
+      },
+      () => undefined,
+    );
+    return unsub;
+  }, []);
+
+  // Live sync: walked Garmin GPX trails for David and Ale.
+  useEffect(() => {
+    const unsub = onSnapshot(
+      collection(db, ...TRIP_ROUTES_PATH),
+      (snap) => {
+        const next: Partial<Record<Player, WalkRoute>> = {};
+        snap.forEach((d) => {
+          if (!isPlayer(d.id)) return;
+          const data = d.data();
+          if (Array.isArray(data.points) && typeof data.totalKm === "number") {
+            const pts: WalkPoint[] = data.points.filter(
+              (pt: unknown): pt is WalkPoint =>
+                !!pt &&
+                typeof pt === "object" &&
+                typeof (pt as WalkPoint).lat === "number" &&
+                typeof (pt as WalkPoint).lng === "number",
+            );
+            if (pts.length >= 2) {
+              next[d.id] = {
+                points: pts,
+                totalKm: data.totalKm,
+                fileName: typeof data.fileName === "string" ? data.fileName : "walk.gpx",
+              };
+            }
+          }
+        });
+        setRoutes(next);
+      },
+      () => undefined,
+    );
+    return unsub;
+  }, []);
+
   const toggleVisited = (id: string) => {
     const next = !visited[id];
     setVisited((prev) => ({ ...prev, [id]: next }));
+    if (id === "concettina" && next) {
+      setConfettiTrigger((n) => n + 1);
+      showToast("World Pizza Day Champion · Sun 17 Jan!");
+    }
     setDoc(doc(db, ...TRIP_SPOTS_PATH, id), { visited: next, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
       setSync("offline"),
     );
+  };
+
+  const saveScore = (spotId: string, who: Player, score: number, tag: string) => {
+    const scoreKey = who === "david" ? "davidScore" : "aleScore";
+    const tagKey = who === "david" ? "davidTag" : "aleTag";
+    setRecords((prev) => ({
+      ...prev,
+      [spotId]: {
+        ...prev[spotId],
+        [scoreKey]: score,
+        [tagKey]: tag || undefined,
+      },
+    }));
+    const payload: Record<string, unknown> = {
+      visited: !!visited[spotId],
+      [scoreKey]: score,
+      [tagKey]: tag ? tag : deleteField(),
+      updatedAt: serverTimestamp(),
+    };
+    setDoc(doc(db, ...TRIP_SPOTS_PATH, spotId), payload, { merge: true }).catch(() => setSync("offline"));
+  };
+
+  const savePolaroid = (spotId: string, who: Player, photoDataUrl: string, note: string) => {
+    setRecords((prev) => ({
+      ...prev,
+      [spotId]: {
+        ...prev[spotId],
+        polaroidPhoto: photoDataUrl,
+        polaroidNote: note || undefined,
+        polaroidBy: who,
+      },
+    }));
+    setDoc(
+      doc(db, ...TRIP_SPOTS_PATH, spotId),
+      {
+        visited: !!visited[spotId],
+        polaroidPhoto: photoDataUrl,
+        polaroidNote: note ? note : deleteField(),
+        polaroidBy: who,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true },
+    ).catch(() => setSync("offline"));
+    showToast("Polaroid stamped!");
+  };
+
+  const removePolaroid = (spotId: string) => {
+    setRecords((prev) => ({
+      ...prev,
+      [spotId]: {
+        ...prev[spotId],
+        polaroidPhoto: undefined,
+        polaroidNote: undefined,
+        polaroidBy: undefined,
+      },
+    }));
+    setDoc(
+      doc(db, ...TRIP_SPOTS_PATH, spotId),
+      {
+        visited: !!visited[spotId],
+        polaroidPhoto: deleteField(),
+        polaroidNote: deleteField(),
+        polaroidBy: deleteField(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true },
+    ).catch(() => setSync("offline"));
+  };
+
+  const toggleQuest = (id: QuestId) => {
+    const next = !quests[id];
+    setQuests((prev) => ({ ...prev, [id]: next }));
+    setDoc(doc(db, ...TRIP_QUESTS_PATH), { [id]: next, updatedAt: serverTimestamp() }, { merge: true }).catch(() =>
+      setSync("offline"),
+    );
+  };
+
+  const uploadRoute = (who: Player, route: WalkRoute) => {
+    setRoutes((prev) => ({ ...prev, [who]: route }));
+    setShowRoutes(true);
+    setDoc(doc(db, ...TRIP_ROUTES_PATH, who), {
+      points: route.points,
+      totalKm: route.totalKm,
+      fileName: route.fileName,
+      updatedAt: serverTimestamp(),
+    }).catch(() => setSync("offline"));
+    showToast(`${who === "david" ? "David" : "Ale"}'s walk loaded (${route.totalKm.toFixed(2)} km)`);
+    const map = mapRef.current;
+    if (map && route.points.length >= 2) {
+      const b = new LngLatBounds();
+      for (const p of route.points) b.extend([p.lng, p.lat]);
+      map.fitBounds(b, {
+        padding: isMobile()
+          ? { top: 210, bottom: 80, left: 40, right: 50 }
+          : { top: 180, bottom: 80, left: 80, right: 440 },
+        maxZoom: 16.5,
+        duration: 1200,
+        essential: true,
+      });
+    }
+  };
+
+  const clearRoute = (who: Player) => {
+    setRoutes((prev) => {
+      const next = { ...prev };
+      delete next[who];
+      return next;
+    });
+    deleteDoc(doc(db, ...TRIP_ROUTES_PATH, who)).catch(() => setSync("offline"));
   };
 
   // Route for the selected day. Drawn as an SVG overlay because MapLibre paints
@@ -687,9 +951,22 @@ export default function App() {
       .map((id) => SPOTS.find((s) => s.id === id))
       .filter((s): s is Spot => !!s)
       .map((s) => map.project([s.lng, s.lat]));
-    const d = pts.map((p, i) => (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ");
-    for (const path of Array.from(svg.querySelectorAll("path"))) path.setAttribute("d", pts.length > 1 ? d : "");
-  }, [routeKey]);
+    const dayD = pts.length > 1 ? pts.map((p, i) => (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ") : "";
+    for (const cls of ["day-route-casing", "day-route-line"]) {
+      svg.querySelector("." + cls)?.setAttribute("d", dayD);
+    }
+
+    for (const who of ["david", "ale"] as Player[]) {
+      const rt = showRoutes ? routes[who] : undefined;
+      let walkD = "";
+      if (rt && rt.points.length >= 2) {
+        const wpts = rt.points.map((pt) => map.project([pt.lng, pt.lat]));
+        walkD = wpts.map((p, i) => (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ");
+      }
+      svg.querySelector(`.walk-route-${who}-glow`)?.setAttribute("d", walkD);
+      svg.querySelector(`.walk-route-${who}`)?.setAttribute("d", walkD);
+    }
+  }, [routeKey, routes, showRoutes]);
   const drawRouteRef = useRef(drawRoute);
   drawRouteRef.current = drawRoute;
 
@@ -787,9 +1064,20 @@ export default function App() {
   };
 
   return (
-    <div ref={appRef} className={"app" + (selectedSpot ? " has-card" : "") + (drawer ? " has-drawer" : "") + (rainy ? " is-rainy" : "")}>
+    <div
+      ref={appRef}
+      className={
+        "app" +
+        (selectedSpot ? " has-card" : "") +
+        (drawer ? " has-drawer" : "") +
+        (rainy ? " is-rainy" : "") +
+        " is-mood-" +
+        mood
+      }
+    >
       <div ref={mapNode} className="map" />
       <RainCanvas active={rainy} />
+      <ConfettiBurst trigger={confettiTrigger} />
       {mapError && <div className="map-error">{mapError}</div>}
 
       <div className={"load-curtain" + (curtainHidden ? " is-hidden" : "")} aria-hidden={curtainHidden}>
@@ -826,6 +1114,14 @@ export default function App() {
               onClick={() => setDrawer(drawer === "directory" ? null : "directory")}
             >
               <List size={18} strokeWidth={1.9} />
+            </button>
+            <button
+              type="button"
+              className={"icon-btn" + (drawer === "journal" ? " is-active" : "")}
+              aria-label="Trip journal, champions, quests and walked routes"
+              onClick={() => setDrawer(drawer === "journal" ? null : "journal")}
+            >
+              <Trophy size={18} strokeWidth={1.9} />
             </button>
             <button
               type="button"
@@ -900,16 +1196,47 @@ export default function App() {
         </div>
       </header>
 
-      {rainy && (
-        <div className="rain-banner" role="status">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M8 1.6C8 1.6 3.4 7 3.4 9.9a4.6 4.6 0 0 0 9.2 0C12.6 7 8 1.6 8 1.6Z" fill="currentColor" />
-          </svg>
-          <span>Rainy plan active: Vesuvius swapped, Napoli Sotterranea &amp; indoor spots highlighted</span>
+      {(rainy || dayFilter === "sat" || dayFilter === "sun") && (
+        <div className="status-banners">
+          {rainy && (
+            <div className="rain-banner" role="status">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M8 1.6C8 1.6 3.4 7 3.4 9.9a4.6 4.6 0 0 0 9.2 0C12.6 7 8 1.6 8 1.6Z" fill="currentColor" />
+              </svg>
+              <span>Rainy plan active: Vesuvius swapped, Napoli Sotterranea &amp; indoor spots highlighted</span>
+            </div>
+          )}
+          {(dayFilter === "sat" || dayFilter === "sun") && (
+            <div className="sunset-banner" role="status">
+              <Sunset size={14} strokeWidth={2} />
+              <span>
+                {dayFilter === "sat" ? "Castel dell'Ovo sunset walk" : "Castel Sant'Elmo sunset"} · {sunsetInfo.text}
+              </span>
+            </div>
+          )}
         </div>
       )}
 
       <div className="controls" aria-label="Map controls">
+        <span className="mood-toggle" role="group" aria-label="Time of day lighting">
+          {(
+            [
+              ["morning", "Morning"],
+              ["golden", "Golden"],
+              ["evening", "Evening"],
+            ] as [LightingMood, string][]
+          ).map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              className={"mood-opt mood-" + m + (mood === m ? " is-active" : "")}
+              aria-pressed={mood === m}
+              onClick={() => setMood(m)}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
         <span className="weather-toggle" role="group" aria-label="Weather">
         <button
             type="button"
@@ -1024,6 +1351,20 @@ export default function App() {
               <strong>Fri 15 to Mon 18 Jan:</strong> {OPENING_NOTES.find((n) => n.spotId === selectedSpot.id)!.note}
             </p>
           )}
+          {(selectedSpot.id === "ovo" || selectedSpot.id === "elmo") && (
+            <div className="card-sunset">
+              <Sunset size={14} strokeWidth={2} />
+              <span>
+                {selectedSpot.id === "ovo" ? "Sat 16 Lungomare sunset" : "Sun 17 Vomero sunset"} · {sunsetInfo.text}
+              </span>
+            </div>
+          )}
+          {selectedSpot.id === "concettina" && visited.concettina && (
+            <div className="pizza-day-badge" role="status">
+              <Trophy size={14} strokeWidth={2.2} />
+              <span>World Pizza Day Champion · Sun 17 Jan</span>
+            </div>
+          )}
           <div className="card-actions">
             <button
               type="button"
@@ -1039,6 +1380,16 @@ export default function App() {
               Open in Google Maps
             </a>
           </div>
+          <SpotCouplePanel
+            spot={selectedSpot}
+            record={records[selectedSpot.id]}
+            player={player}
+            onPlayerChange={setPlayer}
+            onSaveScore={saveScore}
+            onSavePolaroid={savePolaroid}
+            onRemovePolaroid={removePolaroid}
+            onError={showToast}
+          />
         </aside>
       )}
 
@@ -1056,6 +1407,15 @@ export default function App() {
                   onClick={() => setDrawer("directory")}
                 >
                   Directory
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={drawer === "journal"}
+                  className={"tab" + (drawer === "journal" ? " is-active" : "")}
+                  onClick={() => setDrawer("journal")}
+                >
+                  Journal
                 </button>
                 <button
                   type="button"
@@ -1134,6 +1494,21 @@ export default function App() {
                   {dirSpots.length === 0 && <li className="empty">Nothing here yet.</li>}
                 </ul>
               </>
+            ) : drawer === "journal" ? (
+              <JournalTab
+                player={player}
+                onPlayerChange={setPlayer}
+                records={records}
+                quests={quests}
+                onToggleQuest={toggleQuest}
+                routes={routes}
+                showRoutes={showRoutes}
+                onToggleShowRoutes={() => setShowRoutes((v) => !v)}
+                onUploadRoute={uploadRoute}
+                onClearRoute={clearRoute}
+                onOpenSpot={openFromList}
+                onError={showToast}
+              />
             ) : (
               <div className="days">
                 <h2>Opening days, Fri 15 to Mon 18 Jan</h2>

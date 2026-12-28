@@ -5,11 +5,49 @@ service cloud.firestore {
     match /trips/napoli-2027/spots/{spotId} {
       allow read: if true;
       allow write: if spotId.size() <= 64
-        && request.resource.data.keys().hasOnly(['visited', 'updatedAt', 'note', 'rating', 'day'])
-        && request.resource.data.visited is bool
+        && request.resource.data.keys().hasOnly([
+          'visited', 'updatedAt', 'note', 'rating', 'day',
+          'davidScore', 'aleScore', 'davidTag', 'aleTag',
+          'polaroidPhoto', 'polaroidNote', 'polaroidBy'
+        ])
+        && (!('visited' in request.resource.data) || request.resource.data.visited is bool)
         && (!('day' in request.resource.data) || request.resource.data.day in ['fri', 'sat', 'sun', 'mon'])
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500))
-        && (!('rating' in request.resource.data) || (request.resource.data.rating is number && request.resource.data.rating >= 0 && request.resource.data.rating <= 5));
+        && (!('rating' in request.resource.data) || (request.resource.data.rating is number && request.resource.data.rating >= 0 && request.resource.data.rating <= 5))
+        && (!('davidScore' in request.resource.data) || (request.resource.data.davidScore is number && request.resource.data.davidScore >= 1 && request.resource.data.davidScore <= 10))
+        && (!('aleScore' in request.resource.data) || (request.resource.data.aleScore is number && request.resource.data.aleScore >= 1 && request.resource.data.aleScore <= 10))
+        && (!('davidTag' in request.resource.data) || (request.resource.data.davidTag is string && request.resource.data.davidTag.size() <= 80))
+        && (!('aleTag' in request.resource.data) || (request.resource.data.aleTag is string && request.resource.data.aleTag.size() <= 80))
+        && (!('polaroidPhoto' in request.resource.data) || (request.resource.data.polaroidPhoto is string && request.resource.data.polaroidPhoto.size() <= 180000))
+        && (!('polaroidNote' in request.resource.data) || (request.resource.data.polaroidNote is string && request.resource.data.polaroidNote.size() <= 180))
+        && (!('polaroidBy' in request.resource.data) || request.resource.data.polaroidBy in ['david', 'ale']);
+    }
+
+    match /trips/napoli-2027/meta/{docId} {
+      allow read: if docId == 'quests';
+      allow write: if docId == 'quests'
+        && request.resource.data.keys().hasOnly([
+          'pedamentina', 'maradona', 'espresso', 'ricciaFrolla', 'lego', 'updatedAt'
+        ])
+        && (!('pedamentina' in request.resource.data) || request.resource.data.pedamentina is bool)
+        && (!('maradona' in request.resource.data) || request.resource.data.maradona is bool)
+        && (!('espresso' in request.resource.data) || request.resource.data.espresso is bool)
+        && (!('ricciaFrolla' in request.resource.data) || request.resource.data.ricciaFrolla is bool)
+        && (!('lego' in request.resource.data) || request.resource.data.lego is bool);
+    }
+
+    match /trips/napoli-2027/routes/{playerId} {
+      allow read: if playerId in ['david', 'ale'];
+      allow delete: if playerId in ['david', 'ale'];
+      allow create, update: if playerId in ['david', 'ale']
+        && request.resource.data.keys().hasOnly(['points', 'totalKm', 'fileName', 'updatedAt'])
+        && request.resource.data.points is list
+        && request.resource.data.points.size() <= 800
+        && request.resource.data.totalKm is number
+        && request.resource.data.totalKm >= 0
+        && request.resource.data.totalKm <= 500
+        && request.resource.data.fileName is string
+        && request.resource.data.fileName.size() <= 120;
     }
 
     match /{document=**} {

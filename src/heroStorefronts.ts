@@ -2,11 +2,13 @@ import * as THREE from "three";
 import { MercatorCoordinate } from "maplibre-gl";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap } from "maplibre-gl";
 import type { Spot } from "./spots";
+import type { LightingMood } from "./coupleFeatures";
 
 export type HeroStorefrontState = {
   selectedId: string | null;
   hoveredId: string | null;
   rainy: boolean;
+  mood: LightingMood;
   dayFilter: string;
   dayMatchIds: Set<string> | null;
 };
@@ -51,6 +53,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     selectedId: null,
     hoveredId: null,
     rainy: false,
+    mood: "golden",
     dayFilter: "all",
     dayMatchIds: null,
   };
@@ -592,12 +595,36 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     }
   }
 
-  function applyRainyMood() {
+  function applyLightingMood() {
     if (!ambientLight || !hemiLight || !sunLight || !fillLight || !windowAmberMat || !doorwayGlowMat || !lanternMat || !sotterraneaGlowMat || !vesuviusConeMat) {
       return;
     }
-    if (state.rainy) {
-      // Cooler overcast ambient (still clearly readable), while shopfront windows & lanterns glow extra warm and cosy!
+    if (state.mood === "evening") {
+      // Deep twilight atmosphere with rich warm amber storefront windows and glowing lanterns
+      ambientLight.color.setHex(state.rainy ? 0x3b485c : 0x4b5872);
+      ambientLight.intensity = 0.68;
+      hemiLight.color.setHex(0x637698);
+      hemiLight.groundColor.setHex(0x2d2628);
+      hemiLight.intensity = 0.72;
+      sunLight.color.setHex(0x8ba3cc);
+      sunLight.intensity = 0.58;
+      fillLight.intensity = 0.45;
+
+      windowAmberMat.color.setHex(0xffebad);
+      windowAmberMat.emissive.setHex(0xff9d24);
+      windowAmberMat.emissiveIntensity = 2.65;
+
+      doorwayGlowMat.color.setHex(0xfff1c4);
+      doorwayGlowMat.emissive.setHex(0xff8a14);
+      doorwayGlowMat.emissiveIntensity = 2.9;
+
+      lanternMat.emissive.setHex(0xffc13d);
+      lanternMat.emissiveIntensity = 3.1;
+
+      sotterraneaGlowMat.emissiveIntensity = 2.75;
+      vesuviusConeMat.color.setHex(0x524c54);
+    } else if (state.rainy) {
+      // Cooler overcast ambient, while shopfront windows and lanterns glow warm and cosy
       ambientLight.color.setHex(0xcfdce4);
       ambientLight.intensity = 0.92;
       hemiLight.color.setHex(0xdbe8f0);
@@ -620,7 +647,32 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
 
       sotterraneaGlowMat.emissiveIntensity = 2.4;
       vesuviusConeMat.color.setHex(0x7c746c);
+    } else if (state.mood === "morning") {
+      // Crisp bright Mediterranean morning espresso light
+      ambientLight.color.setHex(0xf5f9fc);
+      ambientLight.intensity = 1.12;
+      hemiLight.color.setHex(0xffffff);
+      hemiLight.groundColor.setHex(0xd4c3ab);
+      hemiLight.intensity = 1.2;
+      sunLight.color.setHex(0xfff6e3);
+      sunLight.intensity = 1.85;
+      fillLight.intensity = 0.92;
+
+      windowAmberMat.color.setHex(0xf6d9a6);
+      windowAmberMat.emissive.setHex(0xffb454);
+      windowAmberMat.emissiveIntensity = 0.28;
+
+      doorwayGlowMat.color.setHex(0xfae5ba);
+      doorwayGlowMat.emissive.setHex(0xffa842);
+      doorwayGlowMat.emissiveIntensity = 0.35;
+
+      lanternMat.emissive.setHex(0xffc060);
+      lanternMat.emissiveIntensity = 0.45;
+
+      sotterraneaGlowMat.emissiveIntensity = 0.6;
+      vesuviusConeMat.color.setHex(0xa67f5e);
     } else {
+      // Signature Golden Hour
       ambientLight.color.setHex(0xfff3df);
       ambientLight.intensity = 1.05;
       hemiLight.color.setHex(0xfff7e8);
@@ -660,7 +712,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       });
       renderer.autoClear = false;
       buildScene();
-      applyRainyMood();
+      applyLightingMood();
     },
 
     render(_gl: WebGL2RenderingContext, options: CustomRenderMethodInput) {
@@ -756,9 +808,11 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   };
 
   function setState(next: Partial<HeroStorefrontState>) {
-    const rainyChanged = next.rainy !== undefined && next.rainy !== state.rainy;
+    const moodChanged =
+      (next.rainy !== undefined && next.rainy !== state.rainy) ||
+      (next.mood !== undefined && next.mood !== state.mood);
     Object.assign(state, next);
-    if (rainyChanged) applyRainyMood();
+    if (moodChanged) applyLightingMood();
     mapRef?.triggerRepaint();
   }
 
