@@ -203,9 +203,23 @@ export default function App() {
       el.dataset.cat = s.cat;
       el.setAttribute("aria-label", s.name);
       el.innerHTML =
-        '<span class="pin-glow"></span>' +
-        '<span class="pin-head"><span class="pin-dot"></span><span class="pin-check">&#10003;</span></span>' +
-        '<span class="pin-stem"></span>' +
+        '<span class="pin-ground"></span>' +
+        '<span class="pin-shadow"></span>' +
+        '<span class="pin-body"><svg class="pin-svg" viewBox="0 0 32 42" aria-hidden="true">' +
+        '<defs><linearGradient id="pin-g-' + s.id + '" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop class="pin-fill-a" offset="0" stop-color="#E4955F"/>' +
+        '<stop class="pin-fill-b" offset="0.55" stop-color="#C76E3B"/>' +
+        '<stop class="pin-fill-c" offset="1" stop-color="#A85326"/>' +
+        "</linearGradient>" +
+        '<radialGradient id="pin-h-' + s.id + '" cx="0.34" cy="0.26" r="0.45">' +
+        '<stop offset="0" stop-color="#FFE6CC" stop-opacity="0.95"/>' +
+        '<stop offset="1" stop-color="#FFE6CC" stop-opacity="0"/>' +
+        "</radialGradient></defs>" +
+        '<path class="pin-outline" d="M16 41.2C16 41.2 3.2 26.6 3.2 15.4a12.8 12.8 0 0 1 25.6 0C28.8 26.6 16 41.2 16 41.2Z" fill="url(#pin-g-' + s.id + ')" stroke="#FBEEDD" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<path d="M16 41.2C16 41.2 3.2 26.6 3.2 15.4a12.8 12.8 0 0 1 25.6 0C28.8 26.6 16 41.2 16 41.2Z" fill="url(#pin-h-' + s.id + ')"/>' +
+        '<circle class="pin-dot" cx="16" cy="15.2" r="4.6"/>' +
+        '<path class="pin-check" d="M11.6 15.4l3.1 3.1 5.9-6.2"/>' +
+        "</svg></span>" +
         '<span class="pin-label"></span>';
       (el.querySelector(".pin-label") as HTMLElement).textContent = s.name;
       el.addEventListener("click", (ev) => {
