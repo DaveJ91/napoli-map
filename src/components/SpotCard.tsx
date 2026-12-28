@@ -1,5 +1,5 @@
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
-import { Camera, Check, Clock, MapPin, Mountain, Navigation, Stamp, Sunset, Trophy, X } from "lucide-react";
+import { Box, Camera, Check, Clock, MapPin, Mountain, Navigation, Orbit, Stamp, Sunset, Trophy, X } from "lucide-react";
 import type { Player, SpotRecord } from "../coupleFeatures";
 import type { OpenStatus } from "../openingHours";
 import PhotoGallery from "../PhotoGallery";
@@ -30,7 +30,14 @@ type Props = {
   onSavePolaroid: (spotId: string, who: Player, photoDataUrl: string, note: string) => void;
   onRemovePolaroid: (spotId: string) => void;
   onError: (msg: string) => void;
+  onCloseUp3D?: (spot: Spot) => void;
+  isOrbiting3D?: boolean;
+  onToggleOrbit3D?: (spot: Spot) => void;
 };
+
+export type SpotCardProps = Props;
+
+type SheetSnap = "peek" | "default" | "expanded";
 
 function SpotCard({
   spot,
@@ -53,10 +60,15 @@ function SpotCard({
   onSavePolaroid,
   onRemovePolaroid,
   onError,
+  onCloseUp3D,
+  isOrbiting3D,
+  onToggleOrbit3D,
 }: Props) {
   const cardRef = useRef<HTMLElement | null>(null);
-  const cardDragRef = useRef<number | null>(null);
+  const cardDragRef = useRef<{ startY: number; startTime: number } | null>(null);
   const [cardDragY, setCardDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [sheetSnap, setSheetSnap] = useState<SheetSnap>("default");
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
 
   // Track the bottom sheet height so mobile map controls can sit just above it.
@@ -73,36 +85,66 @@ function SpotCard({
 
   const openingNote = OPENING_NOTE_BY_SPOT_ID.get(spot.id);
 
+  const cycleSnap = () => {
+    setSheetSnap((cur) => (cur === "peek" ? "default" : cur === "default" ? "expanded" : "default"));
+  };
+
   return (
     <aside
       ref={cardRef}
-      className="card"
+      className={"card is-snap-" + sheetSnap + (isDragging ? " is-dragging" : "")}
       aria-live="polite"
       aria-label={spot.name}
       data-spot={spot.id}
-      style={cardDragY > 0 ? { transform: `translateY(${cardDragY}px)`, transition: "none" } : undefined}
+      data-sheet-snap={sheetSnap}
+      style={cardDragY !== 0 ? { transform: `translateY(${cardDragY}px)`, transition: "none" } : undefined}
     >
       <div
         className="card-grip"
-        aria-label="Drag down to close spot card"
+        role="button"
+        tabIndex={0}
+        aria-label="Drag to resize or close spot card, or tap to change sheet height"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            cycleSnap();
+          }
+        }}
         onPointerDown={(e) => {
-          cardDragRef.current = e.clientY;
+          cardDragRef.current = { startY: e.clientY, startTime: performance.now() };
+          setIsDragging(true);
           (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
-          if (cardDragRef.current == null) return;
-          const dy = Math.max(0, e.clientY - cardDragRef.current);
-          setCardDragY(dy);
+          if (!cardDragRef.current) return;
+          const dy = e.clientY - cardDragRef.current.startY;
+          setCardDragY(dy >= 0 ? dy : Math.max(-44, dy * 0.35));
         }}
         onPointerUp={(e) => {
-          if (cardDragRef.current == null) return;
-          const dy = e.clientY - cardDragRef.current;
+          if (!cardDragRef.current) return;
+          const { startY, startTime } = cardDragRef.current;
+          const dy = e.clientY - startY;
+          const dt = Math.max(1, performance.now() - startTime);
+          const vy = dy / dt;
           cardDragRef.current = null;
+          setIsDragging(false);
           setCardDragY(0);
-          if (dy > 80) onClose();
+
+          if (Math.abs(dy) < 8) {
+            cycleSnap();
+          } else if (dy < -42 || vy < -0.45) {
+            setSheetSnap((cur) => (cur === "peek" ? "default" : "expanded"));
+          } else if (dy > 140 || (sheetSnap === "peek" && dy > 48)) {
+            onClose();
+          } else if (dy > 42 || vy > 0.45) {
+            if (sheetSnap === "expanded") setSheetSnap("default");
+            else if (sheetSnap === "default") setSheetSnap("peek");
+            else onClose();
+          }
         }}
         onPointerCancel={() => {
           cardDragRef.current = null;
+          setIsDragging(false);
           setCardDragY(0);
         }}
       />
@@ -232,6 +274,35 @@ function SpotCard({
           >
             {visited ? <Check size={16} strokeWidth={2.4} /> : <Stamp size={16} strokeWidth={1.9} />}
             {visited ? "Stamped · tap to undo" : "Mark Visited"}
+          </button>
+        )}
+        {onCloseUp3D && (
+          <button
+            type="button"
+            className={"btn btn-diorama" + (isOrbiting3D && !onToggleOrbit3D ? " is-active" : "")}
+            data-closeup-3d
+            onClick={() => {
+              onCloseUp3D(spot);
+              if (window.innerWidth <= 759) setSheetSnap("peek");
+            }}
+          >
+            <Box size={15} strokeWidth={2} />
+            <span>3D Close-Up</span>
+          </button>
+        )}
+        {onToggleOrbit3D && (
+          <button
+            type="button"
+            className={"btn btn-orbit" + (isOrbiting3D ? " is-orbiting" : "")}
+            data-orbit-3d
+            aria-pressed={!!isOrbiting3D}
+            onClick={() => {
+              onToggleOrbit3D(spot);
+              if (!isOrbiting3D && window.innerWidth <= 759) setSheetSnap("peek");
+            }}
+          >
+            <Orbit size={15} strokeWidth={2} className={isOrbiting3D ? "orbit-spin" : undefined} />
+            <span>{isOrbiting3D ? "Orbiting" : "Orbit 3D"}</span>
           </button>
         )}
         <a className="btn btn-teal" href={mapsUrl(spot)} target="_blank" rel="noopener noreferrer">

@@ -40,8 +40,15 @@ type BuildingEntry = {
   steams: SteamWisp[];
 };
 
+export type HeroStorefrontsController = {
+  layer: CustomLayerInterface;
+  setState: (next: Partial<HeroStorefrontState>) => void;
+  warmUp: () => void;
+};
+
 const ORIGIN_LNG = 14.25;
 const ORIGIN_LAT = 40.84;
+const DIORAMA_WARMUP_ZOOM = 13.5;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -131,10 +138,7 @@ function mergeMeshGroup(meshes: THREE.Mesh[]): THREE.BufferGeometry {
   return merged;
 }
 
-export function createHeroStorefrontsLayer(spots: Spot[]): {
-  layer: CustomLayerInterface;
-  setState: (next: Partial<HeroStorefrontState>) => void;
-} {
+export function createHeroStorefrontsLayer(spots: Spot[]): HeroStorefrontsController {
   const state: HeroStorefrontState = {
     selectedId: null,
     hoveredId: null,
@@ -145,6 +149,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   };
 
   let mapRef: MLMap | null = null;
+  let glRef: WebGL2RenderingContext | null = null;
   let renderer: THREE.WebGLRenderer | null = null;
   let scene: THREE.Scene | null = null;
   let camera: THREE.Camera | null = null;
@@ -152,6 +157,8 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   let fillLight: THREE.DirectionalLight | null = null;
   let hemiLight: THREE.HemisphereLight | null = null;
   let ambientLight: THREE.AmbientLight | null = null;
+  let sceneReady = false;
+  let warmUpRequested = false;
 
   // Shared emissive materials so mood & rain updates happen in O(1) with zero allocations
   let windowAmberMat: THREE.MeshStandardMaterial | null = null;
@@ -189,15 +196,28 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       ? window.matchMedia("(prefers-reduced-motion: reduce)")
       : null;
 
-  // Reusable shared geometries
-  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
-  const cylLowGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-  const coneGeo = new THREE.ConeGeometry(0.5, 1, 12);
-  const domeGeo = new THREE.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
-  const sphereGeo = new THREE.SphereGeometry(0.5, 10, 8);
-  const haloGeo = new THREE.RingGeometry(0.56, 0.94, 32);
-  haloGeo.rotateX(-Math.PI / 2);
+  // Reusable shared geometries (allocated lazily on first warm-up / zoom >= 13.5)
+  let boxGeo: THREE.BoxGeometry | null = null;
+  let planeGeo: THREE.PlaneGeometry | null = null;
+  let cylGeo: THREE.CylinderGeometry | null = null;
+  let cylLowGeo: THREE.CylinderGeometry | null = null;
+  let coneGeo: THREE.ConeGeometry | null = null;
+  let domeGeo: THREE.SphereGeometry | null = null;
+  let sphereGeo: THREE.SphereGeometry | null = null;
+  let haloGeo: THREE.RingGeometry | null = null;
+
+  function ensureSharedGeometries() {
+    if (boxGeo) return;
+    boxGeo = new THREE.BoxGeometry(1, 1, 1);
+    planeGeo = new THREE.PlaneGeometry(1, 1);
+    cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
+    cylLowGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+    coneGeo = new THREE.ConeGeometry(0.5, 1, 12);
+    domeGeo = new THREE.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    sphereGeo = new THREE.SphereGeometry(0.5, 10, 8);
+    haloGeo = new THREE.RingGeometry(0.56, 0.94, 32);
+    haloGeo.rotateX(-Math.PI / 2);
+  }
 
   function addBox(
     parent: THREE.Object3D,
@@ -212,8 +232,28 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     ry = 0,
     rz = 0,
   ): THREE.Mesh {
-    const m = new THREE.Mesh(boxGeo, mat);
+    const m = new THREE.Mesh(boxGeo!, mat);
     m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+    parent.add(m);
+    return m;
+  }
+
+  function addPlane(
+    parent: THREE.Object3D,
+    w: number,
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+    mat: THREE.Material,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+  ): THREE.Mesh {
+    const m = new THREE.Mesh(planeGeo!, mat);
+    m.scale.set(w, h, 1);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     parent.add(m);
@@ -232,7 +272,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     rx = 0,
     rz = 0,
   ): THREE.Mesh {
-    const m = new THREE.Mesh(lowPoly ? cylLowGeo : cylGeo, mat);
+    const m = new THREE.Mesh(lowPoly ? cylLowGeo! : cylGeo!, mat);
     m.scale.set(rTop * 2, h, rTop * 2);
     m.position.set(x, y, z);
     if (rx || rz) m.rotation.set(rx, 0, rz);
@@ -250,7 +290,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     z: number,
     mat: THREE.Material,
   ): THREE.Mesh {
-    const m = new THREE.Mesh(sphereGeo, mat);
+    const m = new THREE.Mesh(sphereGeo!, mat);
     m.scale.set(sx, sy, sz);
     m.position.set(x, y, z);
     parent.add(m);
@@ -395,7 +435,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       for (let col = 0; col < 3; col++) {
         const lx = x - 0.45 + col * 0.45 + (row % 2) * 0.12;
         const ly = y + 0.3 + row * 0.34;
-        const log = new THREE.Mesh(cylLowGeo, col % 2 === 0 ? firewoodMat : woodMat);
+        const log = new THREE.Mesh(cylLowGeo!, col % 2 === 0 ? firewoodMat : woodMat);
         log.scale.set(0.32, 0.85, 0.32);
         log.rotation.x = Math.PI / 2;
         log.position.set(lx, ly, z);
@@ -484,7 +524,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     for (let i = 0; i < count; i++) {
       const phase = (i / count) * Math.PI * 2 + Math.random() * 1.4;
       const t0 = (i + 0.35) / count;
-      const m = new THREE.Mesh(sphereGeo, mat);
+      const m = new THREE.Mesh(sphereGeo!, mat);
       m.position.set(
         x + Math.sin(t0 * Math.PI * 2 + phase) * baseScale * 0.45,
         y + t0 * rise,
@@ -534,6 +574,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   }
 
   function buildScene() {
+    ensureSharedGeometries();
     scene = new THREE.Scene();
     camera = new THREE.Camera();
 
@@ -566,13 +607,11 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     const matCopper = new THREE.MeshStandardMaterial({ color: 0xc76e3b, roughness: 0.45, metalness: 0.35 });
     const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4a052, roughness: 0.34, metalness: 0.58 });
     const matBronze = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.45, metalness: 0.52 });
-    const matPatina = new THREE.MeshStandardMaterial({ color: 0x4d8a7e, roughness: 0.58, metalness: 0.24 });
     const matIron = new THREE.MeshStandardMaterial({ color: 0x332116, roughness: 0.55, metalness: 0.42 });
     const matWood = new THREE.MeshStandardMaterial({ color: 0x6e4226, roughness: 0.72, metalness: 0.08 });
     const matFirewood = new THREE.MeshStandardMaterial({ color: 0x52311a, roughness: 0.88, metalness: 0.04 });
     const matChalkboard = new THREE.MeshStandardMaterial({ color: 0x24201e, roughness: 0.85, metalness: 0.04 });
     const matShutter = new THREE.MeshStandardMaterial({ color: 0x486b59, roughness: 0.74, metalness: 0.06 });
-    const matTealAwning = new THREE.MeshStandardMaterial({ color: 0x2c6a70, roughness: 0.72, metalness: 0.05 });
     const matCreamAwning = new THREE.MeshStandardMaterial({ color: 0xfbf4e6, roughness: 0.78, metalness: 0.02 });
     const matStoneCastle = new THREE.MeshStandardMaterial({ color: 0xc8b292, roughness: 0.88, metalness: 0.04 });
     const matStoneDark = new THREE.MeshStandardMaterial({ color: 0x9b8466, roughness: 0.9, metalness: 0.04 });
@@ -615,10 +654,6 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       emissive: 0x185732,
       emissiveIntensity: 0.45,
     });
-    const matMuralSky = new THREE.MeshStandardMaterial({ color: 0x5fb2e6, roughness: 0.62, metalness: 0.05 });
-    const matMuralGold = new THREE.MeshStandardMaterial({ color: 0xe9b949, roughness: 0.52, metalness: 0.16 });
-    const matLaundryWhite = new THREE.MeshStandardMaterial({ color: 0xfaf5eb, roughness: 0.8, metalness: 0.02 });
-    const matLaundryBlue = new THREE.MeshStandardMaterial({ color: 0x5ca4d8, roughness: 0.78, metalness: 0.02 });
 
     windowAmberMat = new THREE.MeshStandardMaterial({
       color: 0xffd28a,
@@ -705,7 +740,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         depthWrite: false,
         side: THREE.DoubleSide,
       });
-      const halo = new THREE.Mesh(haloGeo, haloMat);
+      const halo = new THREE.Mesh(haloGeo!, haloMat);
       halo.position.y = 0.45;
       halo.scale.setScalar(spot.dayTrip ? 240 : 19);
       root.add(halo);
@@ -767,17 +802,17 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         // ---- Mount Vesuvius Crater (multi-tiered slopes, Somma ridge, crater rim & fumarole plume) ----
         addCyl(model, 168, 22, 0, 11, 0, matStoneDark, true);
         // Main volcanic base slope
-        const coneBase = new THREE.Mesh(coneGeo, vesuviusConeMat);
+        const coneBase = new THREE.Mesh(coneGeo!, vesuviusConeMat);
         coneBase.scale.set(285, 168, 285);
         coneBase.position.set(0, 96, 0);
         model.add(coneBase);
         // Monte Somma ancient caldera ridge shoulder
-        const coneSomma = new THREE.Mesh(coneGeo, matStoneDark);
+        const coneSomma = new THREE.Mesh(coneGeo!, matStoneDark);
         coneSomma.scale.set(190, 128, 190);
         coneSomma.position.set(-44, 96, -34);
         model.add(coneSomma);
         // Upper terracotta volcanic cone
-        const coneMid = new THREE.Mesh(coneGeo, matSienna);
+        const coneMid = new THREE.Mesh(coneGeo!, matSienna);
         coneMid.scale.set(168, 116, 168);
         coneMid.position.set(14, 128, -8);
         model.add(coneMid);
@@ -812,95 +847,186 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         addBox(model, 26, 26, 8, 0, 50, 24, windowAmberMat);
         addCyl(model, 6.5, 10, 0, 41, 66, accentMat, true);
       } else if (spot.id === "ovo") {
-        // ---- Castel dell'Ovo (sea-wall stone arches, crenellated ramparts, corner turrets & golden beacon) ----
-        addBox(model, 28, 3.0, 25, 0, 1.5, 0, matStoneDark);
-        // Sea-wall arched buttresses along front base
+        // ---- Castel dell'Ovo (weathered volcanic sea-tuff ashlar masonry, battlements, sea-arch windows & warm lantern glow) ----
+        const matOvoTuff = dioramaAtlas.landmarkMat("ovo-sea-tuff");
+        const matOvoArch = dioramaAtlas.landmarkMat("ovo-sea-arch");
+        // Volcanic promontory sea-rock plinth
+        addBox(model, 29, 3.2, 26, 0, 1.6, 0, matStoneDark);
+        // Sea-wall arched bastion buttresses & glowing sea-arch windows along waterfront face
         for (let ax = -9; ax <= 9; ax += 6) {
-          addBox(model, 3.2, 4.5, 1.8, ax, 4.8, 10.6, matStoneCastle);
-          addBox(model, 2.2, 3.2, 0.8, ax + 3, 4.2, 10.2, matStoneDark);
+          addBox(model, 2.8, 5.2, 2.0, ax, 5.2, 10.6, matOvoTuff);
         }
-        addBox(model, 23, 14.5, 20, 0, 10.2, 0, matStoneCastle);
-        // Four corner turrets with stone caps
+        for (const wx of [-6, 6]) {
+          addPlane(model, 3.0, 3.8, wx, 5.1, 10.18, matOvoArch);
+        }
+        // Main weathered volcanic tuff fortress curtain body
+        addBox(model, 23.4, 15.0, 20.2, 0, 10.7, 0, matOvoTuff);
+        // Four fortified corner watch-turrets with corbelled stone battlements
         for (const [tx, tz] of [
-          [-10.2, 8.8],
-          [10.2, 8.8],
-          [-10.2, -8.8],
-          [10.2, -8.8],
+          [-10.4, 9.0],
+          [10.4, 9.0],
+          [-10.4, -9.0],
+          [10.4, -9.0],
         ]) {
-          addBox(model, 5.4, 22.5, 5.4, tx, 13.0, tz, matStoneDark);
-          addBox(model, 6.0, 1.6, 6.0, tx, 24.5, tz, matTrim);
+          addBox(model, 5.6, 22.8, 5.6, tx, 13.6, tz, matOvoTuff);
+          addBox(model, 6.2, 1.2, 6.2, tx, 25.0, tz, matTrim);
+          // Corner turret parapet merlons
+          for (const [mx, mz] of [
+            [-2.1, 2.3],
+            [2.1, 2.3],
+            [-2.1, -2.3],
+            [2.1, -2.3],
+          ]) {
+            addBox(model, 1.4, 1.4, 1.0, tx + mx, 26.2, tz + mz, matOvoTuff);
+          }
         }
-        // Crenellated merlons along front and side ramparts
+        // Crenellated merlons crowning front, rear & side rampart parapets
         for (let i = -3; i <= 3; i++) {
-          addBox(model, 2.0, 2.2, 1.5, i * 3.0, 18.6, 9.6, matStoneCastle);
+          addBox(model, 1.9, 2.1, 1.35, i * 2.8, 19.2, 9.5, matOvoTuff);
+          addBox(model, 1.9, 2.1, 1.35, i * 2.8, 19.2, -9.5, matOvoTuff);
         }
-        // Central keep & warm golden courtyard beacon
-        addBox(model, 10, 23.5, 10, 0, 14.5, -1, matTuff);
-        addBox(model, 10.8, 1.3, 10.8, 0, 26.5, -1, matTrim);
-        addCyl(model, 1.6, 2.8, 0, 28.4, -1, accentMat, true);
-        addBox(model, 4.6, 7.2, 0.9, 0, 6.6, 10.2, doorwayGlowMat);
-        addCyl(model, 0.55, 1.3, -3.4, 8.2, 10.6, accentMat, true);
-        addCyl(model, 0.55, 1.3, 3.4, 8.2, 10.6, accentMat, true);
+        for (let i = -2; i <= 2; i++) {
+          addBox(model, 1.35, 2.1, 1.9, -11.1, 19.2, i * 3.0, matOvoTuff);
+          addBox(model, 1.35, 2.1, 1.9, 11.1, 19.2, i * 3.0, matOvoTuff);
+        }
+        // Upper sea-arch fortress windows inset into main wall & Normanna central keep
+        for (const wx of [-5.2, 5.2]) {
+          addPlane(model, 2.8, 3.6, wx, 13.2, 10.22, matOvoArch);
+          addBox(model, 3.3, 0.35, 0.65, wx, 11.3, 10.28, matTrim);
+        }
+        // Tall Normanna central keep with battlements & golden courtyard beacon
+        addBox(model, 10.4, 24.0, 10.4, 0, 15.2, -1.0, matOvoTuff);
+        addBox(model, 11.2, 1.2, 11.2, 0, 27.2, -1.0, matTrim);
+        addPlane(model, 3.0, 4.0, 0, 22.8, 4.32, matOvoArch);
+        addCyl(model, 1.5, 2.6, 0, 29.0, -1.0, accentMat, true);
+        // Grand arched sea-gate portal & wrought-iron wall lanterns glowing warmly in Evening mood
+        addBox(model, 5.6, 8.0, 1.1, 0, 6.8, 10.1, matStoneDark);
+        addPlane(model, 4.8, 7.2, 0, 6.6, 10.74, matOvoArch);
+        for (const lx of [-3.4, 3.4]) {
+          addBox(model, 0.25, 0.25, 0.85, lx, 8.6, 10.55, matIron);
+          addCyl(model, 0.52, 1.25, lx, 8.2, 10.95, accentMat, true);
+        }
+        // Rampart beacon lanterns along front battlements
+        for (const lx of [-6.0, 0, 6.0]) {
+          addCyl(model, 0.38, 1.05, lx, 20.6, 9.6, accentMat, true);
+        }
       } else if (spot.id === "elmo") {
-        // ---- Castel Sant'Elmo (star-fort bastion walls, rampart walkway & sunset terrace light) ----
-        addBox(model, 27, 2.8, 25, 0, 1.4, 0, matStoneDark);
-        // Star-fort intersecting bastion diamonds
-        addBox(model, 22, 15.5, 22, 0, 10.5, 0, matStoneCastle);
-        addBox(model, 22, 15.0, 22, 0, 10.2, 0, matStoneCastle, 0, Math.PI / 4, 0);
-        // Rampart walkway parapet
-        addBox(model, 23.5, 1.4, 23.5, 0, 18.6, 0, matTrim);
-        addBox(model, 23.2, 1.4, 23.2, 0, 18.5, 0, matTrim, 0, Math.PI / 4, 0);
-        // Watchtower corner bastions
-        for (const [tx, tz] of [
-          [-10.2, 10.2],
-          [10.2, 10.2],
-          [-10.2, -10.2],
-          [10.2, -10.2],
-        ]) {
-          addBox(model, 4.8, 21.5, 4.8, tx, 12.6, tz, matStoneDark);
-          addBox(model, 5.4, 1.4, 5.4, tx, 23.6, tz, matTrim);
+        // ---- Castel Sant'Elmo (golden-ochre Neapolitan tuff six-pointed star fortress, bastions & crenellations) ----
+        const matElmoBastion = dioramaAtlas.landmarkMat("elmo-tuff-bastion");
+        const matElmoGate = dioramaAtlas.landmarkMat("elmo-gate-arch");
+        // Dark volcanic tuff hilltop bedrock plinth
+        addBox(model, 28, 3.0, 26, 0, 1.5, 0, matStoneDark);
+        // Authentic six-pointed star-fortress intersecting bastion wings (staggered heights avoid coplanar z-fighting)
+        const starWings: [number, number, number, number][] = [
+          [Math.PI / 2, 15.6, 10.6, 18.88],
+          [Math.PI / 6, 15.46, 10.53, 18.78],
+          [(5 * Math.PI) / 6, 15.32, 10.46, 18.68],
+        ];
+        for (const [ang, hWing, yWing, yRim] of starWings) {
+          addBox(model, 23.6, hWing, 9.6, 0, yWing, 0, matElmoBastion, 0, ang, 0);
+          addBox(model, 24.4, 1.15, 10.3, 0, yRim, 0, matTrim, 0, ang, 0);
         }
-        // Central sunset viewing terrace + warm terrace beacon lanterns
-        addBox(model, 10.5, 6.5, 10.5, 0, 22.0, 0, matTuff);
-        addBox(model, 4.6, 6.8, 0.9, 0, 6.4, 11.1, doorwayGlowMat);
-        for (const lx of [-6.0, -2.0, 2.0, 6.0]) {
-          addCyl(model, 0.45, 1.25, lx, 20.0, 11.4, accentMat, true);
+        // Corner garitte sentry watch-turrets perched atop all six star-fortress bastion tips
+        for (let i = 0; i < 6; i++) {
+          const ang = Math.PI / 6 + (i * Math.PI) / 3;
+          const vx = Math.cos(ang) * 10.8;
+          const vz = Math.sin(ang) * 10.8;
+          addCyl(model, 1.55, 4.4, vx, 21.4, vz, matElmoBastion, true);
+          addCyl(model, 1.85, 0.7, vx, 23.8, vz, matTrim, true);
+          const cap = new THREE.Mesh(coneGeo!, matStoneDark);
+          cap.scale.set(3.5, 2.2, 3.5);
+          cap.position.set(vx, 25.2, vz);
+          model.add(cap);
+        }
+        // Crenellated merlons crowning the South & North bastion parapets
+        for (const mx of [-3.6, -1.2, 1.2, 3.6]) {
+          addBox(model, 1.45, 1.6, 1.0, mx, 20.2, 11.4, matElmoBastion);
+          addBox(model, 1.45, 1.6, 1.0, mx, 20.2, -11.4, matElmoBastion);
+        }
+        // Elevated Piazza d'Armi central keep & sunset-terrace watchtower
+        addBox(model, 11.2, 6.8, 11.2, 0, 22.6, 0, matElmoBastion);
+        addBox(model, 12.0, 1.0, 12.0, 0, 26.3, 0, matTrim);
+        for (const mx of [-4.2, -1.4, 1.4, 4.2]) {
+          addBox(model, 1.5, 1.5, 1.0, mx, 27.5, 5.4, matElmoBastion);
+        }
+        // Monumental casemate gateway arch mounted flush on South bastion face + upper keep embrasure
+        addBox(model, 5.8, 7.6, 1.0, 0, 6.6, 11.9, matStoneDark);
+        addPlane(model, 5.0, 6.8, 0, 6.5, 12.48, matElmoGate);
+        addPlane(model, 3.0, 3.4, 0, 22.6, 5.68, matElmoGate);
+        // Sunset-terrace perimeter beacon lanterns along South rampart
+        for (const lx of [-3.6, -1.2, 1.2, 3.6]) {
+          addCyl(model, 0.14, 1.1, lx, 20.0, 10.6, matIron, true);
+          addCyl(model, 0.42, 1.0, lx, 20.8, 10.6, accentMat, true);
         }
       } else if (spot.id === "plebiscito") {
-        // ---- Piazza del Plebiscito (ribbed copper-patina dome, pedimented portico & twin bronze equestrian plinths) ----
-        addBox(model, 30, 1.6, 25, 0, 0.8, 1.2, matPlinth);
-        // Central drum + ribbed Pantheon-style copper-patina dome
-        addCyl(model, 7.6, 13.5, 0, 8.4, -2.2, matParchment);
-        const dome = new THREE.Mesh(domeGeo, matPatina);
-        dome.scale.set(14.8, 11.8, 14.8);
-        dome.position.set(0, 15.0, -2.2);
+        // ---- Piazza del Plebiscito / San Francesco di Paola (classical cream travertine colonnade & verdigris copper dome) ----
+        const matTravertine = dioramaAtlas.landmarkMat("plebiscito-travertine");
+        const matCopperDome = dioramaAtlas.landmarkMat("plebiscito-copper-dome");
+        const matColonnade = dioramaAtlas.landmarkMat("plebiscito-colonnade");
+        // Grand stepped travertine piazza plinth
+        addBox(model, 31.5, 1.6, 26.5, 0, 0.8, 1.4, matPlinth);
+        addBox(model, 28.0, 0.6, 22.0, 0, 1.9, 0.4, matTrim);
+        // Central Pantheon-style travertine cylindrical drum + stepped ring cornice
+        addCyl(model, 7.8, 13.4, 0, 8.8, -2.2, matTravertine);
+        addCyl(model, 8.3, 1.1, 0, 15.4, -2.2, matTrim);
+        // Main oxidized verdigris copper dome + flanking twin basilica side domes
+        const dome = new THREE.Mesh(domeGeo!, matCopperDome);
+        dome.scale.set(15.2, 12.2, 15.2);
+        dome.position.set(0, 15.6, -2.2);
         model.add(dome);
-        // Subtle architectural dome ribs
+        for (const side of [-1, 1]) {
+          addCyl(model, 3.2, 9.8, side * 8.6, 7.0, -3.4, matTravertine, true);
+          const sideDome = new THREE.Mesh(domeGeo!, matCopperDome);
+          sideDome.scale.set(6.2, 5.0, 6.2);
+          sideDome.position.set(side * 8.6, 11.8, -3.4);
+          model.add(sideDome);
+        }
+        // Subtle architectural travertine ribs & brass cupola lantern at apex
         for (let r = 0; r < 6; r++) {
           const ang = (r / 6) * Math.PI;
-          addBox(model, 14.9, 0.45, 0.42, 0, 16.5, -2.2, matTrim, 0, ang, 0);
+          addBox(model, 15.3, 0.42, 0.38, 0, 16.9, -2.2, matTrim, 0, ang, 0);
         }
-        // Brass cupola lantern at apex
-        addCyl(model, 1.5, 3.2, 0, 21.8, -2.2, matBrass, true);
-        addCyl(model, 0.9, 1.4, 0, 23.8, -2.2, accentMat, true);
-        // Pedimented portico + columns
-        addBox(model, 12.2, 1.5, 5.4, 0, 12.6, 5.4, matTrim);
-        addBox(model, 7.2, 1.5, 2.4, -2.6, 14.2, 6.8, matTrim, 0, 0, 0.34);
-        addBox(model, 7.2, 1.5, 2.4, 2.6, 14.2, 6.8, matTrim, 0, 0, -0.34);
+        addCyl(model, 1.55, 3.2, 0, 22.4, -2.2, matBrass, true);
+        addCyl(model, 0.92, 1.45, 0, 24.4, -2.2, accentMat, true);
+        // Hexastyle neoclassical pedimented portico with travertine columns
+        addBox(model, 13.0, 1.6, 5.6, 0, 13.0, 5.4, matTravertine);
+        addBox(model, 7.6, 1.5, 2.5, -2.7, 14.6, 6.9, matTrim, 0, 0, 0.34);
+        addBox(model, 7.6, 1.5, 2.5, 2.7, 14.6, 6.9, matTrim, 0, 0, -0.34);
         for (let i = -2; i <= 2; i++) {
-          addCyl(model, 0.65, 10.6, i * 2.3, 6.8, 6.9, matTrim, true);
+          addCyl(model, 0.68, 10.6, i * 2.4, 7.1, 7.0, matTravertine, true);
+          addBox(model, 1.55, 0.55, 1.55, i * 2.4, 12.2, 7.0, matTrim);
         }
-        addBox(model, 4.6, 6.5, 0.6, 0, 4.8, 4.4, doorwayGlowMat);
-        // Curved colonnade wings
+        addBox(model, 4.8, 6.8, 0.65, 0, 5.2, 4.4, doorwayGlowMat);
+        // Sweeping semicircular travertine colonnade wings with warmly uplighted arcade fronts
         for (const side of [-1, 1]) {
-          addBox(model, 9.2, 9.5, 4.2, side * 9.8, 6.2, 1.8, matParchment, 0, side * -0.35, 0);
-          addBox(model, 7.2, 4.6, 0.6, side * 9.5, 5.0, 3.9, windowAmberMat, 0, side * -0.35, 0);
+          const ry = side * -0.38;
+          const wingX = side * 10.2;
+          const wingZ = 2.2;
+          addBox(model, 9.6, 9.6, 4.2, wingX, 6.6, wingZ, matTravertine, 0, ry, 0);
+          addBox(model, 10.0, 0.8, 4.6, wingX, 11.7, wingZ, matTrim, 0, ry, 0);
+          addPlane(
+            model,
+            9.2,
+            8.6,
+            wingX + 2.22 * Math.sin(ry),
+            6.5,
+            wingZ + 2.22 * Math.cos(ry),
+            matColonnade,
+            0,
+            ry,
+            0,
+          );
         }
-        // Twin bronze equestrian statue plinths in the piazza!
-        for (const sx of [-5.8, 5.8]) {
-          addBox(model, 2.6, 2.8, 3.2, sx, 3.0, 10.8, matTrim);
-          addBox(model, 1.5, 1.7, 2.2, sx, 5.2, 10.8, matBronze);
-          addSphere(model, 0.85, 1.15, 0.85, sx, 6.4, 11.1, matBronze);
+        // Twin bronze equestrian statues on tall travertine plinths + piazza lamp posts
+        for (const sx of [-6.0, 6.0]) {
+          addBox(model, 2.8, 3.0, 3.4, sx, 3.4, 11.0, matTravertine);
+          addBox(model, 3.1, 0.45, 3.7, sx, 4.95, 11.0, matTrim);
+          addBox(model, 1.55, 1.75, 2.25, sx, 5.9, 11.0, matBronze);
+          addSphere(model, 0.88, 1.18, 0.88, sx, 7.1, 11.3, matBronze);
+        }
+        for (const lx of [-11.5, 11.5]) {
+          addCyl(model, 0.18, 4.2, lx, 4.0, 10.6, matIron, true);
+          addCyl(model, 0.48, 1.1, lx, 6.3, 10.6, accentMat, true);
         }
       } else if (spot.id === "sanita") {
         // ---- Palazzo dello Spagnolo, Rione Sanità (signature double-arched open Baroque hawk-wing staircase) ----
@@ -926,49 +1052,81 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         addCyl(model, 0.48, 1.25, -2.5, 8.2, 7.8, accentMat, true);
         addCyl(model, 0.48, 1.25, 2.5, 8.2, 7.8, accentMat, true);
       } else if (spot.id === "sansevero") {
-        // ---- Cappella Sansevero (Baroque chapel facade) ----
-        addBox(model, 22, 1.4, 18, 0, 0.7, 0.5, matPlinth);
-        addBox(model, 19, 19.5, 14, 0, 11.1, -0.5, matParchment);
-        addBox(model, 20.2, 1.4, 15.2, 0, 21.3, -0.5, matTrim);
-        addBox(model, 12.2, 3.4, 2.0, 0, 23.5, 6.2, matTrim);
-        addBox(model, 6.5, 2.4, 2.0, 0, 25.9, 6.2, matCopper);
-        // Sculpted stone portal + warm candlelit chapel glow
-        addBox(model, 5.8, 7.8, 1.0, 0, 5.3, 6.6, matTrim);
-        addBox(model, 3.8, 6.2, 0.7, 0, 4.9, 6.9, doorwayGlowMat);
-        for (const xOff of [-5.4, 5.4]) {
-          addBox(model, 3.2, 5.0, 0.6, xOff, 5.4, 6.55, windowAmberMat);
-          addBox(model, 3.0, 4.6, 0.6, xOff, 14.0, 6.55, windowAmberMat);
+        // ---- Cappella Sansevero (Baroque travertine & piperno facade, sculpted portal & warm stained-glass glow) ----
+        const matBaroque = dioramaAtlas.landmarkMat("sansevero-baroque");
+        const matPortal = dioramaAtlas.landmarkMat("sansevero-portal");
+        const matStainedGlass = dioramaAtlas.landmarkMat("sansevero-stained-glass");
+        const matPiperno = dioramaCtx.pal.cobble;
+        // Basalt street apron & travertine chapel plinth
+        addBox(model, 22.6, 1.4, 18.4, 0, 0.7, 0.6, matPlinth);
+        addBox(model, 19.4, 19.8, 14.2, 0, 11.3, -0.5, matBaroque);
+        // Coupled dark piperno pilasters & baroque entablature cornice
+        for (const px of [-8.4, -3.4, 3.4, 8.4]) {
+          addBox(model, 1.1, 19.4, 0.95, px, 11.2, 6.72, matPiperno);
+          addBox(model, 1.45, 0.75, 1.2, px, 20.8, 6.76, matTrim);
         }
-        addBox(model, 3.4, 4.8, 0.6, 0, 14.0, 6.55, windowAmberMat);
-        for (const px of [-8.2, -2.8, 2.8, 8.2]) {
-          addBox(model, 1.05, 19.0, 0.95, px, 11.0, 6.65, matTrim);
+        addBox(model, 20.6, 1.4, 15.4, 0, 21.6, -0.5, matTrim);
+        // Baroque broken-scroll pediment gable & copper bell-cote finial
+        addBox(model, 13.0, 3.2, 2.0, 0, 23.8, 6.2, matBaroque);
+        addBox(model, 7.4, 1.1, 2.3, -3.4, 25.4, 6.3, matTrim, 0, 0, 0.28);
+        addBox(model, 7.4, 1.1, 2.3, 3.4, 25.4, 6.3, matTrim, 0, 0, -0.28);
+        addBox(model, 4.6, 2.8, 2.2, 0, 27.0, 6.2, matCopper);
+        // Sculpted Baroque chapel portal with dark piperno frame & gilded crest
+        addBox(model, 6.2, 9.2, 1.15, 0, 6.0, 6.62, matPiperno);
+        addPlane(model, 5.4, 8.4, 0, 5.8, 7.28, matPortal);
+        // Flanking lower & upper jewel-toned stained-glass chapel windows
+        for (const xOff of [-5.9, 5.9]) {
+          addBox(model, 3.6, 5.8, 0.5, xOff, 6.0, 6.64, matPiperno);
+          addPlane(model, 3.0, 5.1, xOff, 6.0, 6.96, matStainedGlass);
+          addBox(model, 3.4, 5.4, 0.5, xOff, 14.8, 6.64, matPiperno);
+          addPlane(model, 2.8, 4.7, xOff, 14.8, 6.96, matStainedGlass);
         }
-        addCyl(model, 0.45, 1.2, -3.2, 7.6, 7.2, accentMat, true);
-        addCyl(model, 0.45, 1.2, 3.2, 7.6, 7.2, accentMat, true);
+        // Central upper clerestory stained-glass rose window
+        addBox(model, 4.2, 5.8, 0.55, 0, 14.8, 6.66, matTrim);
+        addPlane(model, 3.5, 5.1, 0, 14.8, 7.01, matStainedGlass);
+        // Wrought-iron sanctuary lanterns flanking the sculpted portal
+        for (const lx of [-3.4, 3.4]) {
+          addBox(model, 0.24, 0.24, 0.78, lx, 8.0, 7.0, matIron);
+          addCyl(model, 0.46, 1.25, lx, 7.6, 7.38, accentMat, true);
+        }
       } else if (spot.id === "maradona") {
-        // ---- Largo Maradona (Quartieri Spagnoli tenement, blue-and-gold mural, laundry line & street shrine) ----
-        addBox(model, 20.5, 1.4, 17, 0, 0.7, 0.9, matPlinth);
-        addBox(model, 17.5, 23.5, 13, 0, 13.1, -0.5, matOchre);
-        addPitchedRoof(model, 17.5, 13, 24.8, 2.8, matRoof, matTrim, matRoofDark);
-        // Iconic Napoli sky-blue & gold mural panel on front facade
-        addBox(model, 11.0, 13.8, 0.55, 0, 14.8, 6.1, matMuralSky);
-        addBox(model, 8.0, 2.2, 0.68, 0, 18.8, 6.18, matMuralGold);
-        addBox(model, 3.4, 6.0, 0.68, 0, 13.4, 6.18, matParchment);
-        // Upper Juliet balconies & hanging Neapolitan laundry / bunting line!
-        addJulietBalcony(model, -6.0, 19.2, 6.0, 3.6, matIron, matTrim);
-        addJulietBalcony(model, 6.0, 19.2, 6.0, 3.6, matIron, matTrim);
-        addBox(model, 12.6, 0.08, 0.08, 0, 20.5, 7.3, matIron);
-        const laundryMats = [matLaundryWhite, matLaundryBlue, matMuralGold, matLaundryWhite, matLaundryBlue];
-        for (let i = 0; i < laundryMats.length; i++) {
-          const lx = -4.0 + i * 2.0;
-          addBox(model, 1.1, 1.45, 0.14, lx, 19.7 - Math.sin((i / 4) * Math.PI) * 0.35, 7.3, laundryMats[i]);
+        // ---- Largo Maradona (Quartieri Spagnoli tenement, high-detail #10 tribute mural, checkered flags, bunting & shrine awning) ----
+        const matTenementWall = dioramaAtlas.wallMat("neapolitan-ochre");
+        const matMural = dioramaAtlas.landmarkMat("maradona-mural");
+        const matShrineAwning = dioramaAtlas.landmarkMat("maradona-shrine-awning");
+        const matBunting = dioramaAtlas.landmarkMat("maradona-bunting");
+        // Stepped cobblestone piazza plinth
+        addBox(model, 21.0, 1.4, 17.6, 0, 0.7, 1.0, matPlinth);
+        // Weathered Quartieri Spagnoli tenement building
+        addBox(model, 17.8, 23.6, 13.0, 0, 13.2, -0.5, matTenementWall);
+        addPitchedRoof(model, 17.8, 13.0, 25.0, 2.8, matRoof, matTrim, matRoofDark);
+        // High-detail procedural Largo Maradona #10 tribute mural panel on front facade
+        addBox(model, 12.6, 15.2, 0.45, 0, 15.2, 6.08, matTrim);
+        addPlane(model, 12.0, 14.6, 0, 15.2, 6.38, matMural);
+        // Upper Juliet balconies draped with sky-blue & white checkered supporter flags
+        addJulietBalcony(model, -6.2, 19.4, 6.0, 3.8, matIron, matTrim);
+        addJulietBalcony(model, 6.2, 19.4, 6.0, 3.8, matIron, matTrim);
+        addPlane(model, 3.2, 1.6, -6.2, 19.9, 7.58, matBunting);
+        addPlane(model, 3.2, 1.6, 6.2, 19.9, 7.58, matBunting);
+        // Overhead street bunting & checkered flag line strung across the alley
+        addBox(model, 13.4, 0.08, 0.08, 0, 21.2, 7.5, matIron);
+        for (let i = 0; i < 5; i++) {
+          const lx = -4.2 + i * 2.1;
+          const sag = Math.sin((i / 4) * Math.PI) * 0.48;
+          addPlane(model, 1.45, 1.25, lx, 20.5 - sag, 7.54, matBunting);
         }
-        // Street shrine canopy & warm glowing shrine lanterns + festoon
-        addBox(model, 9.2, 0.6, 3.6, 0, 6.4, 7.3, matTealAwning, 0.25, 0, 0);
-        addBox(model, 5.8, 3.9, 0.5, 0, 3.5, 6.1, doorwayGlowMat);
-        addCyl(model, 0.52, 1.2, -3.6, 4.8, 6.8, accentMat, true);
-        addCyl(model, 0.52, 1.2, 3.6, 4.8, 6.8, accentMat, true);
-        addFestoonString(model, -4.4, 4.4, 5.7, 9.0, 5, matIron, festoonBulbMat);
+        // Street-level Maradona shrine awning (sky-blue & white striped + checkered valance)
+        addBox(model, 10.6, 0.34, 3.8, 0, 6.5, 7.45, matShrineAwning, 0.26, 0, 0);
+        addBox(model, 10.6, 0.72, 0.16, 0, 5.75, 9.25, matShrineAwning);
+        // Illuminated Maradona street shrine niche, votive candles & warm floodlights
+        addBox(model, 6.8, 4.4, 0.55, 0, 3.6, 6.12, doorwayGlowMat);
+        addBox(model, 7.4, 0.45, 1.2, 0, 1.85, 6.65, matTrim);
+        for (const cx of [-2.0, -0.7, 0.7, 2.0]) {
+          addCyl(model, 0.22, 0.55, cx, 2.35, 6.85, accentMat, true);
+        }
+        addCyl(model, 0.52, 1.25, -4.1, 4.9, 6.95, accentMat, true);
+        addCyl(model, 0.52, 1.25, 4.1, 4.9, 6.95, accentMat, true);
+        addFestoonString(model, -5.0, 5.0, 5.75, 9.35, 7, matIron, festoonBulbMat);
       } else if (spot.id === "sotterranea") {
         // ---- Napoli Sotterranea (stone archway entrance, warm subterranean glow & historic shuttered windows) ----
         addBox(model, 22, 1.4, 18, 0, 0.7, 0.8, matPlinth);
@@ -1006,12 +1164,12 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         const hz = 9.2;
         addBox(model, 22, 2.6, 5.2, hx, 1.6, hz, matHullWhite);
         addBox(model, 22.2, 0.7, 5.35, hx, 0.55, hz, matHullTeal);
-        const bow = new THREE.Mesh(coneGeo, matHullWhite);
+        const bow = new THREE.Mesh(coneGeo!, matHullWhite);
         bow.scale.set(5.2, 6.2, 2.6);
         bow.rotation.z = -Math.PI / 2;
         bow.position.set(hx + 14.0, 1.6, hz);
         model.add(bow);
-        const bowStripe = new THREE.Mesh(coneGeo, matHullTeal);
+        const bowStripe = new THREE.Mesh(coneGeo!, matHullTeal);
         bowStripe.scale.set(5.35, 2.2, 0.7);
         bowStripe.rotation.z = -Math.PI / 2;
         bowStripe.position.set(hx + 12.2, 0.55, hz);
@@ -1029,70 +1187,71 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         addBox(model, 0.35, 1.6, 0.35, hx + 6.5, -0.3, hz + 2.0, matHullTeal);
         addBox(model, 1.2, 0.25, 6.4, hx + 6.5, -1.0, hz, matHullTeal);
       } else if (spot.id === "corricella") {
-        // ---- Marina Corricella, Procida (stacked pastel harbour houses, arches & moored fishing boats) ----
-        const matPastelPink = new THREE.MeshStandardMaterial({ color: 0xe7a48f, roughness: 0.82, metalness: 0.03 });
-        const matPastelYellow = new THREE.MeshStandardMaterial({ color: 0xefd08a, roughness: 0.82, metalness: 0.03 });
-        const matPastelPeach = new THREE.MeshStandardMaterial({ color: 0xf0bf98, roughness: 0.82, metalness: 0.03 });
-        const matPastelCream = new THREE.MeshStandardMaterial({ color: 0xf6ecd8, roughness: 0.8, metalness: 0.03 });
-        const matPastelRose = new THREE.MeshStandardMaterial({ color: 0xd98c86, roughness: 0.82, metalness: 0.03 });
+        // ---- Marina Corricella, Procida (layered pastel Mediterranean harbor facades, arched loggias, shuttered windows & moored boats) ----
+        const matLemonFacade = dioramaAtlas.landmarkMat("corricella-lemon");
+        const matCoralFacade = dioramaAtlas.landmarkMat("corricella-coral");
+        const matRoseFacade = dioramaAtlas.landmarkMat("corricella-rose");
+        const matApricotFacade = dioramaAtlas.landmarkMat("corricella-apricot");
+        const matTerraWall = dioramaAtlas.landmarkMat("ovo-sea-tuff");
         const matBoatBlue = new THREE.MeshStandardMaterial({ color: 0x3b6f9c, roughness: 0.6, metalness: 0.06 });
         const matBoatRed = new THREE.MeshStandardMaterial({ color: 0xb8453a, roughness: 0.6, metalness: 0.06 });
-        // Harbour quay
-        addBox(model, 40, 1.4, 24, 0, 0.7, -2, matStoneCastle);
-        addBox(model, 40.4, 0.4, 1.0, 0, 1.5, 9.6, matTrim);
-        // Back row: Terra Murata fortified wall with crenellations
-        addBox(model, 38, 7.5, 3.2, 0, 5.1, -11.2, matStoneDark);
-        for (let cx = -17; cx <= 17; cx += 4.2) addBox(model, 2.0, 1.6, 3.3, cx, 9.6, -11.2, matStoneDark);
-        // Stacked houses, back tier then front tier
-        const houses: [number, number, number, number, THREE.Material][] = [
-          [-14.5, 9.5, 7.5, -6.6, matPastelYellow],
-          [-6.8, 12.0, 7.8, -6.8, matPastelPink],
-          [1.2, 10.5, 7.6, -6.6, matPastelCream],
-          [9.0, 13.0, 7.4, -6.8, matPastelPeach],
-          [16.0, 9.0, 6.2, -6.6, matPastelRose],
-          [-12.0, 7.6, 6.6, 1.6, matPastelPeach],
-          [-4.6, 8.6, 7.4, 1.8, matPastelCream],
-          [3.4, 7.2, 7.0, 1.6, matPastelPink],
-          [11.0, 8.2, 7.2, 1.8, matPastelYellow],
+        // Harbour stone quay & promenade coping
+        addBox(model, 41, 1.4, 24.5, 0, 0.7, -1.8, matStoneCastle);
+        addBox(model, 41.4, 0.45, 1.1, 0, 1.55, 9.8, matTrim);
+        // Back row: Terra Murata fortified sea-tuff wall with crenellations
+        addBox(model, 39, 7.8, 3.2, 0, 5.3, -11.4, matTerraWall);
+        for (let cx = -17; cx <= 17; cx += 4.2) addBox(model, 2.0, 1.6, 3.3, cx, 9.9, -11.4, matTerraWall);
+        // Amphitheater of stacked pastel Procida houses (back tier climbing uphill, then front harbor tier)
+        const houses: [number, number, number, number, THREE.Material, boolean][] = [
+          [-14.8, 10.2, 7.6, -6.6, matLemonFacade, false],
+          [-7.0, 12.6, 7.8, -6.8, matCoralFacade, true],
+          [1.0, 11.2, 7.8, -6.6, matRoseFacade, false],
+          [9.0, 13.4, 7.6, -6.8, matApricotFacade, true],
+          [16.2, 9.6, 6.4, -6.6, matLemonFacade, false],
+          [-12.2, 8.0, 6.8, 1.6, matApricotFacade, true],
+          [-4.6, 9.2, 7.6, 1.8, matRoseFacade, false],
+          [3.4, 7.8, 7.2, 1.6, matCoralFacade, true],
+          [11.2, 8.8, 7.4, 1.8, matLemonFacade, false],
         ];
-        for (const [hx, hh, hw, hz, hm] of houses) {
+        for (const [hx, hh, hw, hz, hm, vaulted] of houses) {
           addBox(model, hw, hh, 6.4, hx, 1.4 + hh / 2, hz, hm);
-          addBox(model, hw + 0.5, 0.45, 6.9, hx, 1.4 + hh + 0.2, hz, matRoof);
-          // Windows with pale surrounds
-          const rows = hh > 9 ? [0.62, 0.3] : [0.55];
-          for (const rf of rows) {
-            for (const wx of [-hw * 0.24, hw * 0.24]) {
-              addBox(model, 1.5, 2.1, 0.2, hx + wx, 1.4 + hh * rf, hz + 3.25, matTrim);
-              addBox(model, 1.1, 1.7, 0.26, hx + wx, 1.4 + hh * rf, hz + 3.28, windowAmberMat);
-            }
+          if (vaulted) {
+            // Iconic Procida whitewashed Mediterranean vaulted roof terrace
+            addBox(model, hw + 0.35, 0.4, 6.7, hx, 1.4 + hh + 0.18, hz, matTrim);
+            const vault = new THREE.Mesh(domeGeo!, matParchment);
+            vault.scale.set(hw * 0.72, 2.2, 4.8);
+            vault.position.set(hx, 1.4 + hh + 0.25, hz);
+            model.add(vault);
+          } else {
+            addBox(model, hw + 0.5, 0.45, 6.9, hx, 1.4 + hh + 0.2, hz, matRoof);
           }
         }
-        // Arched ground-floor doorways on the front tier
-        for (const ax of [-12.0, -4.6, 3.4, 11.0]) {
-          addBox(model, 1.8, 2.8, 0.25, ax, 2.8, 4.85, matWood);
-          addCyl(model, 0.9, 0.26, ax, 4.2, 4.86, matWood, false, Math.PI / 2, 0);
+        // Iconic external whitewashed vefio staircases climbing between the pastel houses
+        for (let i = 0; i < 6; i++) {
+          addBox(model, 1.3, 0.5, 1.1, -8.6, 1.65 + i * 0.55, 5.4 - i * 0.9, matTrim);
+          addBox(model, 1.3, 0.5, 1.1, 7.25, 1.65 + i * 0.52, 5.4 - i * 0.9, matTrim);
         }
-        // External staircase climbing between houses
-        for (let i = 0; i < 6; i++) addBox(model, 1.6, 0.5, 1.1, -8.4, 1.65 + i * 0.55, 5.4 - i * 0.9, matTrim);
-        // Tiny moored fishing boats along the quay
+        // Waterfront harbourside promenade lamps glowing warmly in Evening mood
+        for (const lx of [-15.5, -5.2, 5.2, 15.5]) {
+          addCyl(model, 0.14, 3.0, lx, 3.0, 9.4, matIron, true);
+          addCyl(model, 0.38, 0.85, lx, 4.7, 9.4, accentMat, true);
+        }
+        // Moored wooden gozzi fishing boats along the harbor quay
         const boats: [number, number, THREE.Material][] = [
-          [-13.5, 12.6, matBoatBlue],
-          [-6.0, 13.2, matHullBoat()],
-          [1.5, 12.5, matBoatRed],
-          [9.0, 13.3, matBoatBlue],
-          [15.5, 12.6, matHullBoat()],
+          [-13.5, 12.8, matBoatBlue],
+          [-6.0, 13.4, matCreamAwning],
+          [1.5, 12.7, matBoatRed],
+          [9.0, 13.5, matBoatBlue],
+          [15.5, 12.8, matCreamAwning],
         ];
         for (const [bx, bz, bm] of boats) {
           addBox(model, 5.2, 1.1, 1.9, bx, 0.55, bz, bm);
           addBox(model, 3.4, 0.25, 1.3, bx, 1.15, bz, matParchment);
-          const bBow = new THREE.Mesh(coneGeo, bm);
+          const bBow = new THREE.Mesh(coneGeo!, bm);
           bBow.scale.set(1.9, 2.0, 1.1);
           bBow.rotation.z = -Math.PI / 2;
           bBow.position.set(bx + 3.4, 0.55, bz);
           model.add(bBow);
-        }
-        function matHullBoat() {
-          return matCreamAwning;
         }
       } else if (spot.id === "caracale") {
         // ---- Ristorante Caracalé, Procida (waterfront stone terrace, timber pergola, festoon lights & harbour tables) ----
@@ -1153,7 +1312,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         addBox(model, 8.6, 6.4, 0.45, 4.4, 4.8, 6.25, matTrim);
         addBox(model, 7.6, 5.4, 0.55, 4.4, 4.7, 6.3, matBrickDark);
         addCyl(model, 2.6, 0.4, 4.4, 3.6, 6.5, matStoneDark, false, Math.PI / 2, 0);
-        const ovenDome = new THREE.Mesh(domeGeo, matParchment);
+        const ovenDome = new THREE.Mesh(domeGeo!, matParchment);
         ovenDome.scale.set(5.2, 4.6, 0.5);
         ovenDome.position.set(4.4, 3.6, 6.5);
         model.add(ovenDome);
@@ -1445,7 +1604,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   const elevCache = new Map<string, number>();
   let elevTimer: number | null = null;
   function refreshTerrainElevations() {
-    if (!mapRef) return;
+    if (!mapRef || !sceneReady) return;
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i];
       const elev = mapRef.queryTerrainElevation?.([e.spot.lng, e.spot.lat]);
@@ -1456,7 +1615,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     }
   }
   function scheduleElevationRefresh() {
-    if (elevTimer !== null) return;
+    if (!sceneReady || elevTimer !== null) return;
     elevTimer = window.setTimeout(() => {
       elevTimer = null;
       refreshTerrainElevations();
@@ -1466,6 +1625,7 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
   let pendingHighlight = false;
 
   function hasActiveSteamSpot(): boolean {
+    if (!sceneReady) return false;
     const sel = state.selectedId ? entriesById.get(state.selectedId) : undefined;
     if (sel && sel.steams.length > 0) return true;
     const hov = state.hoveredId ? entriesById.get(state.hoveredId) : undefined;
@@ -1473,13 +1633,35 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
     return false;
   }
 
+  function ensureSceneReady(gl: WebGL2RenderingContext) {
+    if (sceneReady || !mapRef) return;
+    if (!renderer) {
+      renderer = new THREE.WebGLRenderer({
+        canvas: mapRef.getCanvas(),
+        context: gl,
+        antialias: true,
+      });
+      renderer.autoClear = false;
+    }
+    buildScene();
+    sceneReady = true;
+    applyLightingMood();
+    refreshTerrainElevations();
+    scheduleElevationRefresh();
+  }
+
   function onSourceData(ev: MapSourceDataEvent) {
-    if (ev.sourceId === "naples-dem" && ev.isSourceLoaded) scheduleElevationRefresh();
+    if (sceneReady && ev.sourceId === "naples-dem" && ev.isSourceLoaded) scheduleElevationRefresh();
   }
 
   function onMoveEnd() {
     if (!mapRef) return;
-    if (pendingHighlight || (!reducedMotionQuery?.matches && !document.hidden && hasActiveSteamSpot())) {
+    if (!sceneReady && (warmUpRequested || mapRef.getZoom() >= DIORAMA_WARMUP_ZOOM) && glRef) {
+      ensureSceneReady(glRef);
+      mapRef.triggerRepaint();
+      return;
+    }
+    if (sceneReady && (pendingHighlight || (!reducedMotionQuery?.matches && !document.hidden && hasActiveSteamSpot()))) {
       mapRef.triggerRepaint();
     }
   }
@@ -1491,24 +1673,28 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
 
     onAdd(map: MLMap, gl: WebGL2RenderingContext) {
       mapRef = map;
-      renderer = new THREE.WebGLRenderer({
-        canvas: map.getCanvas(),
-        context: gl,
-        antialias: true,
-      });
-      renderer.autoClear = false;
-      buildScene();
-      applyLightingMood();
+      glRef = gl;
       map.on("idle", scheduleElevationRefresh);
       map.on("sourcedata", onSourceData);
       map.on("moveend", onMoveEnd);
-      scheduleElevationRefresh();
+      // Defer heavy diorama texture atlas & 3D scene construction until zoom >= 13.5 or explicit warmUp()
+      if (warmUpRequested || map.getZoom() >= DIORAMA_WARMUP_ZOOM) {
+        ensureSceneReady(gl);
+      }
     },
 
-    render(_gl: WebGL2RenderingContext, options: CustomRenderMethodInput) {
-      if (!renderer || !scene || !camera || !mapRef) return;
+    render(gl: WebGL2RenderingContext, options: CustomRenderMethodInput) {
+      if (!mapRef) return;
 
       const zoom = mapRef.getZoom();
+      if (!sceneReady) {
+        if (warmUpRequested || zoom >= DIORAMA_WARMUP_ZOOM) {
+          ensureSceneReady(gl);
+        } else {
+          return;
+        }
+      }
+      if (!renderer || !scene || !camera) return;
       if (zoom < 9.2) return;
       const now = performance.now() * 0.001;
       const reduced = !!reducedMotionQuery?.matches;
@@ -1652,13 +1838,22 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
         mergedGeometries[i].dispose();
       }
       mergedGeometries.length = 0;
-      boxGeo.dispose();
-      cylGeo.dispose();
-      cylLowGeo.dispose();
-      coneGeo.dispose();
-      domeGeo.dispose();
-      sphereGeo.dispose();
-      haloGeo.dispose();
+      boxGeo?.dispose();
+      planeGeo?.dispose();
+      cylGeo?.dispose();
+      cylLowGeo?.dispose();
+      coneGeo?.dispose();
+      domeGeo?.dispose();
+      sphereGeo?.dispose();
+      haloGeo?.dispose();
+      boxGeo = null;
+      planeGeo = null;
+      cylGeo = null;
+      cylLowGeo = null;
+      coneGeo = null;
+      domeGeo = null;
+      sphereGeo = null;
+      haloGeo = null;
       entries.length = 0;
       entriesById.clear();
       windowAmberMat = null;
@@ -1674,6 +1869,9 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       scene = null;
       camera = null;
       mapRef = null;
+      glRef = null;
+      sceneReady = false;
+      warmUpRequested = false;
     },
   };
 
@@ -1682,9 +1880,19 @@ export function createHeroStorefrontsLayer(spots: Spot[]): {
       (next.rainy !== undefined && next.rainy !== state.rainy) ||
       (next.mood !== undefined && next.mood !== state.mood);
     Object.assign(state, next);
-    if (moodChanged) applyLightingMood();
-    mapRef?.triggerRepaint();
+    if (sceneReady) {
+      if (moodChanged) applyLightingMood();
+      mapRef?.triggerRepaint();
+    }
   }
 
-  return { layer, setState };
+  function warmUp() {
+    warmUpRequested = true;
+    if (!sceneReady && mapRef && glRef) {
+      ensureSceneReady(glRef);
+      mapRef.triggerRepaint();
+    }
+  }
+
+  return { layer, setState, warmUp };
 }

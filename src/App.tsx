@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
-  LngLatBounds,
   Map as MLMap,
   Marker,
   setWorkerUrl,
@@ -17,12 +16,11 @@ import {
   SPOTS,
   TRIP_DAYS,
   type Cat,
-  type Preset,
   type Spot,
   type TripDay,
 } from "./spots";
 import { createOverviewLayerSpec, napoliStyle, OVERVIEW_BUILDINGS_URL } from "./mapStyle";
-import type { HeroStorefrontState } from "./heroStorefronts";
+import type { HeroStorefrontsController } from "./heroStorefronts";
 import { RUN_ROUTES } from "./runsAndTours";
 import storiesData from "./stories.json";
 import type { CustomPinDraft } from "./CustomPinModal";
@@ -38,19 +36,19 @@ import { customPinSvg, isClearWeather, isRainyWeather, nearestOf } from "./pass6
 import { isLightingMood, isPlayer, type LightingMood, type Player, type WalkRoute } from "./coupleFeatures";
 import { useTripSync } from "./hooks/useTripSync";
 import { useDeviceServices } from "./hooks/useDeviceServices";
+import { useMapCamera, warmKeyPresetTiles } from "./hooks/useMapCamera";
+import { estimateWalkBetween } from "./map/walkingRoutes";
 import {
   EVENING_BUILDING,
   MORNING_BUILDING,
   PROCIDA_IDS,
   RAIN_BUILDING,
-  TILT_3D,
   addAreaLabels,
   applyMapAtmosphere,
   createRouteOverlay,
   fitAllSpots,
   isMobile,
   renderRouteOverlay,
-  zoomForSpan,
   type RouteOverlay,
   type RouteRenderState,
 } from "./map/routeOverlay";
@@ -62,13 +60,14 @@ import {
   type GpuPinsState,
 } from "./map/gpuPins";
 import CustomPinCard from "./components/CustomPinCard";
-import ExploreDrawer, { type LayerToggles } from "./components/ExploreDrawer";
+import type { LayerToggles } from "./components/ExploreDrawer";
 import { GuestAvatarIcon } from "./components/icons";
 import MapControls from "./components/MapControls";
 import SpotCard from "./components/SpotCard";
 import StatusBanners from "./components/StatusBanners";
 import StoryCard, { type StoryPin } from "./components/StoryCard";
 import TopBar, { type DayFilter, type DrawerTab } from "./components/TopBar";
+import UpNextPill from "./components/UpNextPill";
 import "./App.css";
 
 const RainCanvas = lazy(() => import("./RainCanvas"));
@@ -76,6 +75,8 @@ const CheatSheet = lazy(() => import("./CheatSheet"));
 const WrappedModal = lazy(() => import("./WrappedModal"));
 const CustomPinModal = lazy(() => import("./CustomPinModal"));
 const GuideModal = lazy(() => import("./GuideModal"));
+const ExploreDrawer = lazy(() => import("./components/ExploreDrawer"));
+const SearchModal = lazy(() => import("./components/SearchModal"));
 
 // MapLibre v6 loads its worker from a separate file; bundle it through Vite so it
 // resolves correctly under the GitHub Pages base path.
@@ -110,6 +111,58 @@ function hasActiveRoutes(state: RouteRenderState): boolean {
     state.activeRunIds.length > 0 ||
     (state.showRoutes && Boolean(state.routes.david || state.routes.ale))
   );
+}
+
+type UpNextInfo = {
+  key: string;
+  spot: Spot;
+  dayLabel: string;
+  distanceKm: number | null;
+  walkMinutes: number | null;
+  hillWarning: string | null;
+};
+
+function computeUpNext(
+  dayFilter: DayFilter,
+  stopsForDay: (day: TripDay) => Spot[],
+  visited: Record<string, boolean>,
+  gpsOrigin: { lat: number; lng: number } | null,
+): UpNextInfo | null {
+  const candidateDays: TripDay[] = dayFilter === "all" ? ["fri", "sat", "sun", "mon"] : [dayFilter];
+  for (const d of candidateDays) {
+    const stops = stopsForDay(d);
+    const nextIdx = stops.findIndex((s) => !visited[s.id]);
+    if (nextIdx === -1) continue;
+    const spot = stops[nextIdx];
+    const dayLabel = TRIP_DAYS.find((td) => td.id === d)?.pill ?? d;
+    const origin =
+      gpsOrigin ?? (nextIdx > 0 ? { lng: stops[nextIdx - 1].lng, lat: stops[nextIdx - 1].lat } : null);
+    const est = origin ? estimateWalkBetween(origin, spot) : null;
+    return {
+      key: `${d}:${spot.id}`,
+      spot,
+      dayLabel,
+      distanceKm: est ? est.distanceKm : null,
+      walkMinutes: est ? est.walkMinutes : null,
+      hillWarning: est ? est.hillWarning : null,
+    };
+  }
+  return null;
+}
+
+function enableLayersForSpot(prev: LayerToggles, spot: Spot): LayerToggles {
+  const next: LayerToggles = {
+    ...prev,
+    runParks: prev.runParks || !!spot.runPark,
+    shops: prev.shops || !!spot.shopGallery,
+    novelties: prev.novelties || !!spot.novelty,
+    cosy: prev.cosy || !!spot.cosyOnly,
+    viewpoints: prev.viewpoints || !!spot.viewpoint,
+    curiosities: prev.curiosities || !!spot.curiosity,
+    dioramas: prev.dioramas || !!spot.dioramaModel,
+    protein: prev.protein || !!spot.proteinFitness,
+  };
+  return (Object.keys(prev) as (keyof LayerToggles)[]).every((k) => prev[k] === next[k]) ? prev : next;
 }
 
 function PerfHud({
@@ -209,7 +262,7 @@ export default function App() {
   const gpsMarkerRef = useRef<Marker | null>(null);
   const watchRef = useRef<number | null>(null);
   const routeOverlayRef = useRef<RouteOverlay | null>(null);
-  const heroLayerRef = useRef<{ setState: (next: Partial<HeroStorefrontState>) => void } | null>(null);
+  const heroLayerRef = useRef<HeroStorefrontsController | null>(null);
   const hoveredRef = useRef<string | null>(null);
 
   const [ready, setReady] = useState(false);
@@ -219,8 +272,9 @@ export default function App() {
   const [preset, setPreset] = useState<string>("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [dayFilter, setDayFilter] = useState<DayFilter>("all");
-  const [is3D, setIs3D] = useState(true);
   const [drawer, setDrawer] = useState<DrawerTab | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [upNextDismissedKey, setUpNextDismissedKey] = useState<string | null>(null);
   const [gpsState, setGpsState] = useState<"off" | "locating" | "on">("off");
   const [gpsPos, setGpsPos] = useState<{ lat: number; lng: number } | null>(null);
   const [procida, setProcida] = useState(false);
@@ -290,12 +344,34 @@ export default function App() {
     document.title = IS_GUEST ? "Sogni di Napoli · 3D Map & Guide" : "Sogni di Napoli · David & Ale";
   }, []);
 
-  // Global Escape-to-close for modals, cards, drawer, and drop-pin mode.
+  // Global keyboard shortcuts: / and Cmd/Ctrl+K open search; Escape closes modals, cards, drawer, or drop mode.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.defaultPrevented) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+        return;
+      }
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const isTyping =
+          !!target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable);
+        if (!isTyping && !document.querySelector(".lightbox")) {
+          e.preventDefault();
+          setSearchOpen(true);
+        }
+        return;
+      }
+      if (e.key !== "Escape") return;
       if (document.querySelector(".lightbox")) return;
-      if (pendingDrop) {
+      if (searchOpen) {
+        setSearchOpen(false);
+      } else if (pendingDrop) {
         setPendingDrop(null);
       } else if (cheatOpen) {
         setCheatOpen(false);
@@ -317,31 +393,18 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pendingDrop, cheatOpen, guide, wrappedOpen, selected, selectedCustom, selectedStory, drawer, dropMode]);
+  }, [searchOpen, pendingDrop, cheatOpen, guide, wrappedOpen, selected, selectedCustom, selectedStory, drawer, dropMode]);
 
   useEffect(() => {
+    if (IS_GUEST) return;
     try {
-      if (!IS_GUEST) localStorage.setItem(WEATHER_STORE_KEY, rainy ? "rainy" : "sunny");
+      localStorage.setItem(WEATHER_STORE_KEY, rainy ? "rainy" : "sunny");
+      localStorage.setItem(MOOD_STORE_KEY, mood);
+      localStorage.setItem(PLAYER_STORE_KEY, player);
     } catch {
       /* ignore */
     }
-  }, [rainy]);
-
-  useEffect(() => {
-    try {
-      if (!IS_GUEST) localStorage.setItem(MOOD_STORE_KEY, mood);
-    } catch {
-      /* ignore */
-    }
-  }, [mood]);
-
-  useEffect(() => {
-    try {
-      if (!IS_GUEST) localStorage.setItem(PLAYER_STORE_KEY, player);
-    } catch {
-      /* ignore */
-    }
-  }, [player]);
+  }, [rainy, mood, player]);
 
   const selectedSpot = selected ? (SPOT_BY_ID.get(selected) ?? null) : null;
   const visitedCount = useMemo(() => SPOTS.reduce((n, s) => n + (visited[s.id] ? 1 : 0), 0), [visited]);
@@ -427,45 +490,41 @@ export default function App() {
     redrawRoutes();
   }, [routeStops, routes, showRoutes, procida, activeRunIds, ready, redrawRoutes]);
 
-  const flyToSpot = useCallback((s: Spot) => {
-    const map = mapRef.current;
-    if (!map) return;
-    const mobile = isMobile();
-    const padding = mobile
-      ? { top: 120, bottom: 330, left: 0, right: 0 }
-      : { top: 110, bottom: 0, left: 0, right: 440 };
-    const targetZoom = s.id === "vesuvius" || s.id === "pompeii" ? 13.5 : 16.8;
-    const c = map.getCenter();
-    const distKm = Math.hypot((s.lat - c.lat) * 111, (s.lng - c.lng) * 84);
-    if (distKm < 3.8 && s.id !== "vesuvius" && s.id !== "pompeii") {
-      map.easeTo({
-        center: [s.lng, s.lat],
-        zoom: Math.max(map.getZoom(), 15.6),
-        pitch: map.getPitch() > 5 ? Math.max(map.getPitch(), 56) : 58,
-        duration: 700,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
-        padding,
-        essential: true,
-      });
-    } else {
-      map.flyTo({
-        center: [s.lng, s.lat],
-        zoom: targetZoom,
-        pitch: 60,
-        bearing: -12,
-        duration: 850,
-        curve: 1.15,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
-        padding,
-        essential: true,
-      });
-    }
-  }, []);
+  const clearSelection = useCallback(() => setSelected(null), []);
+
+  const {
+    is3D,
+    setIs3D,
+    isOrbiting3D,
+    stopOrbit3D,
+    closeUpSpot3D,
+    toggleOrbit3D,
+    flyToSpot,
+    frameDay,
+    frameProcida,
+    frameAll,
+    goPreset,
+    flyToProcidaSpot,
+    flyToCoords,
+    fitCoordsBounds,
+    toggle3D,
+    resetNorth,
+    zoomIn,
+    zoomOut,
+  } = useMapCamera({
+    mapRef,
+    heroLayerRef,
+    selectedId: selected,
+    stopsForDay,
+    onPresetChange: setPreset,
+    onClearSelection: clearSelection,
+  });
 
   const selectSpot = useCallback(
     (id: string, fly = true) => {
       const s = SPOT_BY_ID.get(id);
       if (!s) return;
+      stopOrbit3D();
       setSelected(id);
       setSelectedCustom(null);
       setSelectedStory(null);
@@ -473,48 +532,30 @@ export default function App() {
       if (filter !== "All" && s.cat !== filter) setFilter("All");
       if (fly) flyToSpot(s);
     },
-    [filter, flyToSpot],
+    [filter, flyToSpot, stopOrbit3D],
   );
 
   // Refs synced in effects (never mutated during render) for stable MapLibre DOM listeners.
   const callbacksRef = useRef({
     selectSpot,
+    setIs3D,
+    stopOrbit3D,
     dropMode,
     rainy,
     mood,
   });
   useEffect(() => {
-    callbacksRef.current = { selectSpot, dropMode, rainy, mood };
-  }, [selectSpot, dropMode, rainy, mood]);
+    callbacksRef.current = { selectSpot, setIs3D, stopOrbit3D, dropMode, rainy, mood };
+  }, [selectSpot, setIs3D, stopOrbit3D, dropMode, rainy, mood]);
 
-  const gpuPinsStateRef = useRef<GpuPinsState>({
-    filter,
-    selected,
-    visited,
-    dayFilter,
-    rainy,
-    mood,
-    procida,
-    layers,
-    dayOf,
-    plannedDay,
-    stopsForDay,
-  });
+  const gpuPinsState = useMemo<GpuPinsState>(
+    () => ({ filter, selected, visited, dayFilter, rainy, mood, procida, layers, dayOf, plannedDay, stopsForDay }),
+    [filter, selected, visited, dayFilter, rainy, mood, procida, layers, dayOf, plannedDay, stopsForDay],
+  );
+  const gpuPinsStateRef = useRef<GpuPinsState>(gpuPinsState);
   useEffect(() => {
-    gpuPinsStateRef.current = {
-      filter,
-      selected,
-      visited,
-      dayFilter,
-      rainy,
-      mood,
-      procida,
-      layers,
-      dayOf,
-      plannedDay,
-      stopsForDay,
-    };
-  }, [filter, selected, visited, dayFilter, rainy, mood, procida, layers, dayOf, plannedDay, stopsForDay]);
+    gpuPinsStateRef.current = gpuPinsState;
+  }, [gpuPinsState]);
 
   // Create the MapLibre map once.
   useEffect(() => {
@@ -585,48 +626,20 @@ export default function App() {
           heroLayerRef.current = hero;
           const beforeLabel = map.getLayer("road-label-minor") ? "road-label-minor" : undefined;
           if (!map.getLayer(hero.layer.id)) map.addLayer(hero.layer, beforeLabel);
+          if (map.getZoom() >= 13.5) hero.warmUp();
         })
         .catch((err) => {
           console.warn("Hero storefronts layer unavailable:", err);
         });
 
-      // Dismiss warm-parchment curtain once first full frame is idle, then lightly warm Centro Storico, Vomero, and Lungomare z=14 tiles.
+      // Dismiss warm-parchment curtain once first full frame is idle, then lightly warm key preset tiles.
       map.once("idle", () => {
         window.clearTimeout(curtainFallback);
         setCurtainHidden(true);
-        const warmKeyPresetTiles = () => {
-          try {
-            const src = map.getSource("openmaptiles") as unknown as { tiles?: string[] } | undefined;
-            const tpl = src?.tiles?.[0];
-            if (!tpl || !tpl.includes("{z}")) return;
-            const z = 14;
-            const n = 1 << z;
-            const tileCoords = new Set<string>();
-            const anchors: [number, number][] = [
-              [14.254, 40.85], // Centro Storico
-              [14.232, 40.845], // Vomero
-              [14.242, 40.831], // Lungomare
-            ];
-            for (const [lng, lat] of anchors) {
-              const cx = Math.floor(((lng + 180) / 360) * n);
-              const latRad = (lat * Math.PI) / 180;
-              const cy = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
-              tileCoords.add(`${cx},${cy}`);
-              tileCoords.add(`${cx + 1},${cy}`);
-              tileCoords.add(`${cx},${cy + 1}`);
-            }
-            for (const key of tileCoords) {
-              const [x, y] = key.split(",");
-              const url = tpl.replace("{z}", String(z)).replace("{x}", x).replace("{y}", y);
-              fetch(url, { mode: "cors", credentials: "omit" }).catch(() => undefined);
-            }
-          } catch {
-            // ignore silent warm-up failure
-          }
-        };
+        const warm = () => warmKeyPresetTiles(map);
         const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;
-        if (ric) ric(warmKeyPresetTiles, { timeout: 2000 });
-        else window.setTimeout(warmKeyPresetTiles, 900);
+        if (ric) ric(warm, { timeout: 2000 });
+        else window.setTimeout(warm, 900);
       });
 
       // Defer loading overview 3D buildings until after first paint; preserves zoom-interpolated fade-out.
@@ -666,6 +679,9 @@ export default function App() {
       const z = map.getZoom();
       el.classList.toggle("is-wide-zoom", z < 14.5);
       el.classList.toggle("is-area-hidden", z < 12.5);
+      if (z >= 13.5) {
+        heroLayerRef.current?.warmUp?.();
+      }
     };
     const syncCompass = () => {
       if (compassRef.current) {
@@ -684,7 +700,7 @@ export default function App() {
     map.on("movestart", () => setMoving(true));
     map.on("moveend", () => setMoving(false));
 
-    map.on("pitchend", () => setIs3D(map.getPitch() > 5));
+    map.on("pitchend", () => callbacksRef.current.setIs3D(map.getPitch() > 5));
     map.on("error", (e) => {
       console.warn("Map error:", e.error?.message ?? e);
     });
@@ -702,6 +718,7 @@ export default function App() {
         return;
       }
       if (e.defaultPrevented || hasGpuPinAtPoint(map, e.point)) return;
+      callbacksRef.current.stopOrbit3D();
       setSelected(null);
       setSelectedCustom(null);
     });
@@ -763,20 +780,8 @@ export default function App() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    syncGpuPins(map, {
-      filter,
-      selected,
-      visited,
-      dayFilter,
-      rainy,
-      mood,
-      procida,
-      layers,
-      dayOf,
-      plannedDay,
-      stopsForDay,
-    });
-  }, [filter, selected, visited, ready, dayFilter, dayOf, plannedDay, stopsForDay, rainy, mood, procida, layers]);
+    syncGpuPins(map, gpuPinsState);
+  }, [gpuPinsState, ready]);
 
   // Sync selection, hover, day filter, lighting mood, and rainy state into the Three.js hero storefronts layer.
   useEffect(() => {
@@ -858,15 +863,7 @@ export default function App() {
         setSelected(null);
         setSelectedCustom(null);
         setSelectedStory(st);
-        map.flyTo({
-          center: [st.lng, st.lat],
-          zoom: Math.max(map.getZoom(), 15.8),
-          pitch: map.getPitch() > 5 ? 48 : 0,
-          duration: 780,
-          curve: 1.18,
-          easing: (t) => 1 - Math.pow(1 - t, 3),
-          essential: true,
-        });
+        flyToCoords(st.lng, st.lat, 15.8, { minZoom: true, duration: 780, curve: 1.18, pitch: map.getPitch() > 5 ? 48 : 0 });
       });
       const marker = new Marker({ element: btn, anchor: "bottom" }).setLngLat([st.lng, st.lat]).addTo(map);
       storyMarkersRef.current.push(marker);
@@ -875,51 +872,7 @@ export default function App() {
       for (const m of storyMarkersRef.current) m.remove();
       storyMarkersRef.current = [];
     };
-  }, [layers.stories, ready]);
-
-  const frameDay = useCallback(
-    (day: TripDay) => {
-      const map = mapRef.current;
-      if (!map) return;
-      const stops = stopsForDay(day);
-      if (!stops.length) return;
-      const b = new LngLatBounds();
-      for (const s of stops) b.extend([s.lng, s.lat]);
-      const mobile = isMobile();
-      const wide = stops.some((s) => s.dayTrip);
-      map.fitBounds(b, {
-        padding: mobile
-          ? { top: wide ? 250 : 230, bottom: wide ? 90 : 70, left: wide ? 48 : 40, right: wide ? 60 : 56 }
-          : { top: wide ? 230 : 210, bottom: wide ? 100 : 70, left: wide ? 110 : 80, right: wide ? 120 : 90 },
-        pitch: is3D ? (wide ? 40 : 48) : 0,
-        maxZoom: wide ? 15 : 16.2,
-        duration: 1600,
-        essential: true,
-      });
-    },
-    [stopsForDay, is3D],
-  );
-
-  const frameProcida = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const b = new LngLatBounds();
-    for (const id of PROCIDA_IDS) {
-      const sp = SPOT_BY_ID.get(id);
-      if (sp) b.extend([sp.lng, sp.lat]);
-    }
-    const mobile = isMobile();
-    map.fitBounds(b, {
-      padding: mobile
-        ? { top: 300, bottom: 120, left: 46, right: 96 }
-        : { top: 250, bottom: 170, left: 120, right: 130 },
-      pitch: is3D ? 28 : 0,
-      bearing: 0,
-      maxZoom: 13,
-      duration: 1800,
-      essential: true,
-    });
-  }, [is3D]);
+  }, [layers.stories, ready, flyToCoords]);
 
   const setRainyMode = useCallback(
     (next: boolean) => {
@@ -933,50 +886,22 @@ export default function App() {
     [procida, dayFilter, selected, frameDay],
   );
 
-  const goPreset = useCallback(
-    (p: Preset) => {
-      const map = mapRef.current;
-      if (!map) return;
-      setPreset(p.id);
-      setSelected(null);
-      const pitch = is3D ? p.pitch : 0;
-      if (p.id === "all") {
-        fitAllSpots(map, true, pitch, p.bearing);
-        return;
-      }
-      map.flyTo({
-        center: [p.lng, p.lat],
-        zoom: zoomForSpan(map, p.span, p.lat),
-        pitch,
-        bearing: p.bearing,
-        duration: 1100,
-        curve: 1.15,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
-        padding: { top: 0, bottom: 0, left: 0, right: 0 },
-        essential: true,
-      });
-    },
-    [is3D],
-  );
-
   const chooseDay = useCallback(
     (d: DayFilter) => {
+      stopOrbit3D();
       setProcida(false);
       setDayFilter(d);
       setSelected(null);
       setPreset("");
-      if (d === "all") {
-        const map = mapRef.current;
-        if (map) fitAllSpots(map, true, is3D ? PRESETS[0].pitch : 0, PRESETS[0].bearing);
-      } else {
-        frameDay(d);
-      }
+      if (d === "all") frameAll();
+      else frameDay(d);
     },
-    [frameDay, is3D],
+    [frameDay, frameAll, stopOrbit3D],
   );
 
   const toggleProcida = useCallback(() => {
     if (rainy) return;
+    stopOrbit3D();
     const next = !procida;
     setProcida(next);
     setSelected(null);
@@ -985,50 +910,18 @@ export default function App() {
       setPreset("");
       window.setTimeout(() => frameProcida(), 0);
     } else {
-      const map = mapRef.current;
-      if (map) fitAllSpots(map, true, is3D ? PRESETS[0].pitch : 0, PRESETS[0].bearing);
+      frameAll();
     }
-  }, [rainy, procida, frameProcida, is3D]);
+  }, [rainy, procida, frameProcida, frameAll, stopOrbit3D]);
 
-  const jumpProcida = useCallback((id: string) => {
-    setSelected(id);
-    const sp = SPOT_BY_ID.get(id);
-    const map = mapRef.current;
-    if (!sp || !map) return;
-    map.flyTo({
-      center: [sp.lng, sp.lat],
-      zoom: 16.4,
-      pitch: 58,
-      bearing: -12,
-      duration: 1200,
-      curve: 1.15,
-      easing: (t) => 1 - Math.pow(1 - t, 3),
-      padding: isMobile()
-        ? { top: 120, bottom: 330, left: 0, right: 0 }
-        : { top: 110, bottom: 0, left: 0, right: 440 },
-      essential: true,
-    });
-  }, []);
-
-  const toggle3D = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const next = !is3D;
-    setIs3D(next);
-    try {
-      map.setTerrain(next ? { source: "naples-dem", exaggeration: 1.35 } : null);
-    } catch {
-      /* ignore */
-    }
-    map.easeTo({ pitch: next ? TILT_3D : 0, duration: 680, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
-  }, [is3D]);
-
-  const resetNorth = useCallback(() => {
-    mapRef.current?.easeTo({ bearing: 0, duration: 520, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
-  }, []);
-
-  const zoomIn = useCallback(() => mapRef.current?.zoomIn({ duration: 300 }), []);
-  const zoomOut = useCallback(() => mapRef.current?.zoomOut({ duration: 300 }), []);
+  const jumpProcida = useCallback(
+    (id: string) => {
+      setSelected(id);
+      const sp = SPOT_BY_ID.get(id);
+      if (sp) flyToProcidaSpot(sp);
+    },
+    [flyToProcidaSpot],
+  );
 
   const toggleGps = useCallback(() => {
     if (gpsState === "on") {
@@ -1063,14 +956,7 @@ export default function App() {
         setGpsPos({ lat: ll[1], lng: ll[0] });
         if (first) {
           first = false;
-          map.flyTo({
-            center: ll,
-            zoom: Math.max(map.getZoom(), 16),
-            duration: 850,
-            curve: 1.15,
-            easing: (t) => 1 - Math.pow(1 - t, 3),
-            essential: true,
-          });
+          flyToCoords(ll[0], ll[1], 16, { minZoom: true, duration: 850 });
         }
       },
       (err) => {
@@ -1084,7 +970,7 @@ export default function App() {
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
     );
-  }, [gpsState, showToast]);
+  }, [gpsState, showToast, flyToCoords]);
 
   const handleToggleVisited = useCallback(
     (id: string) => {
@@ -1100,21 +986,18 @@ export default function App() {
     (who: Player, route: WalkRoute) => {
       trip.saveRoute(who, route);
       setShowRoutes(true);
-      const map = mapRef.current;
-      if (map && route.points.length >= 2) {
-        const b = new LngLatBounds();
-        for (const p of route.points) b.extend([p.lng, p.lat]);
-        map.fitBounds(b, {
-          padding: isMobile()
-            ? { top: 210, bottom: 80, left: 40, right: 50 }
-            : { top: 180, bottom: 80, left: 80, right: 440 },
-          maxZoom: 16.5,
-          duration: 1200,
-          essential: true,
-        });
+      if (route.points.length >= 2) {
+        fitCoordsBounds(
+          route.points.map((p): [number, number] => [p.lng, p.lat]),
+          {
+            mobilePadding: { top: 210, bottom: 80, left: 40, right: 50 },
+            desktopPadding: { top: 180, bottom: 80, left: 80, right: 440 },
+            maxZoom: 16.5,
+          },
+        );
       }
     },
-    [trip],
+    [trip, fitCoordsBounds],
   );
 
   const handleSaveCustomPin = useCallback(
@@ -1153,24 +1036,18 @@ export default function App() {
       if (!wasOn) {
         setLayers((prev) => (prev.runParks ? prev : { ...prev, runParks: true }));
         const r = RUN_ROUTES.find((x) => x.id === runId);
-        const map = mapRef.current;
-        if (r && map && r.coords.length >= 2) {
-          const b = new LngLatBounds();
-          for (const [lng, lat] of r.coords) b.extend([lng, lat]);
-          map.fitBounds(b, {
-            padding: isMobile()
-              ? { top: 120, bottom: 110, left: 40, right: 40 }
-              : { top: 120, bottom: 90, left: 100, right: 120 },
-            pitch: is3D ? 44 : 0,
+        if (r && r.coords.length >= 2) {
+          fitCoordsBounds(r.coords, {
+            mobilePadding: { top: 120, bottom: 110, left: 40, right: 40 },
+            desktopPadding: { top: 120, bottom: 90, left: 100, right: 120 },
+            pitch: 44,
             maxZoom: 15.2,
-            duration: 1200,
-            essential: true,
           });
           if (isMobile()) setDrawer(null);
         }
       }
     },
-    [activeRunIds, is3D],
+    [activeRunIds, fitCoordsBounds],
   );
 
   const flyToLocation = useCallback(
@@ -1183,20 +1060,9 @@ export default function App() {
         selectSpot(spotId);
         return;
       }
-      const map = mapRef.current;
-      if (map) {
-        map.flyTo({
-          center: [lng, lat],
-          zoom: 16.2,
-          pitch: is3D ? 48 : 0,
-          duration: 820,
-          curve: 1.15,
-          easing: (t) => 1 - Math.pow(1 - t, 3),
-          essential: true,
-        });
-      }
+      flyToCoords(lng, lat);
     },
-    [is3D, selectSpot, setRainyMode],
+    [flyToCoords, selectSpot, setRainyMode],
   );
 
   const openFromList = useCallback(
@@ -1298,6 +1164,47 @@ export default function App() {
     [rainy, setRainyMode, toggleProcida],
   );
 
+  const handleOpenSearch = useCallback(() => setSearchOpen(true), []);
+  const handleCloseSearch = useCallback(() => setSearchOpen(false), []);
+  const handleCloseSpotCard = useCallback(() => {
+    stopOrbit3D();
+    setSelected(null);
+  }, [stopOrbit3D]);
+
+  const handleSelectFromSearch = useCallback(
+    (spot: Spot) => {
+      setSearchOpen(false);
+      setDrawer(null);
+      setLayers((prev) => enableLayersForSpot(prev, spot));
+      if (spot.rainyOnly) setRainyMode(true);
+      selectSpot(spot.id, true);
+    },
+    [selectSpot, setRainyMode],
+  );
+
+  const handleSelectUpNext = useCallback((spot: Spot) => selectSpot(spot.id, true), [selectSpot]);
+
+  const gpsOrigin = gpsState === "on" ? gpsPos : null;
+  const upNext = useMemo(
+    () => computeUpNext(dayFilter, stopsForDay, visited, gpsOrigin),
+    [dayFilter, stopsForDay, visited, gpsOrigin],
+  );
+
+  const showUpNext =
+    !!upNext &&
+    upNextDismissedKey !== upNext.key &&
+    !selectedSpot &&
+    !selectedCustom &&
+    !selectedStory &&
+    !drawer &&
+    !searchOpen &&
+    !cheatOpen &&
+    !guide &&
+    !wrappedOpen &&
+    !pendingDrop &&
+    !dropMode &&
+    !procida;
+
   return (
     <div
       ref={appRef}
@@ -1356,6 +1263,7 @@ export default function App() {
         onSelectPreset={goPreset}
         onSelectDay={chooseDay}
         onToggleProcida={toggleProcida}
+        onOpenSearch={handleOpenSearch}
       />
 
       <StatusBanners
@@ -1375,6 +1283,18 @@ export default function App() {
         rainy={rainy}
         sunsetText={sunsetInfo.text}
       />
+
+      {showUpNext && upNext && (
+        <UpNextPill
+          spot={upNext.spot}
+          dayLabel={upNext.dayLabel}
+          distanceKm={upNext.distanceKm}
+          walkMinutes={upNext.walkMinutes}
+          hillWarning={upNext.hillWarning}
+          onSelect={handleSelectUpNext}
+          onDismiss={() => setUpNextDismissedKey(upNext.key)}
+        />
+      )}
 
       <nav className="dock" aria-label="Quick actions" data-dock>
         <button type="button" className="dock-btn dock-spots" data-dock-spots onClick={() => setDrawer((d) => (d ? null : "directory"))}>
@@ -1452,6 +1372,14 @@ export default function App() {
       )}
 
       <Suspense fallback={null}>
+        {searchOpen && (
+          <SearchModal
+            open
+            onClose={handleCloseSearch}
+            onSelectSpot={handleSelectFromSearch}
+            visited={visited}
+          />
+        )}
         {pendingDrop && (
           <CustomPinModal
             lat={pendingDrop.lat}
@@ -1501,7 +1429,7 @@ export default function App() {
           record={records[selectedSpot.id]}
           player={player}
           appElRef={appRef}
-          onClose={() => setSelected(null)}
+          onClose={handleCloseSpotCard}
           onAssignDay={trip.assignDay}
           onToggleVisited={handleToggleVisited}
           onLogProtein={handleLogProtein}
@@ -1510,83 +1438,89 @@ export default function App() {
           onSavePolaroid={trip.savePolaroid}
           onRemovePolaroid={trip.removePolaroid}
           onError={showToast}
+          onCloseUp3D={closeUpSpot3D}
+          isOrbiting3D={isOrbiting3D}
+          onToggleOrbit3D={toggleOrbit3D}
         />
       )}
 
       {drawer && (
-        <ExploreDrawer
-          drawer={drawer}
-          isGuest={IS_GUEST}
-          online={online}
-          swReady={swReady}
-          offlineLabel={offlineLabel}
-          hasActiveChips={activeChips.length > 0}
-          visitedCount={visitedCount}
-          visited={visited}
-          openStatusMap={openStatusMap}
-          rightNowData={rightNowData}
-          preset={preset}
-          dayFilter={dayFilter}
-          procida={procida}
-          rainy={rainy}
-          mood={mood}
-          is3D={is3D}
-          dropMode={dropMode}
-          showPerfHud={showPerfHud}
-          guestLinkCopied={guestLinkCopied}
-          layers={layers}
-          bookings={bookings}
-          player={player}
-          records={records}
-          quests={quests}
-          routes={routes}
-          showRoutes={showRoutes}
-          vitals={vitals}
-          cipher={cipher}
-          activeRunIds={activeRunIds}
-          journalSubTab={journalSubTab}
-          loggedPlaces={sortedLoggedPlaces}
-          logFocusSignal={logFocusSignal}
-          plannedDay={plannedDay}
-          onClose={() => setDrawer(null)}
-          onSelectTab={setDrawer}
-          onSelectFilter={setFilter}
-          onSelectPreset={goPreset}
-          onSelectDay={chooseDay}
-          onToggleProcida={toggleProcida}
-          onSelectRainy={setRainyMode}
-          onSelectMood={setMood}
-          onToggleLayer={toggleLayer}
-          onToggle3D={toggle3D}
-          onToggleDropMode={() => setDropMode((v) => !v)}
-          onTogglePerfHud={() => setShowPerfHud((v) => !v)}
-          onResetNorth={resetNorth}
-          onCopyGuestLink={copyGuestLink}
-          onOpenSpot={openFromList}
-          onOpenLogPlace={openLogPlace}
-          onOpenGuide={setGuide}
-          onOpenCheatSheet={() => setCheatOpen(true)}
-          onOpenRuns={() => {
-            setDrawer("journal");
-            setJournalSubTab("runs");
-          }}
-          onOpenWrapped={() => setWrappedOpen(true)}
-          onSaveBooking={trip.saveBooking}
-          onPlayerChange={setPlayer}
-          onToggleQuest={trip.toggleQuest}
-          onToggleShowRoutes={() => setShowRoutes((v) => !v)}
-          onUploadRoute={handleUploadRoute}
-          onClearRoute={trip.clearRoute}
-          onSaveVital={trip.saveVital}
-          onSolveClue={trip.solveCipherClue}
-          onSaveSecretNote={trip.saveCipherSecretNote}
-          onToggleRun={toggleRun}
-          onFlyTo={flyToLocation}
-          onJournalSubTabChange={setJournalSubTab}
-          onSaveLogged={trip.saveLoggedPlace}
-          onDeleteLogged={trip.deleteLoggedPlace}
-          onToast={showToast}
-        />
+        <Suspense fallback={null}>
+          <ExploreDrawer
+            drawer={drawer}
+            isGuest={IS_GUEST}
+            online={online}
+            swReady={swReady}
+            offlineLabel={offlineLabel}
+            hasActiveChips={activeChips.length > 0}
+            visitedCount={visitedCount}
+            visited={visited}
+            openStatusMap={openStatusMap}
+            rightNowData={rightNowData}
+            preset={preset}
+            dayFilter={dayFilter}
+            dayStops={routeStops}
+            procida={procida}
+            rainy={rainy}
+            mood={mood}
+            is3D={is3D}
+            dropMode={dropMode}
+            showPerfHud={showPerfHud}
+            guestLinkCopied={guestLinkCopied}
+            layers={layers}
+            bookings={bookings}
+            player={player}
+            records={records}
+            quests={quests}
+            routes={routes}
+            showRoutes={showRoutes}
+            vitals={vitals}
+            cipher={cipher}
+            activeRunIds={activeRunIds}
+            journalSubTab={journalSubTab}
+            loggedPlaces={sortedLoggedPlaces}
+            logFocusSignal={logFocusSignal}
+            plannedDay={plannedDay}
+            onClose={() => setDrawer(null)}
+            onSelectTab={setDrawer}
+            onSelectFilter={setFilter}
+            onSelectPreset={goPreset}
+            onSelectDay={chooseDay}
+            onToggleProcida={toggleProcida}
+            onSelectRainy={setRainyMode}
+            onSelectMood={setMood}
+            onToggleLayer={toggleLayer}
+            onToggle3D={toggle3D}
+            onToggleDropMode={() => setDropMode((v) => !v)}
+            onTogglePerfHud={() => setShowPerfHud((v) => !v)}
+            onResetNorth={resetNorth}
+            onCopyGuestLink={copyGuestLink}
+            onOpenSpot={openFromList}
+            onOpenLogPlace={openLogPlace}
+            onOpenGuide={setGuide}
+            onOpenCheatSheet={() => setCheatOpen(true)}
+            onOpenRuns={() => {
+              setDrawer("journal");
+              setJournalSubTab("runs");
+            }}
+            onOpenWrapped={() => setWrappedOpen(true)}
+            onSaveBooking={trip.saveBooking}
+            onPlayerChange={setPlayer}
+            onToggleQuest={trip.toggleQuest}
+            onToggleShowRoutes={() => setShowRoutes((v) => !v)}
+            onUploadRoute={handleUploadRoute}
+            onClearRoute={trip.clearRoute}
+            onSaveVital={trip.saveVital}
+            onSolveClue={trip.solveCipherClue}
+            onSaveSecretNote={trip.saveCipherSecretNote}
+            onToggleRun={toggleRun}
+            onFlyTo={flyToLocation}
+            onJournalSubTabChange={setJournalSubTab}
+            onSaveLogged={trip.saveLoggedPlace}
+            onDeleteLogged={trip.deleteLoggedPlace}
+            onToast={showToast}
+          />
+        </Suspense>
       )}
     </div>
   );
