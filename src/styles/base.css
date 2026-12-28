@@ -116,6 +116,7 @@ button {
 
 .brand-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
@@ -708,6 +709,46 @@ button {
   background: var(--teal-deep);
 }
 
+.btn-diorama {
+  color: var(--ink);
+  background: linear-gradient(180deg, #fbf7f0, #efe4d2);
+  border-color: rgba(158, 119, 79, 0.5);
+}
+
+.btn-diorama:hover {
+  background: linear-gradient(180deg, #fffaf2, #f3e8d6);
+}
+
+.btn-diorama.is-active,
+.btn-orbit.is-orbiting {
+  color: #fff6ea;
+  background: linear-gradient(160deg, var(--teal-light), var(--teal) 55%, var(--teal-deep));
+  border-color: var(--teal-deep);
+}
+
+.btn-orbit {
+  color: var(--teal-deep);
+  background: rgba(47, 109, 114, 0.1);
+  border-color: rgba(47, 109, 114, 0.42);
+}
+
+.btn-orbit:hover {
+  background: rgba(47, 109, 114, 0.18);
+}
+
+.orbit-spin {
+  animation: orbit-spin 5.5s linear infinite;
+}
+
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ---------- Toast ---------- */
 .toast {
   position: absolute;
@@ -1056,10 +1097,40 @@ button {
     bottom: 0;
     width: auto;
     max-width: none;
-    border-radius: 18px 18px 0 0;
+    max-height: min(56dvh, 480px);
+    border-radius: 20px 20px 0 0;
     border-bottom: 0;
-    padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+    padding: 26px 16px calc(18px + env(safe-area-inset-bottom));
+    transition:
+      max-height 280ms cubic-bezier(0.22, 1.12, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
     animation: sheet-in 240ms ease-out;
+  }
+
+  .card.is-snap-peek {
+    max-height: min(230px, 34dvh);
+    overflow-y: auto;
+  }
+
+  .card.is-snap-peek .gallery,
+  .card.is-snap-peek .card-tip,
+  .card.is-snap-peek .card-selfie-tip,
+  .card.is-snap-peek .card-elevation,
+  .card.is-snap-peek .card-closure-warn,
+  .card.is-snap-peek .friend-shoutout,
+  .card.is-snap-peek .sig-menu,
+  .card.is-snap-peek .card-days,
+  .card.is-snap-peek .card-sunset,
+  .card.is-snap-peek .couple-panel {
+    display: none;
+  }
+
+  .card.is-snap-expanded {
+    max-height: calc(92dvh - env(safe-area-inset-top));
+  }
+
+  .card.is-dragging {
+    transition: none;
   }
 
   @keyframes sheet-in {
@@ -1070,15 +1141,31 @@ button {
   }
 
   .card-grip {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     position: absolute;
-    top: 8px;
+    top: 0;
     left: 50%;
     transform: translateX(-50%);
-    width: 38px;
+    width: 84px;
+    height: 28px;
+    background: transparent;
+    border-radius: 0;
+  }
+
+  .card-grip::before {
+    content: "";
+    width: 40px;
     height: 4px;
-    border-radius: 2px;
-    background: var(--driftwood-deep);
+    border-radius: 999px;
+    background: var(--oak-light);
+    transition: width 160ms ease, background 160ms ease;
+  }
+
+  .card.is-dragging .card-grip::before {
+    width: 48px;
+    background: var(--copper);
   }
 
   .card h2 {
@@ -1449,14 +1536,23 @@ button {
     max-height: 176px;
   }
 
-  .card:has(.gallery) {
-    max-height: calc(100dvh - 150px);
+  .card:has(.gallery):not(.is-snap-peek):not(.is-snap-expanded) {
+    max-height: min(60dvh, 520px);
+    overflow-y: auto;
+  }
+
+  .card:has(.gallery).is-snap-expanded {
+    max-height: calc(92dvh - env(safe-area-inset-top));
     overflow-y: auto;
   }
 
   .card:has(.gallery) .card-grip {
     z-index: 2;
-    background: rgba(251, 247, 240, 0.85);
+  }
+
+  .card:has(.gallery) .card-grip::before {
+    background: rgba(251, 247, 240, 0.9);
+    box-shadow: 0 1px 4px rgba(59, 38, 24, 0.25);
   }
 
   .gallery-caption {
@@ -2169,6 +2265,10 @@ button {
     left: 10px;
     bottom: calc(76px + env(safe-area-inset-bottom));
     font-size: 11px;
+  }
+
+  .app:has([data-upnext-pill]):not(.has-card):not(.has-drawer) .perf-hud {
+    bottom: calc(156px + env(safe-area-inset-bottom));
   }
 }
 

@@ -7,6 +7,7 @@ import {
   Compass,
   Footprints,
   Link2,
+  Mountain,
   Plus,
   SlidersHorizontal,
   Stamp,
@@ -21,12 +22,14 @@ import type { LightingMood, Player, QuestId, QuestState, SpotRecord, WalkRoute }
 import type { GuideKind } from "../GuideModal";
 import type { LoggedCategory, LoggedPlace } from "../loggedPlaces";
 import type { OpenStatus, RightNowPick } from "../openingHours";
-import { CATS, OPENING_NOTES, PRESETS, SPOT_BY_ID, SPOTS, TRIP_DAYS, dayBadge, type Cat, type Preset, type TripDay } from "../spots";
+import { CATS, OPENING_NOTES, PRESETS, SPOT_BY_ID, SPOTS, TRIP_DAYS, dayBadge, type Cat, type Preset, type Spot, type TripDay } from "../spots";
+import { computeDayWalkSummary } from "../map/walkingRoutes";
 import type { VitalEntry, VitalsMap } from "../vitals";
 import { CatIcon } from "./icons";
 import type { DayFilter, DrawerTab } from "./TopBar";
 
 const BookingsTab = lazy(() => import("../BookingsTab"));
+const GamePanel = lazy(() => import("../GamePanel"));
 const JournalTab = lazy(() => import("../JournalTab"));
 const RunsToursPanel = lazy(() => import("../RunsToursPanel"));
 
@@ -69,6 +72,7 @@ type Props = {
   rightNowData: { nearLabel: string; picks: RightNowPick[] };
   preset: string;
   dayFilter: DayFilter;
+  dayStops: Spot[];
   procida: boolean;
   rainy: boolean;
   mood: LightingMood;
@@ -140,6 +144,7 @@ function ExploreDrawer({
   rightNowData,
   preset,
   dayFilter,
+  dayStops,
   procida,
   rainy,
   mood,
@@ -210,6 +215,11 @@ function ExploreDrawer({
         visitFilter === "all" ? true : visitFilter === "done" ? !!visited[s.id] : !visited[s.id],
       ),
     [dirCat, visitFilter, visited],
+  );
+
+  const dayWalkSummary = useMemo(
+    () => (dayFilter !== "all" ? computeDayWalkSummary(dayStops) : null),
+    [dayFilter, dayStops],
   );
 
   const tabs: [DrawerTab, string][] = isGuest
@@ -612,41 +622,135 @@ function ExploreDrawer({
             />
           </Suspense>
         ) : drawer === "journal" ? (
-          <Suspense fallback={<div className="drawer-loading">Loading…</div>}>
-            <JournalTab
-              player={player}
-              onPlayerChange={onPlayerChange}
-              records={records}
-              quests={quests}
-              onToggleQuest={onToggleQuest}
-              routes={routes}
-              showRoutes={showRoutes}
-              onToggleShowRoutes={onToggleShowRoutes}
-              onUploadRoute={onUploadRoute}
-              onClearRoute={onClearRoute}
-              onOpenSpot={onOpenSpot}
-              onError={onToast}
-              visited={visited}
-              vitals={vitals}
-              onSaveVital={onSaveVital}
-              cipher={cipher}
-              onSolveClue={onSolveClue}
-              onSaveSecretNote={onSaveSecretNote}
-              activeRunIds={activeRunIds}
-              onToggleRun={onToggleRun}
-              showRunParks={layers.runParks}
-              onToggleRunParks={() => onToggleLayer("runParks")}
-              onFlyTo={onFlyTo}
-              subTab={journalSubTab}
-              onSubTabChange={onJournalSubTabChange}
-              loggedPlaces={loggedPlaces}
-              onSaveLogged={onSaveLogged}
-              onDeleteLogged={onDeleteLogged}
-              logFocusSignal={logFocusSignal}
-            />
-          </Suspense>
+          journalSubTab === "game" ? (
+            <div className="journal">
+              <div className="seg journal-subtabs" role="tablist" aria-label="Journal sections">
+                <button type="button" role="tab" aria-selected={true} className="is-active" data-journal-subtab="game" onClick={() => onJournalSubTabChange("game")}>
+                  Game &amp; Vitals
+                </button>
+                <button type="button" role="tab" aria-selected={false} data-journal-subtab="journal" onClick={() => onJournalSubTabChange("journal")}>
+                  Journal &amp; Log
+                </button>
+                <button type="button" role="tab" aria-selected={false} data-journal-subtab="runs" onClick={() => onJournalSubTabChange("runs")}>
+                  Runs &amp; Tours
+                </button>
+              </div>
+              <Suspense fallback={<div className="drawer-loading">Loading…</div>}>
+                <GamePanel
+                  player={player}
+                  onPlayerChange={onPlayerChange}
+                  visited={visited}
+                  records={records}
+                  quests={quests}
+                  onToggleQuest={onToggleQuest}
+                  vitals={vitals}
+                  onSaveVital={onSaveVital}
+                  cipher={cipher}
+                  onSolveClue={onSolveClue}
+                  onSaveSecretNote={onSaveSecretNote}
+                  onOpenSpot={onOpenSpot}
+                  onToast={onToast}
+                />
+              </Suspense>
+            </div>
+          ) : journalSubTab === "runs" ? (
+            <div className="journal">
+              <div className="seg journal-subtabs" role="tablist" aria-label="Journal sections">
+                <button type="button" role="tab" aria-selected={false} data-journal-subtab="game" onClick={() => onJournalSubTabChange("game")}>
+                  Game &amp; Vitals
+                </button>
+                <button type="button" role="tab" aria-selected={false} data-journal-subtab="journal" onClick={() => onJournalSubTabChange("journal")}>
+                  Journal &amp; Log
+                </button>
+                <button type="button" role="tab" aria-selected={true} className="is-active" data-journal-subtab="runs" onClick={() => onJournalSubTabChange("runs")}>
+                  Runs &amp; Tours
+                </button>
+              </div>
+              <Suspense fallback={<div className="drawer-loading">Loading…</div>}>
+                <RunsToursPanel
+                  activeRunIds={activeRunIds}
+                  onToggleRun={onToggleRun}
+                  showRunParks={layers.runParks}
+                  onToggleRunParks={() => onToggleLayer("runParks")}
+                  onFlyTo={onFlyTo}
+                />
+              </Suspense>
+            </div>
+          ) : (
+            <Suspense fallback={<div className="drawer-loading">Loading…</div>}>
+              <JournalTab
+                player={player}
+                onPlayerChange={onPlayerChange}
+                records={records}
+                quests={quests}
+                onToggleQuest={onToggleQuest}
+                routes={routes}
+                showRoutes={showRoutes}
+                onToggleShowRoutes={onToggleShowRoutes}
+                onUploadRoute={onUploadRoute}
+                onClearRoute={onClearRoute}
+                onOpenSpot={onOpenSpot}
+                onError={onToast}
+                visited={visited}
+                vitals={vitals}
+                onSaveVital={onSaveVital}
+                cipher={cipher}
+                onSolveClue={onSolveClue}
+                onSaveSecretNote={onSaveSecretNote}
+                activeRunIds={activeRunIds}
+                onToggleRun={onToggleRun}
+                showRunParks={layers.runParks}
+                onToggleRunParks={() => onToggleLayer("runParks")}
+                onFlyTo={onFlyTo}
+                subTab={journalSubTab}
+                onSubTabChange={onJournalSubTabChange}
+                loggedPlaces={loggedPlaces}
+                onSaveLogged={onSaveLogged}
+                onDeleteLogged={onDeleteLogged}
+                logFocusSignal={logFocusSignal}
+              />
+            </Suspense>
+          )
         ) : (
           <div className="days">
+            {dayFilter !== "all" && dayWalkSummary && (
+              <section className="right-now-panel" data-day-walk-summary aria-label="Street walking summary">
+                <div className="right-now-head">
+                  <div>
+                    <strong>
+                      {TRIP_DAYS.find((d) => d.id === dayFilter)?.badge ?? dayFilter} walking route
+                    </strong>
+                    <span className="right-now-near">
+                      {dayStops.length} {dayStops.length === 1 ? "stop" : "stops"}
+                      {dayWalkSummary.legs.length > 0
+                        ? ` · ${dayWalkSummary.totalKm.toFixed(1)} km · ~${dayWalkSummary.totalMinutes} min walking`
+                        : " · Single stop planned"}
+                    </span>
+                  </div>
+                </div>
+                {dayWalkSummary.legs.length > 0 && (
+                  <div className="upnext-badges">
+                    <span className="upnext-badge" data-day-walk-distance>
+                      <Footprints size={11} strokeWidth={2.1} aria-hidden="true" />
+                      <span>
+                        {dayWalkSummary.totalKm.toFixed(1)} km · {dayWalkSummary.totalMinutes} min walk
+                      </span>
+                    </span>
+                  </div>
+                )}
+                {dayWalkSummary.hillWarnings.map((tip) => (
+                  <p
+                    key={tip}
+                    className="card-elevation"
+                    data-day-walk-hill
+                    style={{ marginTop: 8, marginBottom: 0, borderRadius: 10 }}
+                  >
+                    <Mountain size={13} strokeWidth={2} aria-hidden="true" />
+                    <span>{tip}</span>
+                  </p>
+                ))}
+              </section>
+            )}
             <h2>Opening days, Fri 15 to Mon 18 Jan</h2>
             <p className="days-intro">What the listings say for the four trip days. Worth a quick check before heading out.</p>
             <ul className="days-list">

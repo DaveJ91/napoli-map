@@ -9,6 +9,7 @@ import type { LightingMood, Player, WalkRoute } from "../coupleFeatures";
 import { GOLDEN_SKY, napoliStyle, overviewLayerColor } from "../mapStyle";
 import { RUN_ROUTES } from "../runsAndTours";
 import { SPOT_BY_ID, SPOTS, type Spot } from "../spots";
+import { computeDayWalkSummary } from "./walkingRoutes";
 
 export const TILT_3D = 55;
 // Building hues for Rainy, Morning Espresso and Evening Lanterns lighting moods.
@@ -268,16 +269,53 @@ export type RouteRenderState = {
   activeRunIds: string[];
 };
 
+type DayPolylineCache = {
+  stopsRef: Spot[];
+  key: string;
+  polyline: [number, number][];
+};
+
+const dayPolylineCache = new WeakMap<RouteOverlay, DayPolylineCache>();
+
+function stopsKey(stops: Spot[]): string {
+  let k = "";
+  for (let i = 0; i < stops.length; i++) {
+    const s = stops[i];
+    if (i > 0) k += "|";
+    k += `${s.id}:${s.lng},${s.lat}`;
+  }
+  return k;
+}
+
+function getCachedDayPolyline(overlay: RouteOverlay, routeStops: Spot[]): [number, number][] {
+  if (routeStops.length <= 1) return [];
+  const cached = dayPolylineCache.get(overlay);
+  if (cached && cached.stopsRef === routeStops) {
+    return cached.polyline;
+  }
+  const key = stopsKey(routeStops);
+  if (cached && cached.key === key) {
+    cached.stopsRef = routeStops;
+    return cached.polyline;
+  }
+  const polyline = computeDayWalkSummary(routeStops).polyline;
+  dayPolylineCache.set(overlay, { stopsRef: routeStops, key, polyline });
+  return polyline;
+}
+
+function projectPolylineToPath(map: MLMap, coords: [number, number][]): string {
+  if (coords.length < 2) return "";
+  let d = "";
+  for (let i = 0; i < coords.length; i++) {
+    const p = map.project(coords[i]);
+    d += (i === 0 ? "M" : " L") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+  }
+  return d;
+}
+
 export function renderRouteOverlay(map: MLMap, overlay: RouteOverlay, state: RouteRenderState): void {
-  const dayD =
-    state.routeStops.length > 1
-      ? state.routeStops
-          .map((s, i) => {
-            const p = map.project([s.lng, s.lat]);
-            return (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1);
-          })
-          .join(" ")
-      : "";
+  const dayPolyline = getCachedDayPolyline(overlay, state.routeStops);
+  const dayD = projectPolylineToPath(map, dayPolyline);
   overlay.dayCasing.setAttribute("d", dayD);
   overlay.dayLine.setAttribute("d", dayD);
 
@@ -341,3 +379,6 @@ export function renderRouteOverlay(map: MLMap, overlay: RouteOverlay, state: Rou
     r.line.setAttribute("d", dStr);
   }
 }
+
+/** Alias for renderRouteOverlay for callers referencing syncRouteOverlay. */
+export const syncRouteOverlay = renderRouteOverlay;

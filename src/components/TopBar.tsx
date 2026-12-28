@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { BookOpen, List, SlidersHorizontal, Stamp, Trophy } from "lucide-react";
+import { BookOpen, List, Search, SlidersHorizontal, Stamp, Trophy } from "lucide-react";
 import type { SyncState } from "../hooks/useTripSync";
 import type { NaplesWeather } from "../pass6";
 import { CATS, PRESETS, SPOTS, TRIP_DAYS, type Cat, type Preset, type TripDay } from "../spots";
@@ -28,7 +28,10 @@ type Props = {
   onSelectPreset: (p: Preset) => void;
   onSelectDay: (d: DayFilter) => void;
   onToggleProcida: () => void;
+  onOpenSearch?: () => void;
 };
+
+export type TopBarProps = Props;
 
 function TopBar({
   isGuest,
@@ -50,6 +53,7 @@ function TopBar({
   onSelectPreset,
   onSelectDay,
   onToggleProcida,
+  onOpenSearch,
 }: Props) {
   return (
     <header className="topbar">
@@ -81,6 +85,21 @@ function TopBar({
             <span className="brand-weather" data-weather-badge title="Live weather in Naples from Open-Meteo">
               {Math.round(weather.temp)}°
             </span>
+          )}
+          {onOpenSearch && (
+            <button
+              type="button"
+              className="search-trigger-btn"
+              data-search-trigger
+              aria-label="Search spots and dishes"
+              title="Search spots and dishes (/)"
+              onClick={onOpenSearch}
+            >
+              <Search size={15} strokeWidth={2.1} aria-hidden="true" />
+              <kbd className="search-kbd" aria-hidden="true">
+                /
+              </kbd>
+            </button>
           )}
           <button
             type="button"
